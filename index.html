@@ -1126,6 +1126,16 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
   #ar .hpb{height:7px}
   #bt-game .battle-feed{padding:8px 12px;font-size:.9rem}
 }
+#lan-panel summary{cursor:pointer;font-weight:700}
+#lan-panel .acts{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+#lan-panel label{display:grid;gap:4px}
+#lan-panel input{max-width:100%}
+#lan-panel p,#lan-panel h3,#lan-panel fieldset{margin:12px 0}
+#lan-panel fieldset{padding:10px;border:1px solid var(--line)}
+#lan-panel fieldset label{display:inline-flex;align-items:center;margin-right:12px}
+#lan-panel button{margin:3px}
+#lan-panel progress{accent-color:var(--accent);max-width:100%}
+#lan-panel[data-connected] ~ *{display:none}
 </style>
 </head>
 <body>
@@ -1274,6 +1284,25 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
 </symbol></svg>
   <div id="bt-prep">
     <div class="thead arena-cover"><svg class="arena-landscape" aria-hidden="true"><use href="#arena-art"/></svg><div class="arena-cover-copy"><h2>Arena de combate</h2><p class="hint" style="margin:0">Elige un modo, monta tu equipo de hasta 6 Pokémon (nivel 50) y demuestra quién manda.</p></div></div>
+    <details class="panel" id="lan-panel">
+      <summary>Multiplayer LAN</summary>
+      <div id="lan-connect">
+        <p class="hint">En el anfitrión, ejecuta <code>npm run lan</code> y abre la dirección local indicada.</p>
+        <div class="acts">
+          <label>Nombre del jugador <input id="lan-name" maxlength="24" autocomplete="nickname"></label>
+          <label>IP del anfitrión <input id="lan-ip" inputmode="decimal" placeholder="192.168.1.20"></label>
+          <label>Puerto <input id="lan-port" type="number" min="1" max="65535" value="3210"></label>
+        </div>
+        <button class="btn" id="lan-create">Crear partida</button>
+        <button class="btn alt" id="lan-join">Unirse a partida</button>
+      </div>
+      <p class="hint" id="lan-status" role="status">Sin conexión</p>
+      <p class="berr" id="lan-error" role="alert"></p>
+      <div id="lan-room" hidden>
+        <div id="lan-content"></div>
+        <button class="btn alt" id="lan-leave">Salir de la sesión</button>
+      </div>
+    </details>
     <div class="modes" id="bt-modes"></div>
     <div class="panel"><h3>Dificultad</h3><div class="diffs" id="bt-diffs"></div></div>
     <div class="panel">
@@ -3291,5 +3320,6 @@ function fSprite(img,f,shiny){
 })();
 init();
 </script>
+<script src="lan/client.js"></script>
 </body>
 </html>
