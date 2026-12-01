@@ -20,6 +20,10 @@ function fixture(route) {
   if(url.origin==='https://neggy.test' && files.includes(file)) {
     return route.fulfill({contentType:file.endsWith('html')?'text/html':'text/javascript',body:readFileSync(file)});
   }
+  if(url.hostname==='beta.pokeapi.co') {
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type'};
+    return route.fulfill({headers,json:{data:{a:[],b:[],c:[]}}});
+  }
   if(url.hostname!=='pokeapi.co') return route.abort();
   if(file==='api/v2/move') return route.fulfill({json:{results:Object.keys(moves).map(name=>({name}))}});
   const move=file.match(/^api\/v2\/move\/(.+)$/)?.[1];
@@ -28,7 +32,7 @@ function fixture(route) {
     return route.fulfill({json:{name:move,type:{name:type},damage_class:{name:category},power,pp,accuracy:100}});
   }
   const id=Number(file.match(/^api\/v2\/pokemon\/(\d+)$/)?.[1]);
-  if(!id) return route.abort();
+  if(!id) return route.fulfill({status:404,headers:{'access-control-allow-origin':'*'}});
   const [name,types]=species[id]||['pokemon'+id,['normal']];
   const stats=['hp','attack','defense','special-attack','special-defense','speed']
     .map(name=>({base_stat:id===25||id===26?95:50,stat:{name}}));
@@ -52,10 +56,13 @@ test('shared battle screen completes a custom WebRTC match and handles disconnec
       page.setDefaultTimeout(10000);
       page.on('pageerror',err=>errors.push(err.message));
       await page.route('**/*',fixture);
-      await page.addInitScript(species=>localStorage.setItem('neggydex_base_v1',JSON.stringify({
-        t:Date.now(),n:Array.from({length:1025},(_,i)=>species[i+1]?.[0]||'pokemon'+(i+1)),
-        ty:Array.from({length:1025},(_,i)=>species[i+1]?.[1]||['normal'])
-      })),species);
+      await page.addInitScript(species=>{
+        if(location.origin!=='https://neggy.test') return;
+        localStorage.setItem('neggydex_base_v1',JSON.stringify({
+          t:Date.now(),n:Array.from({length:1025},(_,i)=>species[i+1]?.[0]||'pokemon'+(i+1)),
+          ty:Array.from({length:1025},(_,i)=>species[i+1]?.[1]||['normal'])
+        }));
+      },species);
       await page.goto('https://neggy.test/');
       await page.evaluate(()=>{PREF.battleStill=true});
       await page.waitForFunction(()=>MOVESB.length===3);
@@ -176,6 +183,7 @@ test('shared battle screen completes a custom WebRTC match and handles disconnec
     await guest.getByRole('button',{name:/Fácil/}).click();
     await guest.locator('#bt-go').click();
     await guest.getByRole('button',{name:/Saltar/}).click();
+    await guest.locator('#bt-ctl .bm').first().waitFor();
     await attack(guest,'Tackle');
     await guest.locator('#b-turn').filter({hasText:'Turno 2'}).waitFor();
     guest.once('dialog',dialog=>dialog.accept());
