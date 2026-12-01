@@ -1,0 +1,38 @@
+name: Deploy Neggydex backend to Azure
+
+on:
+  workflow_call:
+    inputs:
+      app-name:
+        type: string
+        required: true
+    secrets:
+      publish-profile:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: neggydex-azure-backend
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Package backend
+        run: |
+          mkdir -p deploy/lan
+          cp package.json package-lock.json battle.js deploy/
+          cp lan/session.mjs lan/teams.mjs deploy/lan/
+          cp -r online node_modules deploy/
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ inputs.app-name }}
+          publish-profile: ${{ secrets.publish-profile }}
+          package: deploy

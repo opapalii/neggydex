@@ -1357,10 +1357,31 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
     </div>
     <div class="panel" id="lan-panel" hidden>
       <div id="lan-connect">
-        <p class="hint">Conecta ambos dispositivos a la misma red. Comparte los códigos en privado con tu rival.</p>
-        <label>Alias del jugador <input id="lan-name" maxlength="24" autocomplete="nickname"></label>
-        <button class="btn" id="lan-create">Crear desafío</button>
-        <button class="btn alt" id="lan-join">Aceptar desafío</button>
+        <label>Conexión <select id="lan-transport"><option value="lan">LAN</option><option value="online">Online</option></select></label>
+        <label>Alias de entrenador <input id="lan-name" maxlength="24" autocomplete="nickname"></label>
+        <div id="lan-local-controls">
+          <p class="hint">Conecta ambos dispositivos a la misma red. Comparte los códigos en privado con tu rival.</p>
+          <button class="btn" id="lan-create">Crear desafío</button>
+          <button class="btn alt" id="lan-join">Aceptar desafío</button>
+        </div>
+        <button class="btn" id="lan-online-open" hidden>Conectar online</button>
+      </div>
+      <div id="lan-directory" hidden>
+        <div id="lan-search">
+          <button class="btn" id="lan-casual">Buscar partida casual</button>
+          <button class="btn alt" id="lan-private">Crear sala privada</button>
+          <form id="lan-code-form">
+            <label>Código de sala <input id="lan-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+            <button class="btn alt">Entrar en sala</button>
+          </form>
+          <h3>Jugadores disponibles</h3>
+          <ul id="lan-available"></ul>
+          <div id="lan-invites"></div>
+        </div>
+        <div id="lan-waiting" hidden>
+          <p id="lan-wait-note" role="status"></p>
+          <button class="btn alt" id="lan-cancel-search">Cancelar</button>
+        </div>
       </div>
       <div id="lan-signal" hidden>
         <label id="lan-outbox" hidden><span id="lan-out-label"></span><textarea rows="3" readonly id="lan-out"></textarea></label>
@@ -1421,7 +1442,7 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
 <button class="totop" id="top" aria-label="Volver arriba">↑</button>
 <div class="overlay" id="ov"><div class="modal" id="md"></div></div>
 
-<script src="battle.js"></script>
+<script src="battle.js?v=3"></script>
 <script>
 const $=id=>document.getElementById(id);
 const API='https://pokeapi.co/api/v2/';
@@ -2088,8 +2109,6 @@ function analysisHTML(){
    COMBATE · núcleo sin DOM: constantes, estado (B), motor (BE) e IA (BAI)
    Reutiliza el núcleo de daño de la calculadora: baseDamage, rollDamage, typeEff
    ========================================================================== */
-const EXCL=new Set(['hyper-beam','giga-impact','blast-burn','frenzy-plant','hydro-cannon','rock-wrecker','roar-of-time','prismatic-laser','eternabeam','meteor-assault','solar-beam','solar-blade','sky-attack','skull-bash','razor-wind','fly','dig','dive','bounce','phantom-force','shadow-force','freeze-shock','ice-burn','focus-punch','explosion','self-destruct','misty-explosion','final-gambit','mind-blown','steel-beam','metronome','sleep-talk','mirror-move','me-first','copycat','assist','struggle','counter','mirror-coat','metal-burst','bide','fake-out','last-resort','dream-eater','synchronoise','spit-up','future-sight','doom-desire','sucker-punch','thunder-cage','belch','poltergeist','steel-roller','ice-spinner']);
-const STATUS_OK=new Set(['protect','thunder-wave','glare','stun-spore','toxic','poison-powder','will-o-wisp','sleep-powder','spore','hypnosis','sing','lovely-kiss','swords-dance','dragon-dance','nasty-plot','calm-mind','bulk-up','agility','iron-defense','amnesia','recover','roost','soft-boiled','slack-off','synthesis','moonlight','morning-sun','shell-smash','quiver-dance','work-up','growl','leer','screech','tail-whip','charm','sand-attack','flash']);
 
 /* Estado de la arena. 'p' es el jugador local y 'a' su rival. */
 const B={diff:'normal',p:{team:[],i:0},a:{team:[],i:0},turn:0,busy:false,over:null,fast:false};
@@ -2175,24 +2194,21 @@ const BD={
   brief(slug){const e=ES.move[slug];return e?{slug,n:e.n,t:e.t||'normal',c:e.c||'physical',p:e.p||0,a:e.a===undefined?null:e.a,pp:e.pp||10}:{slug,n:pretty(slug),t:'normal',c:'physical',p:0,a:null,pp:10}},
   async move(slug){
     if(BD.mv[slug])return BD.mv[slug];
-    const r=await (await fetch(API+'move/'+slug)).json(),mt=r.meta||{},es=ES.move[slug];
-    return BD.mv[slug]={slug,n:es?es.n:pretty(slug),t:r.type.name,c:r.damage_class.name,p:r.power||0,a:r.accuracy,pp:r.pp||5,pr:r.priority||0,
-      ail:mt.ailment?mt.ailment.name:'none',ailC:mt.ailment_chance||0,crit:mt.crit_rate||0,drain:mt.drain||0,heal:mt.healing||0,flinch:mt.flinch_chance||0,
-      minH:mt.min_hits||1,maxH:mt.max_hits||1,sc:mt.stat_chance||0,st:(r.stat_changes||[]).map(x=>[x.stat.name,x.change]),tg:r.target?r.target.name:'selected-pokemon'};
+    const r=await (await fetch(API+'move/'+slug)).json(),es=ES.move[slug];
+    return BD.mv[slug]=battleMove(slug,es?es.n:pretty(slug),r);
   },
-  stat:(b,L,hp)=>hp?Math.floor((2*b+31+21)*L/100)+L+10:Math.floor((2*b+31+21)*L/100)+5,
-  base(d){return Object.fromEntries(d.stats.map(x=>[x.stat.name,x.base_stat]))},
-  statsOf(id){const d=cache[id];if(!d)return null;const g=BD.base(d),L=BD.lv;return{hp:BD.stat(g.hp,L,1),atk:BD.stat(g.attack,L),def:BD.stat(g.defense,L),spa:BD.stat(g['special-attack'],L),spd:BD.stat(g['special-defense'],L),spe:BD.stat(g.speed,L)}},
+  stat:battleStat,
+  base:battleBase,
+  statsOf(id){const d=cache[id];return d?battleStats(d,BD.lv):null},
   async mon(id,slugs,ik){
-    const d=await getMon(id),p=all[id-1],st=BD.statsOf(id);
-    const mv=(await Promise.all(slugs.slice(0,4).map(s=>BD.move(s)))).map(m=>({...m,max:m.pp}));
+    const d=await getMon(id),p=all[id-1];
+    const moves=await Promise.all(slugs.slice(0,4).map(s=>BD.move(s)));
     const item=itemOf(ik,id);let mega=null;
-    if(item&&item.kind==='stone'){try{
-      const fj=FC[item.form]||(FC[item.form]=await (await fetch(API+'pokemon/'+item.form)).json()),g=BD.base(fj),L=BD.lv;
-      mega={form:item.form,id:fj.id,label:fLabel(item.form,id),key:all[id-1].key+'-'+sufOf(item.form,id).replace(/-/g,''),types:fj.types.map(t=>t.type.name),
-        st:{hp:BD.stat(g.hp,L,1),atk:BD.stat(g.attack,L),def:BD.stat(g.defense,L),spa:BD.stat(g['special-attack'],L),spd:BD.stat(g['special-defense'],L),spe:BD.stat(g.speed,L)}};
+    if(item?.kind==='stone'){try{
+      const fj=FC[item.form]||(FC[item.form]=await (await fetch(API+'pokemon/'+item.form)).json());
+      mega=battleMega(fj,item.form,fLabel(item.form,id),p.key+'-'+sufOf(item.form,id).replace(/-/g,''),BD.lv);
     }catch(e){mega=null}}
-    return{id,key:p.key,name:p.es,lv:BD.lv,types:p.types,st,maxHp:st.hp,hp:st.hp,mv,status:null,sl:0,tx:1,stg:zeroStages(),fainted:false,flinch:false,item,mega};
+    return battleMon(id,p.key,p.es,p.types,d,moves,item,mega,BD.lv);
   },
   /* Elige 4 movimientos coherentes: el mejor STAB de cada tipo propio + cobertura de tipos nuevos */
   async pickMoves(id){
@@ -2247,17 +2263,10 @@ const BD={
    COMBATE · interfaz (UI): arena, HUD, animaciones, menús y registro
    ========================================================================== */
 /* ---- Objetos equipables y Megapiedras ---- */
-const COMP=[['lifeorb','Vidasfera'],['leftovers','Restos'],['focussash','Banda Focus'],['assaultvest','Chaleco Asalto'],['choiceband','Cinta Elegida'],['choicespecs','Gafas Elegidas'],['choicescarf','Pañuelo Elegido'],['expertbelt','Cinturón Experto'],['muscleband','Cinta Fuerte'],['wiseglasses','Gafas Sabias']];
 const COMPD={lifeorb:'+30 % de daño, pierde 10 % PS al atacar.',leftovers:'Recupera 1/16 de PS cada turno.',focussash:'Sobrevive con 1 PS a un golpe letal (con PS al máximo, una vez).',assaultvest:'Defensa Esp. ×1,5. Solo permite atacar.',choiceband:'Ataque ×1,5, pero queda bloqueado en un movimiento.',choicespecs:'Ataque Esp. ×1,5, pero queda bloqueado en un movimiento.',choicescarf:'Velocidad ×1,5, pero queda bloqueado en un movimiento.',expertbelt:'+20 % de daño en golpes supereficaces.',muscleband:'+10 % de daño físico.',wiseglasses:'+10 % de daño especial.'};
-const TYPE_ITEMS={normal:'Pañuelo Seda',fire:'Carbón',water:'Agua Mística',electric:'Imán',grass:'Semilla Milagro',ice:'Antiderretir',fighting:'Cinturón Negro',poison:'Flecha Venenosa',ground:'Arena Fina',flying:'Pico Afilado',psychic:'Cuchara Torcida',bug:'Polvo Plata',rock:'Piedra Dura',ghost:'Hechizo',dragon:'Colmillo Dragón',dark:'Gafas de Sol',steel:'Revest. Metálico',fairy:'Polvo Hada'};
 const MGC={},MGP={};
 function stoneName(f,id){if(/eternamax/.test(f))return 'Eternamax';const m=sufOf(f,id).match(/^mega(?:-([xyz]))?$/);return all[id-1].es+'ita'+(m&&m[1]?' '+m[1].toUpperCase():'')}
-function itemOf(k,id){
-  if(!k)return null;
-  if(k.startsWith('type:')){const t=k.slice(5);return{k,kind:'type',t,n:TYPE_ITEMS[t]||'Objeto'}}
-  if(k.startsWith('mega:')){const f=k.slice(5);return{k,kind:'stone',form:f,n:stoneName(f,id)}}
-  const c=COMP.find(x=>x[0]===k);return c?{k,kind:'comp',n:c[1]}:null;
-}
+function itemOf(k,id){return battleItem(k,f=>stoneName(f,id))}
 async function getMegas(id){
   if(MGC[id])return MGC[id];
   if(id===890)return MGC[id]=['eternatus-eternamax'];
@@ -2464,7 +2473,7 @@ const UI={
    ========================================================================== */
 const BMODES=[
   {id:'ai',icon:'🤖',name:'Combate contra IA',desc:'Lucha contra un entrenador controlado por la IA.'},
-  {id:'pvp',icon:'🌐',name:'PvP online',desc:'Desafía a otro jugador en la misma red.'}
+  {id:'pvp',icon:'🌐',name:'PvP online',desc:'Desafía a otro jugador por LAN o por internet.'}
 ];
 const BE=createBattleEngine(B,UI,(s,opts)=>s==='p'?UI.forceSwitch(opts):BAI.chooseSwitch(B.a.team,BE.act('p'),B.diff,-1));
 const BDIFF=[
@@ -3432,7 +3441,6 @@ function fLabel(n,baseId){
   return /^(alola|galar|hisui|paldea)/.test(suf)?bn+' '+sufLabel(suf):bn+' ('+sufLabel(suf)+')';
 }
 const CF={form:'',shiny:0};
-const MEGA_IDS=new Set([3,6,9,15,18,26,36,65,71,80,94,115,121,127,130,142,149,150,154,160,181,208,212,214,227,229,248,254,257,260,282,302,303,306,308,310,319,323,334,354,358,359,362,373,376,380,381,384,398,428,445,448,460,475,478,485,491,500,530,531,545,560,604,609,623,652,655,658,668,670,687,689,691,701,718,719,740,768,780,807,870,952,970,978,998]);
 const FD={};
 const fKey=n=>{const m=n.match(/-mega(?:-([xyz]))?$/);return m?(m[1]?'1'+m[1]:'0'):/-gmax$/.test(n)?'3'+n:/-(alola|galar|hisui|paldea)/.test(n)?'2'+n:'4'+n};
 function renderChips(id){
@@ -3497,6 +3505,6 @@ function fSprite(img,f,shiny){
 })();
 init();
 </script>
-<script type="module" src="lan/client.js?v=2"></script>
+<script type="module" src="lan/client.js?v=3"></script>
 </body>
 </html>

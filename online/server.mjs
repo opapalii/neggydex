@@ -1,0 +1,224 @@
+import {createServer} from 'node:http';
+import {randomInt,randomUUID} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {WebSocketServer,WebSocket} from 'ws';
+import battle from '../battle.js';
+import {Session} from '../lan/session.mjs';
+import {createTeamLoader} from './data.mjs';
+
+const MINUTE=60000;
+const matchCommands=new Set(['ready','start','action','lobby']);
+const check=(condition,message)=>{if(!condition) throw Error(message)};
+const empty=(req,res)=>res.writeHead(404).end();
+
+export function createOnlineServer({
+  origin=process.env.ONLINE_ORIGIN||'https://neggy.dev',
+  limit=Number(process.env.MAX_WS_CONNECTIONS||5),
+  roomTTL=5*MINUTE,
+  now=Date.now,
+  prepareTeam=createTeamLoader(),
+  serve=empty
+}={}) {
+  check(Number.isInteger(limit) && limit>0,'MAX_WS_CONNECTIONS debe ser un entero positivo.');
+  const server=createServer((req,res)=>{
+    if(req.method!=='GET'||req.url!=='/health') return serve(req,res);
+    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end('{"status":"ok"}');
+  });
+  const wss=new WebSocketServer({noServer:true,maxPayload:8192});
+  const players=new Map(), codes=new Map(), challenges=new Map(), rooms=new Set();
+  const send=(p,msg)=>{
+    if(p.socket.readyState===WebSocket.OPEN) {
+      if(p.socket.bufferedAmount>256*1024) p.socket.terminate();
+      else p.socket.send(JSON.stringify(msg));
+    }
+  };
+  const error=(p,message)=>send(p,{type:'error',message});
+  const free=p=>p?.name && !p.room && !p.code && !p.queued;
+  const entry=({id,name})=>({id,name});
+  function directory() {
+    const available=[...players.values()].filter(free).map(entry);
+    for(const p of players.values()) {
+      if(!p.name || p.room) continue;
+      send(p,{type:'directory',players:available.filter(r=>r.id!==p.id),code:p.code,queued:p.queued,
+        outgoing:challenges.get(p.id)?.to.name||null,
+        invites:[...challenges.values()].filter(i=>i.to===p).map(i=>entry(i.from))});
+    }
+  }
+  function clearSearch(p) {
+    if(p.code) codes.delete(p.code);
+    p.code=null;p.queued=false;
+    for(const [id,i] of challenges) if(i.from===p || i.to===p) challenges.delete(id);
+  }
+  function publish(room) {
+    for(const p of room.people) {
+      if(p.room!==room || !players.has(p.id)) continue;
+      const snapshot=room.session.snapshot(p.id);
+      if(snapshot.players.length<2) {
+        const missing=room.people.find(q=>q!==p);
+        snapshot.players.push({...entry(missing),ready:false});
+      }
+      send(p,{...snapshot,host:room.host.id,room:room.id,canRematch:room.session.players.size===2});
+    }
+  }
+  function release(room,message) {
+    rooms.delete(room);
+    for(const p of room.people) {
+      if(p.room!==room) continue;
+      p.room=null;
+      send(p,{type:'left',message});
+    }
+    directory();
+  }
+  function enqueue(room,work) {
+    const task=room.queue.then(work);
+    room.queue=task.catch(()=>{});
+    return task;
+  }
+  function pair(host,guest) {
+    const room={id:randomUUID(),host,people:[host,guest],session:new Session(battle.createBattleEngine,prepareTeam),
+      queue:Promise.resolve(),expires:now()+roomTTL};
+    for(const p of room.people) {clearSearch(p);p.room=room}
+    rooms.add(room);
+    enqueue(room,async()=>{
+      await room.session.receive(host.id,{type:'create',name:host.name},true);
+      await room.session.receive(guest.id,{type:'join',name:guest.name},false);
+      publish(room);
+    }).catch(()=>release(room,'No se pudo abrir la sala.'));
+  }
+  function leave(p) {
+    clearSearch(p);
+    const room=p.room;
+    if(!room) {directory();return}
+    p.room=null;
+    enqueue(room,()=>{
+      if(!rooms.has(room)) return;
+      room.session.leave(p.id);
+      if(room.session.players.size===0 || !room.session.match) release(room,'El rival ha salido de la sala.');
+      else {room.expires=now()+roomTTL;publish(room);directory()}
+    });
+  }
+  async function handle(p,msg) {
+    check(msg && typeof msg==='object' && !Array.isArray(msg) && typeof msg.type==='string','Mensaje inválido.');
+    if(!p.name) {
+      check(msg.type==='hello' && typeof msg.name==='string' && /^[\p{L}\p{M}\p{N} _-]{1,24}$/u.test(msg.name.trim()),'Usa un alias de 1 a 24 letras, números, espacios, guiones o guiones bajos.');
+      const name=msg.name.trim().normalize('NFC');
+      check(name.length<=24,'El alias puede tener hasta 24 caracteres.');
+      check(![...players.values()].some(q=>q.name?.toLowerCase()===name.toLowerCase()),'Ese alias está en uso.');
+      p.name=name;directory();return;
+    }
+    if(matchCommands.has(msg.type)) {
+      const room=p.room;
+      check(room && msg.room===room.id && room.expires>now(),'Esa sala ya no está disponible.');
+      await enqueue(room,async()=>{
+        check(rooms.has(room) && p.room===room && room.session.players.size===2,'El rival ha salido de la sala.');
+        await room.session.receive(p.id,msg,p===room.host);
+        room.expires=now()+(room.session.match&&!room.session.match.state.over?2*roomTTL:roomTTL);
+        publish(room);
+      });
+      return;
+    }
+    check(!p.room,'Ya estás en una sala.');
+    switch(msg.type) {
+      case 'idle':
+        clearSearch(p);
+        break;
+      case 'private': {
+        check(free(p),'Cancela primero la búsqueda o sala actual.');
+        let code;
+        do {code=String(randomInt(100000,1000000))} while(codes.has(code));
+        clearSearch(p);
+        p.code=code;codes.set(code,{host:p,expires:now()+roomTTL});
+        break;
+      }
+      case 'code': {
+        check(free(p) && typeof msg.code==='string' && /^\d{6}$/.test(msg.code),'Introduce un código de seis dígitos.');
+        const target=codes.get(msg.code);
+        check(target && target.host!==p && target.expires>now(),'Código inválido o caducado.');
+        pair(target.host,p);
+        break;
+      }
+      case 'queue': {
+        check(free(p),'Cancela primero la búsqueda o sala actual.');
+        const rival=[...players.values()].find(q=>q.queued);
+        if(rival) pair(rival,p);
+        else {clearSearch(p);p.queued=true}
+        break;
+      }
+      case 'challenge': {
+        const rival=players.get(msg.to);
+        check(free(p) && rival!==p && free(rival),'Ese jugador no está disponible.');
+        check(!challenges.has(p.id),'Ya tienes un desafío pendiente.');
+        challenges.set(p.id,{from:p,to:rival,expires:now()+MINUTE});
+        break;
+      }
+      case 'reply': {
+        const invite=challenges.get(msg.from);
+        check(typeof msg.accept==='boolean' && invite?.to===p && invite.expires>now(),'Ese desafío ha caducado.');
+        challenges.delete(msg.from);
+        if(msg.accept) {
+          check(free(p) && free(invite.from),'Ese jugador no está disponible.');
+          pair(invite.from,p);
+        } else send(invite.from,{type:'notice',message:p.name+' rechazó el desafío.'});
+        break;
+      }
+      default: throw Error('Mensaje desconocido.');
+    }
+    directory();
+  }
+
+  server.on('upgrade',(req,socket,head)=>{
+    const status=req.url!=='/ws'?'404 Not Found':req.headers.origin!==(typeof origin==='function'?origin(req):origin)?'403 Forbidden':
+      wss.clients.size>=limit?'429 Too Many Requests':null;
+    if(status) {socket.end('HTTP/1.1 '+status+'\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');return}
+    wss.handleUpgrade(req,socket,head,client=>wss.emit('connection',client));
+  });
+  wss.on('connection',socket=>{
+    const p={id:randomUUID(),socket,name:null,room:null,code:null,queued:false,alive:true,tokens:12,refill:now(),activity:now()};
+    players.set(p.id,p);
+    socket.on('error',()=>socket.terminate());
+    socket.on('pong',()=>p.alive=true);
+    socket.on('message',async(bytes,binary)=>{
+      const time=now();
+      p.tokens=Math.min(12,p.tokens+(time-p.refill)*.004);p.refill=time;
+      if(socket.readyState!==WebSocket.OPEN) return;
+      if(p.tokens<1) {socket.close(1008,'Demasiados mensajes.');return}
+      p.tokens--;
+      if(p.pending) {error(p,'Espera la respuesta anterior.');return}
+      p.pending=true;
+      try {
+        check(!binary,'Se esperaba texto JSON.');
+        let msg;
+        try {msg=JSON.parse(bytes)} catch {throw Error('Mensaje JSON inválido.')}
+        await handle(p,msg);p.activity=now();
+      } catch(e) {error(p,e.message)}
+      finally {p.pending=false}
+    });
+    socket.on('close',()=>{players.delete(p.id);leave(p)});
+  });
+
+  const timer=setInterval(()=>{
+    let changed=false;
+    const time=now();
+    for(const {host,expires} of codes.values()) if(time>=expires) {
+      clearSearch(host);send(host,{type:'notice',message:'El código de sala ha caducado.'});changed=true;
+    }
+    for(const [id,i] of challenges) if(time>=i.expires) {challenges.delete(id);changed=true}
+    for(const room of rooms) if(time>=room.expires) release(room,'La sala ha caducado.');
+    if(changed) directory();
+    for(const p of players.values()) {
+      if(!p.alive || (time-p.activity>=(p.name?15*MINUTE:MINUTE))) p.socket.terminate();
+      else {p.alive=false;p.socket.ping()}
+    }
+  },15000);
+  timer.unref();
+  server.on('close',()=>{
+    clearInterval(timer);
+    for(const client of wss.clients) client.terminate();
+    wss.close();
+  });
+  return server;
+}
+
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
+  createOnlineServer().listen(Number(process.env.PORT||3000),'0.0.0.0');
+}

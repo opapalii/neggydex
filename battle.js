@@ -213,4 +213,37 @@ const BE={
 return BE;
 }
 
-if(typeof module!=='undefined')module.exports={createBattleEngine};
+const EXCL=new Set(['hyper-beam','giga-impact','blast-burn','frenzy-plant','hydro-cannon','rock-wrecker','roar-of-time','prismatic-laser','eternabeam','meteor-assault','solar-beam','solar-blade','sky-attack','skull-bash','razor-wind','fly','dig','dive','bounce','phantom-force','shadow-force','freeze-shock','ice-burn','focus-punch','explosion','self-destruct','misty-explosion','final-gambit','mind-blown','steel-beam','metronome','sleep-talk','mirror-move','me-first','copycat','assist','struggle','counter','mirror-coat','metal-burst','bide','fake-out','last-resort','dream-eater','synchronoise','spit-up','future-sight','doom-desire','sucker-punch','thunder-cage','belch','poltergeist','steel-roller','ice-spinner']);
+const STATUS_OK=new Set(['protect','thunder-wave','glare','stun-spore','toxic','poison-powder','will-o-wisp','sleep-powder','spore','hypnosis','sing','lovely-kiss','swords-dance','dragon-dance','nasty-plot','calm-mind','bulk-up','agility','iron-defense','amnesia','recover','roost','soft-boiled','slack-off','synthesis','moonlight','morning-sun','shell-smash','quiver-dance','work-up','growl','leer','screech','tail-whip','charm','sand-attack','flash']);
+const COMP=[['lifeorb','Vidasfera'],['leftovers','Restos'],['focussash','Banda Focus'],['assaultvest','Chaleco Asalto'],['choiceband','Cinta Elegida'],['choicespecs','Gafas Elegidas'],['choicescarf','Pañuelo Elegido'],['expertbelt','Cinturón Experto'],['muscleband','Cinta Fuerte'],['wiseglasses','Gafas Sabias']];
+const TYPE_ITEMS={normal:'Pañuelo Seda',fire:'Carbón',water:'Agua Mística',electric:'Imán',grass:'Semilla Milagro',ice:'Antiderretir',fighting:'Cinturón Negro',poison:'Flecha Venenosa',ground:'Arena Fina',flying:'Pico Afilado',psychic:'Cuchara Torcida',bug:'Polvo Plata',rock:'Piedra Dura',ghost:'Hechizo',dragon:'Colmillo Dragón',dark:'Gafas de Sol',steel:'Revest. Metálico',fairy:'Polvo Hada'};
+const MEGA_IDS=new Set([3,6,9,15,18,26,36,65,71,80,94,115,121,127,130,142,149,150,154,160,181,208,212,214,227,229,248,254,257,260,282,302,303,306,308,310,319,323,334,354,358,359,362,373,376,380,381,384,398,428,445,448,460,475,478,485,491,500,530,531,545,560,604,609,623,652,655,658,668,670,687,689,691,701,718,719,740,768,780,807,870,952,970,978,998]);
+
+const battleBase=d=>Object.fromEntries(d.stats.map(x=>[x.stat.name,x.base_stat]));
+const battleStat=(b,L,hp)=>Math.floor((2*b+31+21)*L/100)+(hp?L+10:5);
+function battleStats(d,L){
+  const g=battleBase(d);
+  return{hp:battleStat(g.hp,L,1),atk:battleStat(g.attack,L),def:battleStat(g.defense,L),
+    spa:battleStat(g['special-attack'],L),spd:battleStat(g['special-defense'],L),spe:battleStat(g.speed,L)};
+}
+function battleMove(slug,n,r){
+  const mt=r.meta||{};
+  return{slug,n,t:r.type.name,c:r.damage_class.name,p:r.power||0,a:r.accuracy,pp:r.pp||5,pr:r.priority||0,
+    ail:mt.ailment?mt.ailment.name:'none',ailC:mt.ailment_chance||0,crit:mt.crit_rate||0,drain:mt.drain||0,heal:mt.healing||0,flinch:mt.flinch_chance||0,
+    minH:mt.min_hits||1,maxH:mt.max_hits||1,sc:mt.stat_chance||0,st:(r.stat_changes||[]).map(x=>[x.stat.name,x.change]),tg:r.target?r.target.name:'selected-pokemon'};
+}
+function battleItem(k,stoneLabel){
+  if(!k)return null;
+  if(k.startsWith('type:')){const t=k.slice(5);return{k,kind:'type',t,n:TYPE_ITEMS[t]||'Objeto'}}
+  if(k.startsWith('mega:')){const form=k.slice(5);return{k,kind:'stone',form,n:stoneLabel(form)}}
+  const c=COMP.find(x=>x[0]===k);return c?{k,kind:'comp',n:c[1]}:null;
+}
+function battleMega(d,form,label,key,lv){
+  return{form,id:d.id,label,key,types:d.types.map(t=>t.type.name),st:battleStats(d,lv)};
+}
+function battleMon(id,key,name,types,d,moves,item,mega,lv){
+  const st=battleStats(d,lv),mv=moves.map(m=>({...m,max:m.pp}));
+  return{id,key,name,lv,types,st,maxHp:st.hp,hp:st.hp,mv,status:null,sl:0,tx:1,stg:zeroStages(),fainted:false,flinch:false,item,mega};
+}
+
+if(typeof module!=='undefined')module.exports={createBattleEngine,battleMove,battleItem,battleMon,battleMega,COMP,TYPE_ITEMS,EXCL,STATUS_OK,MEGA_IDS};

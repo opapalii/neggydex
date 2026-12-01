@@ -2,9 +2,16 @@
   "name": "neggydex-lan",
   "private": true,
   "scripts": {
-    "test": "node --test --test-concurrency=1 tests/*.cjs"
+    "test": "node --test --test-concurrency=1 tests/*.cjs",
+    "start": "node online/server.mjs"
   },
   "devDependencies": {
     "playwright": "^1.62.1"
+  },
+  "dependencies": {
+    "ws": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
