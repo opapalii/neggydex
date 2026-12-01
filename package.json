@@ -1,0 +1,14 @@
+{
+  "name": "neggydex-lan",
+  "private": true,
+  "scripts": {
+    "lan": "node lan/server.cjs",
+    "test": "node --test --test-concurrency=1 tests/*.cjs"
+  },
+  "dependencies": {
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1"
+  }
+}
