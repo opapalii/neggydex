@@ -1,6 +1,7 @@
-import {Session} from './session.mjs';
-import {LanPeer} from './peer.mjs';
-import {prepareTeam} from './teams.mjs';
+// Keep this version in sync with the entry URL in index.html.
+import {Session} from './session.mjs?v=2';
+import {LanPeer} from './peer.mjs?v=2';
+import {prepareTeam} from './teams.mjs?v=2';
 
 const el=id=>document.getElementById('lan-'+id);
 const content=el('content');
