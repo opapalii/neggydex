@@ -143,10 +143,19 @@ test('shared battle screen completes a custom WebRTC match and handles disconnec
       await host.locator('#bt-history summary').click();
     }
     await motion('fast');
-    await Promise.all([
-      turn(2,()=>attack(host,'Thunderbolt')),
-      host.locator('#b-fx .fxe').first().waitFor({state:'attached'})
-    ]);
+    await host.waitForFunction(()=>B.fast && !UI.still());
+    await host.evaluate(()=>{
+      const layer=document.querySelector('#b-fx');
+      const observer=new MutationObserver(records=>{
+        if(records.some(record=>[...record.addedNodes].some(node=>node.classList?.contains('fxe')))) {
+          layer.dataset.animated='true';
+          observer.disconnect();
+        }
+      });
+      observer.observe(layer,{childList:true});
+    });
+    await turn(2,()=>attack(host,'Thunderbolt'));
+    assert.equal(await host.locator('#b-fx').getAttribute('data-animated'),'true');
     await motion('off');
     assert.match(await guest.locator('#bt-log').textContent(),/Banda Focus/);
     assert.match(await host.locator('#bt-log').textContent(),/Vidasfera/);
