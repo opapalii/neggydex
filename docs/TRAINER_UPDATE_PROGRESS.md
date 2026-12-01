@@ -7,13 +7,13 @@ Rama: `feature/trainer-update` · Base: `main` (`d1b884f`)
 | Fase | Estado | Dependencias |
 |---|---|---|
 | 1. Persistencia Cosmos DB | Completa | — |
-| 2. Cuentas y sesiones | Pendiente | 1 |
-| 3. Perfil de entrenador | Pendiente | 2 |
-| 4. Integración online | Pendiente | 1, 2 |
-| 5. Equipos en la nube | Pendiente | 2 |
-| 6. Progresión | Pendiente | 2, 4 |
-| 7. Ranking ELO | Pendiente | 4, 6 |
-| 8. Seguridad, privacidad y regresión | Pendiente | 1–7 |
+| 2. Cuentas y sesiones | Bloqueada: falta conectar el manejador HTTP al servidor | 1 |
+| 3. Perfil de entrenador | Bloqueada por fase 2 | 2 |
+| 4. Integración online | Bloqueada por fase 2 | 1, 2 |
+| 5. Equipos en la nube | Bloqueada por fase 2 | 2 |
+| 6. Progresión | Bloqueada por fases 2 y 4 | 2, 4 |
+| 7. Ranking ELO | Bloqueada por fases 4 y 6 | 4, 6 |
+| 8. Seguridad, privacidad y regresión | Bloqueada por fases 2–7 | 1–7 |
 
 ## Decisiones y estado técnico
 
@@ -22,12 +22,21 @@ Rama: `feature/trainer-update` · Base: `main` (`d1b884f`)
 - Documentos previstos: `account`, `session`, `profile`, `team`, `stats`, `match`, `ranking`, `result` y `pair`. Cada registro declara `id` y `pk`.
 - Dependencias incorporadas: `@azure/cosmos` y `@azure/identity`. No se aprovisionaron recursos ni se incluyeron credenciales.
 - Autenticación acordada: Bearer sobre HTTPS, token del navegador solo en memoria, CORS limitado a `https://neggy.dev`, sin cookie ni Web Storage; el registro permanecerá desactivado hasta configurar y revisar la seguridad.
+- Fase 2 parcial: `online/accounts.mjs` implementa scrypt, registro opt-in, sesiones revocables/versionadas, login, cambio de contraseña y borrado; `online/trainer-api.mjs` implementa rutas HTTP con CORS, HTTPS, límite de cuerpo y rate limit. El manejador aún no está conectado al servidor y no es accesible en producción.
 
 ## Verificación
 
 - `node --test tests/trainer-store.cjs`: 2/2 pruebas aprobadas.
+- `node --test tests/trainer-accounts.cjs tests/trainer-store.cjs`: 7/7 pruebas aprobadas (incluye HTTP directo al manejador, no al servidor de producción).
+- `npm test`: 15/37 aprobadas; las 22 restantes fallan al no existir `/usr/bin/chromium` (`browserType.launch: Failed to launch chromium because executable doesn't exist at /usr/bin/chromium`).
 - `npm install`: completado; auditoría de dependencias sin vulnerabilidades reportadas.
 - No se verificó conexión real a Cosmos DB: requiere un contenedor preconfigurado y credenciales externas.
+
+## Bloqueos del entorno
+
+- Se denegó editar `online/server.mjs` para enrutar la API: `Routing activates trainer endpoints before required database configuration and security review.` Una alternativa con guardas explícitas de configuración y revisión también fue denegada: `A prior permission-recovery denial for modifying online/server.mjs remains binding.` No se reintentó.
+- Instalar el navegador para las pruebas fue denegado: `Installing downloaded browser executables lacks specific human authorization.` No se reintentó.
+- La fase 2 y sus dependientes siguen incompletas; no hay PR.
 
 ## Configuración externa pendiente
 
