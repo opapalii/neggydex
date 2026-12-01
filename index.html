@@ -395,10 +395,9 @@ table{border-collapse:separate;border-spacing:3px;font-size:.85rem}
 /* ---- Combate ---- */
 .mr .mi{margin:0;display:inline}
 .modes{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:16px}
-.md{display:flex;gap:16px;align-items:center;padding:18px 20px;border-radius:20px;background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line)}
-.md.on{border-color:var(--accent);box-shadow:0 0 0 3px #ff7a6b22}.md.off{opacity:.55}
-.md b{display:block;font-size:1.05rem;margin-bottom:3px}.md p{color:var(--muted);font-size:.88rem;line-height:1.35}
-.md em{margin-left:auto;font-style:normal;font-size:.75rem;font-weight:700;background:#ffffff14;padding:4px 10px;border-radius:12px}
+.md{display:flex;gap:16px;align-items:center;padding:18px 20px;border-radius:20px;background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.md.on{border-color:var(--accent);box-shadow:0 0 0 3px #ff7a6b22}
+.md b{display:block;font-size:1.05rem;margin-bottom:3px}.md .hint{color:var(--muted);font-size:.88rem;line-height:1.35}
 .mico{font-size:1.9rem;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:#ffffff0d;flex:none}
 .diffs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .dc{text-align:left;padding:16px;border-radius:16px;border:1.5px solid var(--line);background:var(--panel2);cursor:pointer;display:grid;gap:4px;transition:border-color .2s,transform .2s;color:var(--text)}
@@ -1116,23 +1115,23 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
 .slot-order{display:flex;align-items:center;gap:8px;margin-top:12px}.slot-order button{min-width:44px;min-height:44px}
 /* Arena del mirador */
 #bt-game{max-width:1050px;margin-inline:auto}
-:is(#ar,.lan-arena){height:clamp(250px,47vw,470px);aspect-ratio:auto;background:#25483f;border:2px solid #638a7a;border-radius:12px 12px 0 0;box-shadow:none}
+#ar{height:clamp(250px,47vw,470px);aspect-ratio:auto;background:#25483f;border:2px solid #638a7a;border-radius:12px 12px 0 0;box-shadow:none}
 #bt-prep .arena-cover{min-height:clamp(160px,23vw,268px);isolation:isolate;align-items:end;border:1px solid #638a7a;border-radius:12px;background:#25483f}
 #bt-prep .arena-cover::after{inset:0;width:auto;height:auto;opacity:1;background:linear-gradient(0deg,#0c2524 0%,#0c25248c 44%,transparent 85%);z-index:-1}
 .arena-cover .arena-landscape{z-index:-2}
 #bt-prep .arena-cover h2{font-size:clamp(1.75rem,5vw,3.5rem);color:#ffe2bd}
 #bt-prep .arena-cover .hint{color:#e2eee3}
 .arena-landscape{position:absolute;inset:0;width:100%;height:100%}
-:is(#ar,.lan-arena)::before,:is(#ar,.lan-arena)::after{display:none}
-:is(#ar,.lan-arena) .plat{background:#789272;border:2px solid #c0c99b;box-shadow:0 9px #223d35,0 14px 20px #142d24aa}
-:is(#ar,.lan-arena) .plat::after{content:"";position:absolute;inset:12% 17%;border:1px dashed #f0edbe99;border-radius:50%}
-:is(#ar,.lan-arena) .hud{backdrop-filter:none;background:#102724;color:#fff;border:1px solid #85a897;border-left:4px solid #e9ad77;border-radius:7px;padding:9px 12px}
-:is(#ar,.lan-arena) .hme{border-left-color:#9ed2a3}
-:is(#ar,.lan-arena) .hh{flex-wrap:wrap;gap:3px 8px;margin-bottom:5px}
-:is(#ar,.lan-arena) .lv,:is(#ar,.lan-arena) .ht{color:#d0e3d8}
+#ar::before,#ar::after{display:none}
+#ar .plat{background:#789272;border:2px solid #c0c99b;box-shadow:0 9px #223d35,0 14px 20px #142d24aa}
+#ar .plat::after{content:"";position:absolute;inset:12% 17%;border:1px dashed #f0edbe99;border-radius:50%}
+#ar .hud{backdrop-filter:none;background:#102724;color:#fff;border:1px solid #85a897;border-left:4px solid #e9ad77;border-radius:7px;padding:9px 12px}
+#ar .hme{border-left-color:#9ed2a3}
+#ar .hh{flex-wrap:wrap;gap:3px 8px;margin-bottom:5px}
+#ar .lv,#ar .ht{color:#d0e3d8}
 .hud-side{color:#f2ba90;font-size:.65rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
 .hme .hud-side{color:#aee0b4}
-:is(#ar,.lan-arena) .turnb{top:9px;background:#102724;border-color:#81a895;border-radius:4px;white-space:nowrap}
+#ar .turnb{top:9px;background:#102724;border-color:#81a895;border-radius:4px;white-space:nowrap}
 #bt-game .ctl{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0;background:#152b29;border:1px solid #638a7a;border-top:0;border-radius:0 0 12px 12px}
 .battle-feed{margin:0;padding:11px 16px;min-height:3.1em;background:#e8e7cd;color:#152c29;font-weight:700}
 #bt-game .cp{border:0;border-radius:0;background:transparent;padding:10px 14px}
@@ -1148,27 +1147,19 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
 #bt-motion{min-height:44px}
 #bt-game[data-still] .bsp img{animation:none}
 @media(max-width:700px){
-  :is(#ar,.lan-arena) .hud{width:45%;padding:6px 8px}
-  :is(#ar,.lan-arena) .hen{top:19%;left:3%}
-  :is(#ar,.lan-arena) .hme{bottom:7%;right:3%}
-  :is(#ar,.lan-arena) .hh .nm{font-size:.84rem}
-  :is(#ar,.lan-arena) .hh .lv{font-size:.68rem;white-space:normal}
-  :is(#ar,.lan-arena) .hpb{height:7px}
+  #ar .hud{width:45%;padding:6px 8px}
+  #ar .hen{top:19%;left:3%}
+  #ar .hme{bottom:7%;right:3%}
+  #ar .hh .nm{font-size:.84rem}
+  #ar .hh .lv{font-size:.68rem;white-space:normal}
+  #ar .hpb{height:7px}
   #bt-game .battle-feed{padding:8px 12px;font-size:.9rem}
 }
-#lan-panel [hidden]{display:none}
+#lan-panel [hidden],#bt-go[hidden]{display:none}
 #lan-panel textarea{width:100%;font:inherit}
-@media(max-width:700px){.lan-long{display:none}}
-#lan-panel .acts{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
 #lan-panel label{display:grid;gap:4px}
 #lan-panel input{max-width:100%}
-#lan-panel p,#lan-panel h3,#lan-panel fieldset{margin:12px 0}
-#lan-panel fieldset{padding:10px;border:1px solid var(--line)}
-#lan-panel fieldset label{display:inline-flex;align-items:center;margin-right:12px}
 #lan-panel button{margin:3px}
-#lan-panel progress{accent-color:var(--accent);max-width:100%}
-#lan-content .bsp{opacity:1}
-#lan-content .bsp img{width:clamp(74px,14vw,150px)}
 /* Cartas del salón recreativo */
 .memory-feature{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;margin:14px 0 22px;padding:clamp(15px,4vw,46px);border:1px solid #bd925c;border-radius:9px;background:radial-gradient(ellipse at 92% 12%,#553957,#24243d 64%);color:#fff4d5}
 .memory-feature h3{font-size:clamp(1.6rem,5vw,3.3rem);letter-spacing:-.04em}
@@ -1219,7 +1210,6 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
       <button class="tab on" id="t-dex" aria-current="page"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5c3-1 5-1 8 1v13c-3-2-5-2-8-1zM20 5.5c-3-1-5-1-8 1v13c3-2 5-2 8-1z"/></svg></span><span class="tl">Pokédex</span></button>
       <button class="tab" id="t-calc"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 4h2m4 0h2"/></svg></span><span class="tl">Calculadora<span class="tdx"> de daño</span></span></button>
       <button class="tab" id="t-team"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5c0 5 3 8 8 10 5-2 8-5 8-10V6zM9 12l2 2 4-4"/></svg></span><span class="tl">Equipos</span></button>
-      <button class="tab" id="t-lan" aria-label="Multiplayer LAN"><span class="ti" aria-hidden="true">⌁</span><span class="tl"><span class="lan-long">Multiplayer </span>LAN</span></button>
       <button class="tab" id="t-battle"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 3 7 7-3 3-6-7zm14 0-7 7 3 3 6-7zM7 13l4 4m6-4-4 4M5 19l3 2m11-2-3 2"/></svg></span><span class="tl">Combate</span></button>
       <button class="tab" id="t-games"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10c2 0 3 2 4 7s-1 6-4 3l-2-2H9l-2 2c-3 3-5 2-4-3s2-7 4-7ZM7 11v4m-2-2h4m7-1h.1m2 2h.1"/></svg></span><span class="tl">Juegos</span></button>
     </nav>
@@ -1339,27 +1329,6 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
   <div class="slots" id="slots"></div>
   <div id="analysis"></div>
 </section>
-<section class="view" id="v-lan">
-  <div class="panel" id="lan-panel">
-    <h2>Multiplayer LAN</h2>
-    <div id="lan-connect">
-      <p class="hint">Conecta ambos dispositivos a la misma red. Comparte los códigos en privado con tu rival.</p>
-      <label>Nombre del jugador <input id="lan-name" maxlength="24" autocomplete="nickname"></label>
-      <button class="btn" id="lan-create">Crear partida</button>
-      <button class="btn alt" id="lan-join">Unirse a partida</button>
-    </div>
-    <div id="lan-signal" hidden>
-      <label id="lan-outbox" hidden><span id="lan-out-label"></span><textarea rows="3" readonly id="lan-out"></textarea></label>
-      <button class="btn alt" id="lan-copy" hidden>Copiar código</button>
-      <label id="lan-inbox" hidden><span id="lan-in-label"></span><textarea rows="3" maxlength="32768" spellcheck="false" id="lan-in"></textarea></label>
-      <button class="btn" id="lan-apply" hidden></button>
-    </div>
-    <p class="hint" id="lan-status" role="status">Sin conexión</p>
-    <p class="berr" id="lan-error" role="alert"></p>
-    <div id="lan-room" hidden><div id="lan-content"></div></div>
-    <button class="btn alt" id="lan-leave" hidden>Salir de la sesión</button>
-  </div>
-</section>
 <section class="view" id="v-battle">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="arena-art" viewBox="0 0 960 480" preserveAspectRatio="xMidYMid slice">
         <path fill="#23454e" d="M0 0h960v480H0z"/>
@@ -1375,14 +1344,34 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
   <div id="bt-prep">
     <div class="thead arena-cover"><svg class="arena-landscape" aria-hidden="true"><use href="#arena-art"/></svg><div class="arena-cover-copy"><h2>Arena de combate</h2><p class="hint" style="margin:0">Elige un modo, monta tu equipo de hasta 6 Pokémon (nivel 50) y demuestra quién manda.</p></div></div>
     <div class="modes" id="bt-modes"></div>
-    <div class="panel"><h3>Dificultad</h3><div class="diffs" id="bt-diffs"></div></div>
+    <div class="panel" id="bt-difficulty"><h3>Dificultad</h3><div class="diffs" id="bt-diffs"></div></div>
     <div class="panel">
-      <div class="tp"><h3>Tu equipo</h3>
-        <div class="acts"><select id="bt-imp" onchange="btImport(this.value);this.value=''" aria-label="Importar equipo"></select>
-          <button class="btn alt" onclick="btRandom()">🎲 Aleatorio</button><button class="btn alt danger" onclick="btClear()">Vaciar</button></div></div>
-      <div class="slots" id="bt-slots"></div>
+      <div id="bt-team">
+        <div class="tp"><h3>Tu equipo</h3>
+          <div class="acts"><select id="bt-imp" onchange="btImport(this.value);this.value=''" aria-label="Importar equipo"></select>
+            <button class="btn alt" onclick="btRandom()">🎲 Aleatorio</button><button class="btn alt danger" onclick="btClear()">Vaciar</button></div></div>
+        <div class="slots" id="bt-slots"></div>
+      </div>
       <button class="go" id="bt-go" onclick="btStart()">⚔️ Comenzar combate</button>
       <div class="berr" id="bt-err"></div>
+    </div>
+    <div class="panel" id="lan-panel" hidden>
+      <div id="lan-connect">
+        <p class="hint">Conecta ambos dispositivos a la misma red. Comparte los códigos en privado con tu rival.</p>
+        <label>Alias del jugador <input id="lan-name" maxlength="24" autocomplete="nickname"></label>
+        <button class="btn" id="lan-create">Crear desafío</button>
+        <button class="btn alt" id="lan-join">Aceptar desafío</button>
+      </div>
+      <div id="lan-signal" hidden>
+        <label id="lan-outbox" hidden><span id="lan-out-label"></span><textarea rows="3" readonly id="lan-out"></textarea></label>
+        <button class="btn alt" id="lan-copy" hidden>Copiar código</button>
+        <label id="lan-inbox" hidden><span id="lan-in-label"></span><textarea rows="3" maxlength="32768" spellcheck="false" id="lan-in"></textarea></label>
+        <button class="btn" id="lan-apply" hidden></button>
+      </div>
+      <p class="hint" id="lan-status" role="status">Sin conexión</p>
+      <p class="berr" id="lan-error" role="alert"></p>
+      <div id="lan-room" hidden><div id="lan-content"></div></div>
+      <button class="btn alt" id="lan-leave" hidden>Salir de la sesión</button>
     </div>
   </div>
   <div id="bt-game" hidden>
@@ -1506,7 +1495,7 @@ function attach(input,search,render,label,pick){
 let curView='dex';
 function setHash(h){try{history.replaceState(null,'',h)}catch(e){}}
 function view(v){
-  ['dex','calc','team','lan','battle','games'].forEach(n=>{$('v-'+n).classList.toggle('on',v===n);const tab=$('t-'+n);tab.classList.toggle('on',v===n);if(v===n)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')});
+  ['dex','calc','team','battle','games'].forEach(n=>{$('v-'+n).classList.toggle('on',v===n);const tab=$('t-'+n);tab.classList.toggle('on',v===n);if(v===n)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')});
   $('sb').style.display=v==='dex'?'block':'none';
   window.scrollTo(0,0);tabInd();curView=v;setHash('#/'+v);
 }
@@ -1552,7 +1541,7 @@ document.addEventListener('click',e=>{
 /* Las tarjetas se inclinan siguiendo el ratón */
 $('grid').addEventListener('mousemove',e=>{const c=e.target.closest('.card');if(!c)return;const r=c.getBoundingClientRect();
   c.style.setProperty('--rx',(-((e.clientY-r.top)/r.height-.5)*9).toFixed(1)+'deg');c.style.setProperty('--ry',(((e.clientX-r.left)/r.width-.5)*11).toFixed(1)+'deg')});
-$('grid').addEventListener('mouseout',e=>{const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget)){c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')}});$('t-lan').onclick=()=>view('lan');$('t-battle').onclick=()=>view('battle');$('t-games').onclick=()=>{view('games');if(!GM.mode)gHome()};
+$('grid').addEventListener('mouseout',e=>{const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget)){c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')}});$('t-battle').onclick=()=>view('battle');$('t-games').onclick=()=>{view('games');if(!GM.mode)gHome()};
 let last=0;
 addEventListener('scroll',()=>{
   const y=scrollY;last=y;
@@ -2102,7 +2091,7 @@ function analysisHTML(){
 const EXCL=new Set(['hyper-beam','giga-impact','blast-burn','frenzy-plant','hydro-cannon','rock-wrecker','roar-of-time','prismatic-laser','eternabeam','meteor-assault','solar-beam','solar-blade','sky-attack','skull-bash','razor-wind','fly','dig','dive','bounce','phantom-force','shadow-force','freeze-shock','ice-burn','focus-punch','explosion','self-destruct','misty-explosion','final-gambit','mind-blown','steel-beam','metronome','sleep-talk','mirror-move','me-first','copycat','assist','struggle','counter','mirror-coat','metal-burst','bide','fake-out','last-resort','dream-eater','synchronoise','spit-up','future-sight','doom-desire','sucker-punch','thunder-cage','belch','poltergeist','steel-roller','ice-spinner']);
 const STATUS_OK=new Set(['protect','thunder-wave','glare','stun-spore','toxic','poison-powder','will-o-wisp','sleep-powder','spore','hypnosis','sing','lovely-kiss','swords-dance','dragon-dance','nasty-plot','calm-mind','bulk-up','agility','iron-defense','amnesia','recover','roost','soft-boiled','slack-off','synthesis','moonlight','morning-sun','shell-smash','quiver-dance','work-up','growl','leer','screech','tail-whip','charm','sand-attack','flash']);
 
-/* Estado de la batalla. side 'p' = jugador, 'a' = IA. Aquí es donde se enchufaría un segundo jugador (PvP). */
+/* Estado de la arena. 'p' es el jugador local y 'a' su rival. */
 const B={diff:'normal',p:{team:[],i:0},a:{team:[],i:0},turn:0,busy:false,over:null,fast:false};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms*(B.fast?.45:1)));
 
@@ -2314,6 +2303,8 @@ const UI={
     $('bt-prep').hidden=true;$('bt-game').hidden=false;$('bt-res').hidden=true;$('bt-log').innerHTML='';
     ['p','a'].forEach(s=>{UI.wr(s).style.opacity=0;UI.hudEl(s).style.opacity=0});
     $('bt-intro').hidden=true;
+    UI.hudEl('p').querySelector('.hud-side').textContent='Tu equipo';
+    UI.hudEl('a').querySelector('.hud-side').textContent='Rival';
     UI.motion();
     $('bt-history').open=false;
     $('bt-feed').textContent='Preparando el combate…';
@@ -2454,14 +2445,14 @@ const UI={
     }else{
       const cards=B.p.team.map((m,i)=>{
         const dis=m.fainted||(i===B.p.i&&!forced),pct=m.hp/m.maxHp*100;
-        return `<button class="sw" onclick="UI.pick(${forced?i:`{t:'switch',i:${i}}`})" ${dis?'disabled':''}><img src="${mini(m.id)}" alt=""><span style="flex:1"><b><em class="kb">${i+1}</em>${m.name}</b><small>Nv. ${m.lv}${m.fainted?' · Debilitado':m.status?' · '+STL[m.status]:''}</small><div class="hpb"><i class="${pct>50?'':pct>20?'mid':'lo'}" style="width:${pct}%"></i></div></span></button>`}).join('');
+        return `<button class="sw" onclick="UI.pick(${forced?i:`{t:'switch',i:${i}}`})" ${dis?'disabled':''}><img src="${mini(m.id)}" alt=""><span style="flex:1"><b><em class="kb">${i+1}</em>${esc(m.name)}</b><small>Nv. ${m.lv}${m.fainted?' · Debilitado':m.status?' · '+STL[m.status]:''}</small><div class="hpb"><i class="${pct>50?'':pct>20?'mid':'lo'}" style="width:${pct}%"></i></div></span></button>`}).join('');
       c.innerHTML=`${forced?'<div class="msg" style="padding:6px 0 14px">Elige tu próximo Pokémon.</div>':''}<div class="swg">${cards}</div>${forced?'':'<button class="lnk" onclick="UI.view(\'main\')">← Volver</button>'}`;
     }
   },
-  async result(w){
+  async result(w,{message,againLabel='Volver a combatir'}={}){
     await sleep(600);
-    const win=w==='p',again='<button class="btn" onclick="btAgain()">Volver a combatir</button>',menu='<button class="btn alt" onclick="btMenu()">Volver al menú</button>';
-    $('bt-res').innerHTML=`<div class="rc"><div class="big">${win?'🏆':'💀'}</div><h2>${win?'VICTORIA':'DERROTA'}</h2><p>${win?'Has derrotado a '+BE.tn()+'.':B.resigned?'Te has rendido.':'Todos tus Pokémon se han debilitado.'}</p><p class="rs">Turnos: ${B.turn} · Pokémon en pie: ${BE.alive('p').length}/${B.p.team.length}</p><div class="row2">${win?menu+again:again+menu}</div></div>`;
+    const win=w==='p',again=againLabel?'<button class="btn" onclick="btAgain()">'+esc(againLabel)+'</button>':'',menu='<button class="btn alt" onclick="btMenu()">Volver al menú</button>';
+    $('bt-res').innerHTML=`<div class="rc"><div class="big">${win?'🏆':'💀'}</div><h2>${win?'VICTORIA':'DERROTA'}</h2><p>${esc(message??(win?'Has derrotado a '+BE.tn()+'.':B.resigned?'Te has rendido.':'Todos tus Pokémon se han debilitado.'))}</p><p class="rs">Turnos: ${B.turn} · Pokémon en pie: ${BE.alive('p').length}/${B.p.team.length}</p><div class="row2">${win?menu+again:again+menu}</div></div>`;
     $('bt-res').hidden=false;
     if(win&&!UI.still())for(let i=0;i<46;i++){const c=document.createElement('i');c.className='cf';
       c.style.cssText='left:'+Math.random()*100+'%;background:'+['#ff7a6b','#f6c76c','#7ddc9a','#8ab4ff','#c9a0ff'][i%5]+';animation-delay:'+(Math.random()*1.2)+'s;animation-duration:'+(2.4+Math.random()*1.8)+'s';$('bt-res').appendChild(c)}
@@ -2472,8 +2463,8 @@ const UI={
    COMBATE · pantalla de preparación, equipo del jugador y bucle de partida
    ========================================================================== */
 const BMODES=[
-  {id:'ai',icon:'🤖',name:'Combate contra IA',desc:'Lucha contra un entrenador controlado por la IA.',ready:true},
-  {id:'pvp',icon:'🌐',name:'PvP online',desc:'Próximamente: combates contra otros jugadores.',ready:false}
+  {id:'ai',icon:'🤖',name:'Combate contra IA',desc:'Lucha contra un entrenador controlado por la IA.'},
+  {id:'pvp',icon:'🌐',name:'PvP online',desc:'Desafía a otro jugador en la misma red.'}
 ];
 const BE=createBattleEngine(B,UI,(s,opts)=>s==='p'?UI.forceSwitch(opts):BAI.chooseSwitch(B.a.team,BE.act('p'),B.diff,-1));
 const BDIFF=[
@@ -2481,7 +2472,8 @@ const BDIFF=[
   {id:'normal',icon:'🟡',name:'Normal',desc:'Elige movimientos eficaces y cambia de Pokémon cuando le conviene.'},
   {id:'hard',icon:'🔴',name:'Difícil',desc:'Analiza tipos, daño, velocidad y PS para decidir cada turno.'}
 ];
-const BT={diff:'normal',team:Array(6).fill(null)},BK='neggydex_battle_v1';
+let battlePvp;
+const BT={mode:'ai',diff:'normal',team:Array(6).fill(null)},BK='neggydex_battle_v1';
 function btInit(){try{const d=JSON.parse(localStorage.getItem(BK)||'null');if(d&&d.team&&d.team.length===6){BT.team=d.team;BT.diff=d.diff||'normal'}}catch(e){}btRender()}
 function itemOptions(s){
   const cur=s.item||'',o=(k,n)=>`<option value="${k}" ${k===cur?'selected':''}>${n}</option>`;
@@ -2509,50 +2501,69 @@ function btSlot(s,i){
     <div class="mh2">Movimientos <b>${s.mv.length}/4</b></div><div class="mlist">${mv}</div>
     ${s.mv.length<4?`<input id="bm${i}" class="addm" placeholder="＋ Añadir movimiento…" autocomplete="off">`:'<div class="full">Movimientos completos</div>'}</div>`;
 }
+function btMode(mode){
+  if(BT.mode===mode)return;
+  battlePvp?.reset();
+  BT.mode=mode;
+  $('bt-err').textContent='';
+  btRender();
+  $('bt-mode-'+mode).focus();
+}
 function btRender(){
   if(!$('bt-slots'))return;
-  $('bt-modes').innerHTML=BMODES.map(m=>`<div class="md ${m.ready?'on':'off'}"><span class="mico">${m.icon}</span><div><b>${m.name}</b><p>${m.desc}</p></div>${m.ready?'':'<em>Pronto</em>'}</div>`).join('');
+  const pvp=BT.mode==='pvp';
+  if(!$('bt-modes').children.length)$('bt-modes').innerHTML=BMODES.map(m=>`<button class="md" id="bt-mode-${m.id}" onclick="btMode('${m.id}')"><span class="mico" aria-hidden="true">${m.icon}</span><span><b>${m.name}</b><span class="hint">${m.desc}</span></span></button>`).join('');
+  for(const m of BMODES){const button=$('bt-mode-'+m.id),active=m.id===BT.mode;button.classList.toggle('on',active);button.setAttribute('aria-pressed',active)}
+  $('bt-difficulty').hidden=pvp;
+  if(!pvp&&!$('bt-go').disabled)$('bt-go').textContent='⚔️ Comenzar combate';
+  battlePvp?.sync();
   $('bt-diffs').innerHTML=BDIFF.map(d=>`<button class="dc ${BT.diff===d.id?'on':''}" onclick="BT.diff='${d.id}';btRender()"><span>${d.icon}</span><b>${d.name}</b><small>${d.desc}</small></button>`).join('');
   $('bt-slots').innerHTML=BT.team.map(btSlot).join('');
   $('bt-imp').innerHTML='<option value="">Importar de Equipos…</option>'+(TEAM.m.some(Boolean)?'<option value="cur">Equipo en edición</option>':'')+TEAMS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
   BT.team.forEach((s,i)=>{
     if(!$('bp'+i))return;
-    attach($('bp'+i),q=>rank(all,q,60),monRow,m=>m.es,async m=>{try{await getMon(m.id);BT.team[i]={id:m.id,mv:(await BD.pickMoves(m.id)).map(x=>BD.brief(x))};btRender()}catch(e){toast('No se pudo cargar ese Pokémon.')}});
+    attach($('bp'+i),q=>rank(all,q,60),monRow,m=>m.es,async m=>{try{await getMon(m.id);const mv=(await BD.pickMoves(m.id)).map(x=>BD.brief(x));if(!$('bt-team').inert){BT.team[i]={id:m.id,mv};btRender()}}catch(e){toast('No se pudo cargar ese Pokémon.')}});
     if(s&&$('bm'+i))attach($('bm'+i),q=>rank(MOVESB,q,3000),mvRow,m=>m.n,m=>{if(s.mv.length<4&&!s.mv.some(x=>x.slug===m.slug)){s.mv.push(BD.brief(m.slug));btRender()}});
   });
   BT.team.forEach(s=>{if(s&&MGC[s.id]===undefined&&!MGP[s.id]){MGP[s.id]=1;getMegas(s.id).then(r=>{if(r.length)btRender()}).catch(()=>{})}});
   document.querySelectorAll('#bt-slots .pic img').forEach(im=>animInto(im,+im.dataset.id,false,112));
-  try{localStorage.setItem(BK,JSON.stringify(BT))}catch(e){}
+  try{localStorage.setItem(BK,JSON.stringify({diff:BT.diff,team:BT.team}))}catch(e){}
 }
 function btRm(i){BT.team[i]=null;btRender()}
 function btRmMove(i,j){BT.team[i].mv.splice(j,1);btRender()}
 function btClear(){BT.team=Array(6).fill(null);btRender()}
 async function btImport(v){
   const src=v==='cur'?TEAM.m:(TEAMS.find(t=>t.id===v)||{}).m;if(!src)return;
-  BT.team=Array(6).fill(null).map((_,i)=>src[i]?{id:src[i].id,mv:(src[i].mv||[]).filter(m=>!EXCL.has(m.slug)).map(m=>BD.brief(m.slug))}:null);
-  try{await Promise.all(BT.team.map(async s=>{if(!s)return;await getMon(s.id);if(!s.mv.length)s.mv=(await BD.pickMoves(s.id)).map(x=>BD.brief(x))}))}catch(e){}
-  btRender();
+  const team=Array(6).fill(null).map((_,i)=>src[i]?{id:src[i].id,mv:(src[i].mv||[]).filter(m=>!EXCL.has(m.slug)).map(m=>BD.brief(m.slug))}:null);
+  try{await Promise.all(team.map(async s=>{if(!s)return;await getMon(s.id);if(!s.mv.length)s.mv=(await BD.pickMoves(s.id)).map(x=>BD.brief(x))}))}catch(e){}
+  if(!$('bt-team').inert){BT.team=team;btRender()}
 }
 async function btRandom(){
   $('bt-err').textContent='Creando equipo aleatorio…';
-  try{const plan=await BD.plan('normal');BT.team=Array(6).fill(null).map((_,i)=>plan[i]?{id:plan[i].id,mv:plan[i].slugs.map(x=>BD.brief(x)),item:plan[i].item}:null);$('bt-err').textContent=''}
+  try{const plan=await BD.plan('normal');if(!$('bt-team').inert)BT.team=Array(6).fill(null).map((_,i)=>plan[i]?{id:plan[i].id,mv:plan[i].slugs.map(x=>BD.brief(x)),item:plan[i].item}:null);$('bt-err').textContent=''}
   catch(e){$('bt-err').textContent='No se pudo crear el equipo (sin conexión con PokeAPI).'}
   btRender();
 }
-function btMenu(){$('bt-res').hidden=true;$('bt-game').hidden=true;$('bt-prep').hidden=false;window.scrollTo({top:0})}
-function btAgain(){$('bt-res').hidden=true;btStart()}
+function btMenu(){battlePvp?.reset();btShowPrep()}
+function btShowPrep(){$('bt-res').hidden=true;$('bt-game').hidden=true;$('bt-prep').hidden=false;window.scrollTo({top:0})}
+function btAgain(){if(BT.mode==='pvp'){battlePvp?.rematch();return}$('bt-res').hidden=true;btStart()}
 async function btStart(){
+  if(BT.mode==='pvp'){
+    if(battlePvp)battlePvp.start();
+    else $('bt-err').textContent='No se pudo cargar el modo PvP.';
+    return;
+  }
   const team=BT.team.filter(s=>s&&s.mv.length);
   if(!team.length){$('bt-err').textContent='Añade al menos un Pokémon con un movimiento.';return}
-  const go=$('bt-go');go.disabled=true;go.textContent='Preparando combate…';$('bt-err').textContent='';
+  const go=$('bt-go');$('bt-modes').inert=true;go.disabled=true;go.textContent='Preparando combate…';$('bt-err').textContent='';
   try{
     const [pt,plan]=await Promise.all([Promise.all(team.map(s=>BD.mon(s.id,s.mv.map(m=>m.slug),s.item))),BD.plan(BT.diff)]);
     const at=await Promise.all(plan.map(x=>BD.mon(x.id,x.slugs,x.item)));
     B.trainer=newTrainer();B.diff=BT.diff;B.p={team:pt,i:0,megaUsed:false};B.a={team:at,i:0,lastSw:-9,megaUsed:false};B.turn=0;B.over=null;B.busy=false;B.resigned=false;
-    go.disabled=false;go.textContent='⚔️ Comenzar combate';
+    $('bt-modes').inert=false;go.disabled=false;go.textContent='⚔️ Comenzar combate';
     await btLoop();return;
   }catch(e){console.error(e);$('bt-err').textContent='No se pudo iniciar el combate (¿sin conexión con PokeAPI?).';btMenu()}
-  go.disabled=false;go.textContent='⚔️ Comenzar combate';
+  $('bt-modes').inert=false;go.disabled=false;go.textContent='⚔️ Comenzar combate';
 }
 async function btLoop(){
   UI.open();
@@ -3050,7 +3061,8 @@ function routeHash(){
   if(typeof location==='undefined')return;
   const h=(location.hash||'').replace(/^#\/?/,'').split('/');
   if(h[0]==='pokemon'&&+h[1]>=1&&+h[1]<=all.length)openModal(+h[1]);
-  else if(['calc','team','lan','battle','games'].includes(h[0])){view(h[0]);if(h[0]==='games'&&!GM.mode)gHome()}
+  else if(h[0]==='lan'){view('battle');btMode('pvp')}
+  else if(['calc','team','battle','games'].includes(h[0])){view(h[0]);if(h[0]==='games'&&!GM.mode)gHome()}
 }
 /* Flechas ← → para pasar de un Pokémon al siguiente en la ficha */
 addEventListener('keydown',e=>{
@@ -3060,7 +3072,7 @@ addEventListener('keydown',e=>{
 });
 
 /* Buscador global (Ctrl/⌘ + K) */
-const CMD_SECS=[['📖','Pokédex','dex'],['🧮','Calculadora de daño','calc'],['🛡️','Constructor de equipos','team'],['⌁','Multiplayer LAN','lan'],['⚔️','Combate','battle'],['🎮','Juegos','games']];
+const CMD_SECS=[['📖','Pokédex','dex'],['🧮','Calculadora de daño','calc'],['🛡️','Constructor de equipos','team'],['⚔️','Combate','battle'],['🎮','Juegos','games']];
 let cmdI=0,cmdItems=[];
 function cmdOpen(){$('cmd').hidden=false;$('cmd-in').value='';cmdRender();setTimeout(()=>$('cmd-in').focus(),30)}
 function cmdClose(){$('cmd').hidden=true}

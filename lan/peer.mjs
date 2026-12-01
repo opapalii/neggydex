@@ -1,9 +1,10 @@
 // Señalización completa (sin trickle ICE): cada jugador comparte un solo código.
+const VERSION=2, CHANNEL='neggydex-lan-v'+VERSION;
 function decode(code,type) {
   try {
     if(code.length>32768) throw Error();
     const data=JSON.parse(atob(code.trim()));
-    if(data.v!==1 || data.type!==type || typeof data.sdp!=='string' ||
+    if(data.v!==VERSION || data.type!==type || typeof data.sdp!=='string' ||
        !/^m=application /m.test(data.sdp) || /^m=(audio|video) /m.test(data.sdp)) throw Error();
     return {type,sdp:data.sdp};
   } catch {throw Error('Código de '+(type==='offer'?'oferta':'respuesta')+' inválido. Pega el código completo.')}
@@ -20,14 +21,14 @@ export class LanPeer {
       if(state==='connected') clearTimeout(this.timer);
     };
     this.attach=channel=>{
-      if(this.channel || channel.label!=='neggydex-lan-v1') {channel.close();return}
+      if(this.channel || channel.label!==CHANNEL) {channel.close();return}
       this.channel=channel;
       channel.onopen=()=>{clearTimeout(this.timer);open()};
       channel.onclose=()=>closed('El rival se ha desconectado.');
       channel.onerror=()=>closed('Se perdió el canal LAN.');
       channel.onmessage=({data})=>{
         try {
-          if(typeof data!=='string' || data.length>32768) throw Error();
+          if(typeof data!=='string' || data.length>65536) throw Error();
           message(JSON.parse(data));
         } catch {closed('El rival envió un mensaje inválido.')}
       };
@@ -60,10 +61,10 @@ export class LanPeer {
     }
     const {type,sdp}=this.pc.localDescription;
     if(!/^a=candidate:/m.test(sdp)) throw Error('El navegador no ha encontrado una ruta LAN disponible.');
-    return btoa(JSON.stringify({v:1,type,sdp}));
+    return btoa(JSON.stringify({v:VERSION,type,sdp}));
   }
   offer() {
-    this.attach(this.pc.createDataChannel('neggydex-lan-v1'));
+    this.attach(this.pc.createDataChannel(CHANNEL));
     return this.localCode();
   }
   async answer(code) {

@@ -1,19 +1,25 @@
-// Plantel local de nivel 50. El cliente solo elige identificadores de especie.
-const starters = [
-  [1, 'Bulbasaur', ['grass','poison'], [45,49,49,65,65,45], 'vine-whip', 'Látigo Cepa', 45, 'physical'],
-  [4, 'Charmander', ['fire'], [39,52,43,60,50,65], 'ember', 'Ascuas', 40, 'special'],
-  [7, 'Squirtle', ['water'], [44,48,65,50,64,43], 'water-gun', 'Pistola Agua', 40, 'special']
-];
-const roster = starters.map(([id,name]) => ({id,name}));
-function makeMon(id) {
-  const [,name,types,base,slug,attack,power,category] = starters.find(row => row[0] === id);
-  const st = Object.fromEntries(['hp','atk','def','spa','spd','spe'].map((key,i) => [key,base[i]+(i ? 31 : 86)]));
-  const move = (slug,n,t,c,p,pp) => ({slug,n,t,c,p,pp,max:pp,a:100,pr:0,crit:0,st:[]});
-  const mv = [
-    move(slug,attack,types[0],category,power,25),
-    move(id===4?'scratch':'tackle',id===4?'Arañazo':'Placaje','normal','physical',40,35)
-  ];
-  if (id===4) Object.assign(mv[0],{ail:'burn',ailC:10});
-  return {id,name,types,lv:50,st,maxHp:st.hp,hp:st.hp,mv,status:null,fainted:false,stg:{atk:0,def:0,spa:0,spd:0,spe:0}};
+export async function prepareTeam(team,{species,excluded,allowedStatus,heldItem,makeMon}) {
+  if(!Array.isArray(team) || !team.length || team.length>6) {
+    throw Error('Añade entre uno y seis Pokémon con movimientos.');
+  }
+  for(const slot of team) {
+    if(!slot || !Number.isInteger(slot.id) || !species(slot.id)) throw Error('Especie no válida.');
+    const {moves,item}=slot;
+    if(!Array.isArray(moves) || !moves.length || moves.length>4 || new Set(moves).size!==moves.length ||
+       moves.some(m=>typeof m!=='string' || !/^(?=.*[a-z])[a-z0-9-]{1,60}$/.test(m) || excluded.has(m))) {
+      throw Error('Elige entre uno y cuatro movimientos válidos por Pokémon.');
+    }
+    if(item!=null && (typeof item!=='string' || !/^[a-z0-9:-]{1,64}$/.test(item))) throw Error('Objeto no válido.');
+  }
+  return Promise.all(team.map(async({id,moves,item})=>{
+    if(item!=null && !await heldItem(item,id)) throw Error('Objeto no válido para ese Pokémon.');
+    let mon;
+    try {mon=await makeMon(id,moves,item)}
+    catch {throw Error('No se pudo cargar el equipo. Revísalo y comprueba la conexión con PokeAPI.')}
+    if(item?.startsWith('mega:') && !mon.mega) throw Error('No se pudo cargar la forma Mega.');
+    if(mon.mv.some(m=>m.c==='status'?!allowedStatus.has(m.slug):!(m.p>0))) {
+      throw Error('El equipo incluye un movimiento que la arena no admite.');
+    }
+    return mon;
+  }));
 }
-export {roster,makeMon};

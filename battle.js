@@ -14,9 +14,9 @@ const STRUGGLE={slug:'struggle',n:'Forcejeo',t:'normal',c:'physical',p:50,a:null
 function createBattleEngine(B,UI,replacement){
 const BE={
   other:s=>s==='p'?'a':'p',
-  tn:()=>B.trainer?B.trainer.cls+' '+B.trainer.name:'El entrenador rival',
+  tn:()=>B.labels?.a??(B.trainer?B.trainer.cls+' '+B.trainer.name:'El entrenador rival'),
   act:s=>B[s].team[B[s].i],
-  nm:(m,s)=>s==='a'?m.name+' rival':m.name,
+  nm:(m,s)=>B.labels?m.name+' de '+B.labels[s]:s==='a'?m.name+' rival':m.name,
   stg:v=>v>=0?(2+v)/2:2/(2-v),
   eff(m,k,ignoreStage=false){
     let v=m.st[k]*(ignoreStage?1:BE.stg(m.stg[k]));
@@ -169,11 +169,11 @@ const BE={
   },
   async switchTo(s,i,forced){
     const old=BE.act(s);
-    if(!forced&&!old.fainted){await UI.say(s==='p'?`¡Vuelve, ${old.name}!`:`${BE.tn()} retiró a ${old.name}.`);await UI.leave(s)}
+    if(!forced&&!old.fainted){await UI.say(B.labels?`${B.labels[s]} retiró a ${old.name}.`:s==='p'?`¡Vuelve, ${old.name}!`:`${BE.tn()} retiró a ${old.name}.`);await UI.leave(s)}
     old.stg=zeroStages();old.protected=false;old.protectStreak=0;old.tx=1;old.flinch=false;old.lock=null;
     B[s].i=i;const m=BE.act(s);
     UI.switchIn(s,m);
-    await UI.say(s==='p'?`¡Adelante, ${m.name}!`:`${BE.tn()} envió a ${m.name}.`);
+    await UI.say(B.labels?`${B.labels[s]} envió a ${m.name}.`:s==='p'?`¡Adelante, ${m.name}!`:`${BE.tn()} envió a ${m.name}.`);
     await UI.enter(s);
   },
   async replacements(){

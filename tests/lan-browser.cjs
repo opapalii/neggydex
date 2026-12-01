@@ -3,24 +3,102 @@ const assert=require('node:assert/strict');
 const {chromium,firefox}=require('playwright');
 const {readFileSync}=require('node:fs');
 
-test('two browsers exchange manual codes on a static HTTPS site and finish a LAN battle',async()=>{
+const species={
+  6:['charizard',['fire','flying']],
+  25:['pikachu',['electric']],
+  26:['raichu',['electric']],
+  130:['gyarados',['water','flying']]
+};
+const moves={
+  tackle:{type:'normal',category:'physical',power:40,pp:35},
+  thunderbolt:{type:'electric',category:'special',power:90,pp:15},
+  'quick-attack':{type:'normal',category:'physical',power:40,pp:30}
+};
+const files=['index.html','battle.js','lan/client.js','lan/peer.mjs','lan/session.mjs','lan/teams.mjs'];
+function fixture(route) {
+  const url=new URL(route.request().url()), file=url.pathname.slice(1)||'index.html';
+  if(url.origin==='https://neggy.test' && files.includes(file)) {
+    return route.fulfill({contentType:file.endsWith('html')?'text/html':'text/javascript',body:readFileSync(file)});
+  }
+  if(url.hostname==='beta.pokeapi.co') {
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type'};
+    return route.fulfill({headers,json:{data:{a:[],b:[],c:[]}}});
+  }
+  if(url.hostname!=='pokeapi.co') return route.abort();
+  if(file==='api/v2/move') return route.fulfill({json:{results:Object.keys(moves).map(name=>({name}))}});
+  const move=file.match(/^api\/v2\/move\/(.+)$/)?.[1];
+  if(moves[move]) {
+    const {type,category,power,pp}=moves[move];
+    return route.fulfill({json:{name:move,type:{name:type},damage_class:{name:category},power,pp,accuracy:100}});
+  }
+  const id=Number(file.match(/^api\/v2\/pokemon\/(\d+)$/)?.[1]);
+  if(!id) return route.fulfill({status:404,headers:{'access-control-allow-origin':'*'}});
+  const [name,types]=species[id]||['pokemon'+id,['normal']];
+  const stats=['hp','attack','defense','special-attack','special-defense','speed']
+    .map(name=>({base_stat:id===25||id===26?95:50,stat:{name}}));
+  const learnset=types.includes('electric')?Object.keys(moves):['tackle'];
+  return route.fulfill({json:{id,name,height:10,weight:100,stats,types:types.map(name=>({type:{name}})),moves:learnset.map(name=>({move:{name}})),abilities:[]}});
+}
+const click=(page,name)=>page.getByRole('button',{name,exact:true}).click();
+const clickAttack=(page,name)=>page.locator('#bt-ctl .mc').filter({hasText:name}).click();
+
+test('shared battle screen completes a custom WebRTC match and handles disconnects and AI',async()=>{
   const launch=()=>process.env.FIREFOX_PATH
     ? firefox.launch({channel:'moz-firefox',executablePath:process.env.FIREFOX_PATH})
-    : chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--no-proxy-server']});
+    : chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
   const browsers=[];
+  let host,guest;
   try {
     browsers.push(await launch());browsers.push(await launch());
-    const [host,guest]=await Promise.all(browsers.map(b=>b.newPage()));
+    [host,guest]=await Promise.all(browsers.map((b,i)=>b.newPage({reducedMotion:i?'reduce':'no-preference',viewport:{width:i?390:1100,height:850}})));
+    const errors=[];
     for(const [page,name] of [[host,'Rojo'],[guest,'Azul']]) {
-      await page.route('**/*',route=>{
-        const url=new URL(route.request().url()), file=url.pathname.slice(1)||'index.html';
-        if(url.origin!=='https://neggy.test' || !['index.html','battle.js','lan/client.js','lan/peer.mjs','lan/session.mjs','lan/teams.mjs'].includes(file)) return route.abort();
-        return route.fulfill({contentType:file.endsWith('html')?'text/html':'text/javascript',body:readFileSync(file)});
-      });
+      page.setDefaultTimeout(10000);
+      page.on('pageerror',err=>errors.push(err.message));
+      await page.route('**/*',fixture);
+      await page.addInitScript(species=>{
+        if(location.origin!=='https://neggy.test') return;
+        localStorage.setItem('neggydex_base_v1',JSON.stringify({
+          t:Date.now(),n:Array.from({length:1025},(_,i)=>species[i+1]?.[0]||'pokemon'+(i+1)),
+          ty:Array.from({length:1025},(_,i)=>species[i+1]?.[1]||['normal'])
+        }));
+      },species);
       await page.goto('https://neggy.test/');
-      await page.getByRole('button',{name:'Multiplayer LAN',exact:true}).click();
-      await page.getByLabel('Nombre del jugador').fill(name);
-      await page.locator(page===host?'#lan-create':'#lan-join').click();
+      await page.evaluate(()=>{PREF.battleStill=true});
+      await page.waitForFunction(()=>MOVESB.length===3);
+      await page.locator('#t-team').click();
+      const team=page===host?['pikachu','raichu']:['gyarados','charizard'];
+      for(const [i,mon] of team.entries()) {
+        const pokemon=page.locator('#sp'+i), move=page.locator('#sm'+i);
+        await pokemon.fill(mon);
+        await pokemon.press('Enter');
+        await move.fill(page===host?'thunderbolt':'tackle');
+        await move.press('Enter');
+        await page.locator('#slots .slot').nth(i).locator('.mlist .mn').waitFor();
+      }
+      await page.locator('#t-name').fill(name);
+      await click(page,'💾 Guardar');
+      await page.locator('#t-battle').click();
+      assert.equal(await page.locator('#bt-difficulty').isVisible(),true);
+      await page.locator('#bt-mode-pvp').click();
+      assert.equal(await page.locator('#bt-difficulty').isVisible(),false);
+      assert.equal(await page.locator('#t-lan').count(),0);
+      assert.equal(await page.locator('#bt-slots .slot').count(),6);
+      if(page===host) {
+        await click(page,'🎲 Aleatorio');
+        await page.waitForFunction(()=>document.querySelectorAll('#bt-slots .slot:not(.empty)').length===6);
+      }
+      await page.getByLabel('Importar equipo').selectOption({label:name});
+      await page.locator('#bt-slots .nm').first().filter({hasText:page===host?'Pikachu':'Gyarados'}).waitFor();
+      if(page===host) {
+        await page.locator('#bm0').fill('quick attack');
+        await page.locator('#bm0').press('Enter');
+        await page.locator('#bt-slots').getByText(/^Quick Attack$/i).waitFor();
+      }
+      await page.locator('#bt-slots .itsel').first().selectOption(page===host?'lifeorb':'focussash');
+      await page.locator('#bt-go').click();
+      await page.getByLabel('Alias del jugador').fill(name);
+      await click(page,page===host?'Crear desafío':'Aceptar desafío');
     }
     await guest.locator('#lan-in').fill('incorrecto');
     await guest.locator('#lan-apply').click();
@@ -36,34 +114,97 @@ test('two browsers exchange manual codes on a static HTTPS site and finish a LAN
     await host.locator('#lan-in').fill(await guest.locator('#lan-out').inputValue());
     await host.locator('#lan-apply').click();
     await host.getByText('Azul · Eligiendo equipo').waitFor();
-    await guest.getByLabel('Charmander',{exact:true}).check();
-    await guest.getByLabel('Bulbasaur',{exact:true}).uncheck();
-    const click=(page,label)=>page.getByRole('button',{name:label,exact:true}).click();
+
     async function start() {
-      await click(host,'Preparado');await click(guest,'Preparado');await click(host,'Iniciar partida');
-      await guest.getByRole('heading',{name:'Turno 1',exact:true}).waitFor();
+      for(const page of [host,guest]) {
+        await page.locator('#bt-go').click();
+        await page.getByRole('button',{name:'Editar equipo',exact:true}).waitFor();
+      }
+      await click(host,'Iniciar partida');
+      await Promise.all([host,guest].map(page=>page.locator('#bt-ctl .bm').first().waitFor()));
     }
-    await start();
-    for(let i=1;i<=30;i++) {
-      await host.getByRole('button',{name:/Látigo Cepa/}).click();
+    async function turn(number,ownMove) {
+      await ownMove();
       await host.getByText('Esperando al rival…').waitFor();
-      await guest.getByRole('button',{name:/Ascuas/}).click();
-      await host.waitForFunction(turn=>{
-        const title=document.querySelector('#lan-content h3').textContent;
-        return title!=='Turno '+turn;
-      },i);
-      if(await host.getByText(/^(Victoria|Derrota)$/).count()) break;
+      await guest.keyboard.press('a');
+      await clickAttack(guest,'Tackle');
+      await Promise.all([host,guest].map(page=>page.locator('#b-turn').filter({hasText:'Turno '+number}).waitFor()));
     }
-    const result=await host.locator('#lan-content h3').innerText();
-    assert.ok(['Victoria','Derrota'].includes(result));
-    await guest.getByText(result==='Victoria'?'Derrota':'Victoria',{exact:true}).waitFor();
-    const health=page=>page.locator('#lan-content .ht').allTextContents();
-    assert.deepEqual((await health(host)).reverse(),await health(guest));
-    await click(host,'Volver al lobby');await start();
-    await guest.close();
-    await host.getByText('Victoria',{exact:true}).waitFor();
-    await host.locator('#lan-content').getByText('El rival se ha desconectado.').waitFor();
-    await click(host,'Salir de la sesión');
-    await host.getByText('Sin conexión',{exact:true}).waitFor();
+    const attack=async(page,move)=>{
+      await page.keyboard.press('a');
+      await clickAttack(page,move);
+    };
+    await start();
+    assert.equal(await guest.locator('#ar').count(),1);
+    assert.match(await host.locator('#b-hp .lv').innerText(),/Vidasfera/);
+    async function motion(value) {
+      await host.locator('#bt-history summary').click();
+      await host.getByLabel('Animaciones',{exact:true}).selectOption(value);
+      await host.locator('#bt-history summary').click();
+    }
+    await motion('fast');
+    await host.waitForFunction(()=>B.fast && !UI.still());
+    await host.evaluate(()=>{
+      const layer=document.querySelector('#b-fx');
+      const observer=new MutationObserver(records=>{
+        if(records.some(record=>[...record.addedNodes].some(node=>node.classList?.contains('fxe')))) {
+          layer.dataset.animated='true';
+          observer.disconnect();
+        }
+      });
+      observer.observe(layer,{childList:true});
+    });
+    await turn(2,()=>attack(host,'Thunderbolt'));
+    assert.equal(await host.locator('#b-fx').getAttribute('data-animated'),'true');
+    await motion('off');
+    assert.match(await guest.locator('#bt-log').textContent(),/Banda Focus/);
+    assert.match(await host.locator('#bt-log').textContent(),/Vidasfera/);
+    assert.equal(await guest.locator('#b-hp .ht').textContent(),'1/136 PS');
+
+    await turn(3,async()=>{
+      await host.keyboard.press('c');
+      await host.locator('#bt-ctl .sw').filter({hasText:'Raichu'}).click();
+    });
+    assert.match(await guest.locator('#b-he .nm').textContent(),/^raichu rival$/i);
+    await turn(4,()=>attack(host,'Thunderbolt'));
+    assert.match(await guest.locator('#b-hp .nm').textContent(),/^charizard$/i);
+    await attack(host,'Thunderbolt');
+    await guest.getByRole('button',{name:/Ataques/}).click();
+    await clickAttack(guest,'Tackle');
+    await host.getByRole('heading',{name:'VICTORIA',exact:true}).waitFor();
+    await guest.getByRole('heading',{name:'DERROTA',exact:true}).waitFor();
+    assert.equal(await host.evaluate(()=>B.p.team[B.p.i].hp),await guest.evaluate(()=>B.a.team[B.a.i].hp));
+    assert.deepEqual(errors,[]);
+
+    await click(guest,'Volver al lobby');
+    await host.getByText('Azul · Eligiendo equipo').waitFor();
+    await start();
+    await host.locator('#bt-ctl .bm').first().waitFor();
+    await host.close();
+    await guest.getByRole('heading',{name:'VICTORIA',exact:true}).waitFor();
+    await guest.locator('#bt-res').getByText('El rival se ha desconectado.',{exact:true}).waitFor();
+    await click(guest,'Volver al menú');
+    await guest.locator('#bt-prep').waitFor();
+    assert.equal(await guest.locator('#bt-team').evaluate(el=>el.inert),false);
+    assert.equal(await guest.locator('#bt-slots .slot:not(.empty)').count(),2);
+
+    await guest.locator('#bt-mode-ai').click();
+    await guest.getByRole('button',{name:/Fácil/}).click();
+    await guest.locator('#bt-go').click();
+    await guest.getByRole('button',{name:/Saltar/}).click();
+    await guest.locator('#bt-ctl .bm').first().waitFor();
+    await attack(guest,'Tackle');
+    await guest.locator('#b-turn').filter({hasText:'Turno 2'}).waitFor();
+    guest.once('dialog',dialog=>dialog.accept());
+    await click(guest,'🏳️ Rendirse');
+    await guest.getByRole('heading',{name:'DERROTA',exact:true}).waitFor();
+    await click(guest,'Volver al menú');
+    assert.equal(await guest.locator('#bt-difficulty').isVisible(),true);
+    assert.deepEqual(errors,[]);
+  } catch(e) {
+    for(const page of [host,guest]) {
+      if(page && !page.isClosed()) console.error(await page.locator('#lan-status,#lan-error,#bt-feed,#bt-err').allTextContents());
+    }
+    throw e;
   } finally {await Promise.all(browsers.map(b=>b.close()))}
 });
