@@ -1,14 +1,15 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {Session}=require('../lan/session.cjs');
+const {createBattleEngine}=require('../battle.js');
 
 test('host authority, teams, hidden choices, stale and duplicate moves, disconnects',async()=>{
-  const s=new Session();
+  const {Session}=await import('../lan/session.mjs');
+  const s=new Session(createBattleEngine);
   const send=(id,type,fields={})=>s.receive(id,{type,...fields},id==='host');
   await assert.rejects(send('guest','create',{name:'Rival'}));
   await send('host','create',{name:'Rojo'});
   await send('guest','join',{name:'Azul'});
-  await send('fan','join',{name:'Fan'});
+  await assert.rejects(send('fan','join',{name:'Fan'}));
   await assert.rejects(send('host','ready',{team:[1,1],ready:true}));
   for(const id of ['host','guest']) await send(id,'ready',{team:[1,4],ready:true});
   await assert.rejects(send('guest','start',{rival:'host'}));
@@ -30,7 +31,8 @@ test('host authority, teams, hidden choices, stale and duplicate moves, disconne
 });
 
 test('a fainted starter is replaced by the next healthy teammate',async()=>{
-  const s=new Session();
+  const {Session}=await import('../lan/session.mjs');
+  const s=new Session(createBattleEngine);
   for(const [id,type] of [['host','create'],['guest','join']]) {
     await s.receive(id,{type,name:id},id==='host');
     await s.receive(id,{type:'ready',team:[1,7],ready:true});

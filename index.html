@@ -1116,23 +1116,23 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
 .slot-order{display:flex;align-items:center;gap:8px;margin-top:12px}.slot-order button{min-width:44px;min-height:44px}
 /* Arena del mirador */
 #bt-game{max-width:1050px;margin-inline:auto}
-#ar{height:clamp(250px,47vw,470px);aspect-ratio:auto;background:#25483f;border:2px solid #638a7a;border-radius:12px 12px 0 0;box-shadow:none}
+:is(#ar,.lan-arena){height:clamp(250px,47vw,470px);aspect-ratio:auto;background:#25483f;border:2px solid #638a7a;border-radius:12px 12px 0 0;box-shadow:none}
 #bt-prep .arena-cover{min-height:clamp(160px,23vw,268px);isolation:isolate;align-items:end;border:1px solid #638a7a;border-radius:12px;background:#25483f}
 #bt-prep .arena-cover::after{inset:0;width:auto;height:auto;opacity:1;background:linear-gradient(0deg,#0c2524 0%,#0c25248c 44%,transparent 85%);z-index:-1}
 .arena-cover .arena-landscape{z-index:-2}
 #bt-prep .arena-cover h2{font-size:clamp(1.75rem,5vw,3.5rem);color:#ffe2bd}
 #bt-prep .arena-cover .hint{color:#e2eee3}
 .arena-landscape{position:absolute;inset:0;width:100%;height:100%}
-#ar::before,#ar::after{display:none}
-#ar .plat{background:#789272;border:2px solid #c0c99b;box-shadow:0 9px #223d35,0 14px 20px #142d24aa}
-#ar .plat::after{content:"";position:absolute;inset:12% 17%;border:1px dashed #f0edbe99;border-radius:50%}
-#ar .hud{backdrop-filter:none;background:#102724;color:#fff;border:1px solid #85a897;border-left:4px solid #e9ad77;border-radius:7px;padding:9px 12px}
-#ar .hme{border-left-color:#9ed2a3}
-#ar .hh{flex-wrap:wrap;gap:3px 8px;margin-bottom:5px}
-#ar .lv,#ar .ht{color:#d0e3d8}
+:is(#ar,.lan-arena)::before,:is(#ar,.lan-arena)::after{display:none}
+:is(#ar,.lan-arena) .plat{background:#789272;border:2px solid #c0c99b;box-shadow:0 9px #223d35,0 14px 20px #142d24aa}
+:is(#ar,.lan-arena) .plat::after{content:"";position:absolute;inset:12% 17%;border:1px dashed #f0edbe99;border-radius:50%}
+:is(#ar,.lan-arena) .hud{backdrop-filter:none;background:#102724;color:#fff;border:1px solid #85a897;border-left:4px solid #e9ad77;border-radius:7px;padding:9px 12px}
+:is(#ar,.lan-arena) .hme{border-left-color:#9ed2a3}
+:is(#ar,.lan-arena) .hh{flex-wrap:wrap;gap:3px 8px;margin-bottom:5px}
+:is(#ar,.lan-arena) .lv,:is(#ar,.lan-arena) .ht{color:#d0e3d8}
 .hud-side{color:#f2ba90;font-size:.65rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
 .hme .hud-side{color:#aee0b4}
-#ar .turnb{top:9px;background:#102724;border-color:#81a895;border-radius:4px;white-space:nowrap}
+:is(#ar,.lan-arena) .turnb{top:9px;background:#102724;border-color:#81a895;border-radius:4px;white-space:nowrap}
 #bt-game .ctl{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0;background:#152b29;border:1px solid #638a7a;border-top:0;border-radius:0 0 12px 12px}
 .battle-feed{margin:0;padding:11px 16px;min-height:3.1em;background:#e8e7cd;color:#152c29;font-weight:700}
 #bt-game .cp{border:0;border-radius:0;background:transparent;padding:10px 14px}
@@ -1148,15 +1148,17 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
 #bt-motion{min-height:44px}
 #bt-game[data-still] .bsp img{animation:none}
 @media(max-width:700px){
-  #ar .hud{width:45%;padding:6px 8px}
-  #ar .hen{top:19%;left:3%}
-  #ar .hme{bottom:7%;right:3%}
-  #ar .hh .nm{font-size:.84rem}
-  #ar .hh .lv{font-size:.68rem;white-space:normal}
-  #ar .hpb{height:7px}
+  :is(#ar,.lan-arena) .hud{width:45%;padding:6px 8px}
+  :is(#ar,.lan-arena) .hen{top:19%;left:3%}
+  :is(#ar,.lan-arena) .hme{bottom:7%;right:3%}
+  :is(#ar,.lan-arena) .hh .nm{font-size:.84rem}
+  :is(#ar,.lan-arena) .hh .lv{font-size:.68rem;white-space:normal}
+  :is(#ar,.lan-arena) .hpb{height:7px}
   #bt-game .battle-feed{padding:8px 12px;font-size:.9rem}
 }
-#lan-panel summary{cursor:pointer;font-weight:700}
+#lan-panel [hidden]{display:none}
+#lan-panel textarea{width:100%;font:inherit}
+@media(max-width:700px){.lan-long{display:none}}
 #lan-panel .acts{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
 #lan-panel label{display:grid;gap:4px}
 #lan-panel input{max-width:100%}
@@ -1165,7 +1167,8 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
 #lan-panel fieldset label{display:inline-flex;align-items:center;margin-right:12px}
 #lan-panel button{margin:3px}
 #lan-panel progress{accent-color:var(--accent);max-width:100%}
-#lan-panel[data-connected] ~ *{display:none}
+#lan-content .bsp{opacity:1}
+#lan-content .bsp img{width:clamp(74px,14vw,150px)}
 /* Cartas del salón recreativo */
 .memory-feature{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;margin:14px 0 22px;padding:clamp(15px,4vw,46px);border:1px solid #bd925c;border-radius:9px;background:radial-gradient(ellipse at 92% 12%,#553957,#24243d 64%);color:#fff4d5}
 .memory-feature h3{font-size:clamp(1.6rem,5vw,3.3rem);letter-spacing:-.04em}
@@ -1216,6 +1219,7 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
       <button class="tab on" id="t-dex" aria-current="page"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5c3-1 5-1 8 1v13c-3-2-5-2-8-1zM20 5.5c-3-1-5-1-8 1v13c3-2 5-2 8-1z"/></svg></span><span class="tl">Pokédex</span></button>
       <button class="tab" id="t-calc"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 4h2m4 0h2"/></svg></span><span class="tl">Calculadora<span class="tdx"> de daño</span></span></button>
       <button class="tab" id="t-team"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5c0 5 3 8 8 10 5-2 8-5 8-10V6zM9 12l2 2 4-4"/></svg></span><span class="tl">Equipos</span></button>
+      <button class="tab" id="t-lan" aria-label="Multiplayer LAN"><span class="ti" aria-hidden="true">⌁</span><span class="tl"><span class="lan-long">Multiplayer </span>LAN</span></button>
       <button class="tab" id="t-battle"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 3 7 7-3 3-6-7zm14 0-7 7 3 3 6-7zM7 13l4 4m6-4-4 4M5 19l3 2m11-2-3 2"/></svg></span><span class="tl">Combate</span></button>
       <button class="tab" id="t-games"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10c2 0 3 2 4 7s-1 6-4 3l-2-2H9l-2 2c-3 3-5 2-4-3s2-7 4-7ZM7 11v4m-2-2h4m7-1h.1m2 2h.1"/></svg></span><span class="tl">Juegos</span></button>
     </nav>
@@ -1335,6 +1339,27 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
   <div class="slots" id="slots"></div>
   <div id="analysis"></div>
 </section>
+<section class="view" id="v-lan">
+  <div class="panel" id="lan-panel">
+    <h2>Multiplayer LAN</h2>
+    <div id="lan-connect">
+      <p class="hint">Conecta ambos dispositivos a la misma red. Comparte los códigos en privado con tu rival.</p>
+      <label>Nombre del jugador <input id="lan-name" maxlength="24" autocomplete="nickname"></label>
+      <button class="btn" id="lan-create">Crear partida</button>
+      <button class="btn alt" id="lan-join">Unirse a partida</button>
+    </div>
+    <div id="lan-signal" hidden>
+      <label id="lan-outbox" hidden><span id="lan-out-label"></span><textarea rows="3" readonly id="lan-out"></textarea></label>
+      <button class="btn alt" id="lan-copy" hidden>Copiar código</button>
+      <label id="lan-inbox" hidden><span id="lan-in-label"></span><textarea rows="3" maxlength="32768" spellcheck="false" id="lan-in"></textarea></label>
+      <button class="btn" id="lan-apply" hidden></button>
+    </div>
+    <p class="hint" id="lan-status" role="status">Sin conexión</p>
+    <p class="berr" id="lan-error" role="alert"></p>
+    <div id="lan-room" hidden><div id="lan-content"></div></div>
+    <button class="btn alt" id="lan-leave" hidden>Salir de la sesión</button>
+  </div>
+</section>
 <section class="view" id="v-battle">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="arena-art" viewBox="0 0 960 480" preserveAspectRatio="xMidYMid slice">
         <path fill="#23454e" d="M0 0h960v480H0z"/>
@@ -1349,25 +1374,6 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
 </symbol></svg>
   <div id="bt-prep">
     <div class="thead arena-cover"><svg class="arena-landscape" aria-hidden="true"><use href="#arena-art"/></svg><div class="arena-cover-copy"><h2>Arena de combate</h2><p class="hint" style="margin:0">Elige un modo, monta tu equipo de hasta 6 Pokémon (nivel 50) y demuestra quién manda.</p></div></div>
-    <details class="panel" id="lan-panel">
-      <summary>Multiplayer LAN</summary>
-      <div id="lan-connect">
-        <p class="hint">En el anfitrión, ejecuta <code>npm run lan</code> y abre la dirección local indicada.</p>
-        <div class="acts">
-          <label>Nombre del jugador <input id="lan-name" maxlength="24" autocomplete="nickname"></label>
-          <label>IP del anfitrión <input id="lan-ip" inputmode="decimal" placeholder="192.168.1.20"></label>
-          <label>Puerto <input id="lan-port" type="number" min="1" max="65535" value="3210"></label>
-        </div>
-        <button class="btn" id="lan-create">Crear partida</button>
-        <button class="btn alt" id="lan-join">Unirse a partida</button>
-      </div>
-      <p class="hint" id="lan-status" role="status">Sin conexión</p>
-      <p class="berr" id="lan-error" role="alert"></p>
-      <div id="lan-room" hidden>
-        <div id="lan-content"></div>
-        <button class="btn alt" id="lan-leave">Salir de la sesión</button>
-      </div>
-    </details>
     <div class="modes" id="bt-modes"></div>
     <div class="panel"><h3>Dificultad</h3><div class="diffs" id="bt-diffs"></div></div>
     <div class="panel">
@@ -1500,7 +1506,7 @@ function attach(input,search,render,label,pick){
 let curView='dex';
 function setHash(h){try{history.replaceState(null,'',h)}catch(e){}}
 function view(v){
-  ['dex','calc','team','battle','games'].forEach(n=>{$('v-'+n).classList.toggle('on',v===n);const tab=$('t-'+n);tab.classList.toggle('on',v===n);if(v===n)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')});
+  ['dex','calc','team','lan','battle','games'].forEach(n=>{$('v-'+n).classList.toggle('on',v===n);const tab=$('t-'+n);tab.classList.toggle('on',v===n);if(v===n)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')});
   $('sb').style.display=v==='dex'?'block':'none';
   window.scrollTo(0,0);tabInd();curView=v;setHash('#/'+v);
 }
@@ -1546,7 +1552,7 @@ document.addEventListener('click',e=>{
 /* Las tarjetas se inclinan siguiendo el ratón */
 $('grid').addEventListener('mousemove',e=>{const c=e.target.closest('.card');if(!c)return;const r=c.getBoundingClientRect();
   c.style.setProperty('--rx',(-((e.clientY-r.top)/r.height-.5)*9).toFixed(1)+'deg');c.style.setProperty('--ry',(((e.clientX-r.left)/r.width-.5)*11).toFixed(1)+'deg')});
-$('grid').addEventListener('mouseout',e=>{const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget)){c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')}});$('t-battle').onclick=()=>view('battle');$('t-games').onclick=()=>{view('games');if(!GM.mode)gHome()};
+$('grid').addEventListener('mouseout',e=>{const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget)){c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')}});$('t-lan').onclick=()=>view('lan');$('t-battle').onclick=()=>view('battle');$('t-games').onclick=()=>{view('games');if(!GM.mode)gHome()};
 let last=0;
 addEventListener('scroll',()=>{
   const y=scrollY;last=y;
@@ -2094,219 +2100,12 @@ function analysisHTML(){
    Reutiliza el núcleo de daño de la calculadora: baseDamage, rollDamage, typeEff
    ========================================================================== */
 const EXCL=new Set(['hyper-beam','giga-impact','blast-burn','frenzy-plant','hydro-cannon','rock-wrecker','roar-of-time','prismatic-laser','eternabeam','meteor-assault','solar-beam','solar-blade','sky-attack','skull-bash','razor-wind','fly','dig','dive','bounce','phantom-force','shadow-force','freeze-shock','ice-burn','focus-punch','explosion','self-destruct','misty-explosion','final-gambit','mind-blown','steel-beam','metronome','sleep-talk','mirror-move','me-first','copycat','assist','struggle','counter','mirror-coat','metal-burst','bide','fake-out','last-resort','dream-eater','synchronoise','spit-up','future-sight','doom-desire','sucker-punch','thunder-cage','belch','poltergeist','steel-roller','ice-spinner']);
-const STATUS_OK=new Set(['thunder-wave','glare','stun-spore','toxic','poison-powder','will-o-wisp','sleep-powder','spore','hypnosis','sing','lovely-kiss','swords-dance','dragon-dance','nasty-plot','calm-mind','bulk-up','agility','iron-defense','amnesia','recover','roost','soft-boiled','slack-off','synthesis','moonlight','morning-sun','shell-smash','quiver-dance','work-up','growl','leer','screech','tail-whip','charm','sand-attack','flash']);
 const STATUS_OK=new Set(['protect','thunder-wave','glare','stun-spore','toxic','poison-powder','will-o-wisp','sleep-powder','spore','hypnosis','sing','lovely-kiss','swords-dance','dragon-dance','nasty-plot','calm-mind','bulk-up','agility','iron-defense','amnesia','recover','roost','soft-boiled','slack-off','synthesis','moonlight','morning-sun','shell-smash','quiver-dance','work-up','growl','leer','screech','tail-whip','charm','sand-attack','flash']);
-const SELF_DROP=new Set(['close-combat','overheat','draco-meteor','leaf-storm','psycho-boost','superpower','hammer-arm','fleur-cannon','v-create','scale-shot','clanging-scales','armor-cannon','make-it-rain','headlong-rush','spin-out','ice-hammer']);
-const AIL={paralysis:'par',burn:'brn',poison:'psn',sleep:'slp',freeze:'frz'};
-const STK={attack:'atk',defense:'def','special-attack':'spa','special-defense':'spd',speed:'spe',accuracy:'acc',evasion:'eva'};
-const STN={atk:'Ataque',def:'Defensa',spa:'Ataque Esp.',spd:'Defensa Esp.',spe:'Velocidad',acc:'Precisión',eva:'Evasión'};
-const STM={brn:'se quemó',par:'está paralizado: le costará moverse',psn:'fue envenenado',tox:'fue gravemente envenenado',slp:'se durmió',frz:'se congeló'};
-const STL={brn:'QUE',par:'PAR',psn:'ENV',tox:'TOX',slp:'DOR',frz:'CON'};
-const zeroStages=()=>({atk:0,def:0,spa:0,spd:0,spe:0,acc:0,eva:0});
-const STRUGGLE={slug:'struggle',n:'Forcejeo',t:'normal',c:'physical',p:50,a:null,pp:1,pr:0,nt:1,rec:25,ail:'none',ailC:0,crit:0,drain:0,heal:0,flinch:0,minH:1,maxH:1,sc:0,st:[],tg:'selected-pokemon'};
 
 /* Estado de la batalla. side 'p' = jugador, 'a' = IA. Aquí es donde se enchufaría un segundo jugador (PvP). */
 const B={diff:'normal',p:{team:[],i:0},a:{team:[],i:0},turn:0,busy:false,over:null,fast:false};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms*(B.fast?.45:1)));
 
-const BE={
-  other:s=>s==='p'?'a':'p',
-  tn:()=>B.trainer?B.trainer.cls+' '+B.trainer.name:'El entrenador rival',
-  act:s=>B[s].team[B[s].i],
-  nm:(m,s)=>s==='a'?m.name+' rival':m.name,
-  stg:v=>v>=0?(2+v)/2:2/(2-v),
-  eff(m,k,ignoreStage=false){
-    let v=m.st[k]*(ignoreStage?1:BE.stg(m.stg[k]));
-    const item=m.item?.k;
-    if(k==='spe'&&m.status==='par')v*=.25;
-    if(k==='spe'&&item==='choicescarf')v*=1.5;
-    if(k==='spd'&&item==='assaultvest')v*=1.5;
-    return v;
-  },
-  canSelect(m,i){return m.mv[i]?.pp>0&&(m.lock==null||m.lock===i)},
-  accuracy(att,def,mv){
-    if(mv.a==null)return 100;
-    const evasion=mv.tg==='user'?0:def.stg.eva??0;
-    const stage=Math.max(-6,Math.min(6,(att.stg.acc??0)-evasion));
-    return Math.min(100,mv.a*(3+Math.max(0,stage))/(3+Math.max(0,-stage)));
-  },
-  moveOf:(s,i)=>i<0?{...STRUGGLE}:BE.act(s).mv[i],
-  alive:s=>B[s].team.map((m,i)=>m.fainted?-1:i).filter(i=>i>=0),
-  hpPct:s=>B[s].team.reduce((x,m)=>x+m.hp/m.maxHp,0)/B[s].team.length,
-  /* Mismo cálculo que la calculadora: baseDamage · STAB · efectividad · crítico · quemadura · variación 85-100 */
-  calc(att,def,mv,o={}){
-    const ph=mv.c==='physical',attack=ph?'atk':'spa',defense=ph?'def':'spd';
-    const base=baseDamage(att.lv,mv.p,BE.eff(att,attack,o.crit&&att.stg[attack]<0),BE.eff(def,defense,o.crit&&def.stg[defense]>0));
-    const eff=mv.nt?1:typeEff(mv.t,def.types),stab=!mv.nt&&att.types.includes(mv.t)?1.5:1;
-    const it=att.item||{},ik=it.k;let im=1;if(ik==='lifeorb')im=1.3;else if(ik==='choiceband'&&ph)im=1.5;else if(ik==='choicespecs'&&!ph)im=1.5;else if(ik==='muscleband'&&ph)im=1.1;else if(ik==='wiseglasses'&&!ph)im=1.1;else if(ik==='expertbelt'&&eff>1)im=1.2;else if(it.kind==='type'&&it.t===mv.t)im=1.2;
-    const mult=stab*eff*im*(o.crit?1.5:1)*(att.status==='brn'&&ph?.5:1);
-    return {eff,dmg:eff===0?0:Math.max(1,rollDamage(base,o.rnd||100,mult))};
-  },
-  hits(mv){if(mv.minH===mv.maxH)return mv.minH;if(mv.minH===2&&mv.maxH===5){const r=Math.random();return r<.375?2:r<.75?3:r<.875?4:5}return mv.minH+Math.floor(Math.random()*(mv.maxH-mv.minH+1))},
-
-  async canMove(s){
-    const m=BE.act(s),n=BE.nm(m,s);
-    if(m.flinch){m.flinch=false;await UI.say(`${n} no pudo moverse por el retroceso.`);return false}
-    if(m.status==='slp'){
-      if(--m.sl>0){await UI.pop(s,'Zzz','st-slp');await UI.say(`${n} está profundamente dormido.`);return false}
-      m.status=null;UI.hud(s);await UI.say(`¡${n} se despertó!`);
-    }
-    if(m.status==='frz'){
-      if(Math.random()<.2){m.status=null;UI.hud(s);await UI.say(`¡${n} se descongeló!`)}
-      else{await UI.say(`${n} está congelado y no puede moverse.`);return false}
-    }
-    if(m.status==='par'&&Math.random()<.25){await UI.pop(s,'PAR','st-par');await UI.say(`${n} está paralizado y no puede moverse.`);return false}
-    return true;
-  },
-  async inflict(s,st,loud){
-    const m=BE.act(s),imm={brn:['fire'],par:['electric'],psn:['poison','steel'],tox:['poison','steel'],frz:['ice'],slp:[]}[st];
-    if(m.status||m.hp<=0||imm.some(t=>m.types.includes(t))){if(loud)await UI.say(m.status?`¡${BE.nm(m,s)} ya tiene un estado alterado!`:`¡No afecta a ${BE.nm(m,s)}!`);return false}
-    m.status=st;m.sl=st==='slp'?1+Math.floor(Math.random()*3):0;m.tx=1;UI.hud(s);
-    await UI.pop(s,STL[st],'st-'+st);await UI.say(`${BE.nm(m,s)} ${STM[st]}.`);return true;
-  },
-  async stages(s,list){
-    const m=BE.act(s);let did=false;
-    for(const [stat,ch] of list){
-      const k=STK[stat];if(!k)continue;
-      const nv=Math.max(-6,Math.min(6,(m.stg[k]??0)+ch));
-      if(nv===m.stg[k]){await UI.say(`¡${STN[k]} de ${BE.nm(m,s)} no puede ${ch>0?'subir':'bajar'} más!`);continue}
-      m.stg[k]=nv;did=true;
-      await UI.pop(s,`${STN[k]} ${ch>0?'▲':'▼'}`,ch>0?'pop-up':'pop-down');
-      await UI.say(`${STN[k]} de ${BE.nm(m,s)} ${ch>0?'subió':'bajó'}${Math.abs(ch)>1?' mucho':''}.`);
-    }
-    return did;
-  },
-  async heal(s,pct){
-    const m=BE.act(s),h=Math.min(m.maxHp-m.hp,Math.floor(m.maxHp*pct/100));
-    if(h<=0)return false;m.hp+=h;await UI.hp(s);await UI.say(`${BE.nm(m,s)} recuperó PS.`);return true;
-  },
-  async statusMove(s,mv){
-    const att=BE.act(s),o=BE.other(s);let did=false;
-    if(AIL[mv.ail]){did=await BE.inflict(o,mv.slug==='toxic'?'tox':AIL[mv.ail],true)||did;if(!did)return}
-    if(mv.st.length){const self=/user/.test(mv.tg);did=(await BE.stages(self?s:o,mv.st))||did}
-    if(mv.heal>0){const r=await BE.heal(s,mv.heal);if(!r)await UI.say(`¡Los PS de ${BE.nm(att,s)} ya están al máximo!`);did=true}
-    if(!did)await UI.say('Pero no tuvo efecto...');
-  },
-  async exec(s,mv){
-    const att=BE.act(s),o=BE.other(s),def=BE.act(o);
-    if(!await BE.canMove(s))return;
-    if(mv.slug!=='struggle')mv.pp=Math.max(0,mv.pp-1);
-    if(att.item&&/^choice/.test(att.item.k)&&mv.slug!=='struggle'&&att.lock==null)att.lock=att.mv.indexOf(mv);
-    await UI.say(`${BE.nm(att,s)} usó ${mv.n}.`);
-    if(mv.slug==='protect'){
-      const streak=att.protectStreak??0;
-      att.protected=streak===0||Math.random()<1/3**streak;
-      att.protectStreak=att.protected?streak+1:0;
-      await UI.say(att.protected?`¡${BE.nm(att,s)} se protegió!`:'¡La protección falló!');
-      return;
-    }
-    if(def.protected&&mv.tg!=='user'&&mv.slug!=='struggle'&&mv.slug!=='feint'){
-      await UI.say(`¡${BE.nm(def,o)} bloqueó el movimiento!`);
-      return;
-    }
-    if(mv.slug==='feint')def.protected=false;
-    if(mv.slug==='thunder-wave'&&def.types.includes('ground')){
-      await UI.say(`¡No afecta a ${BE.nm(def,o)}!`);
-      return;
-    }
-    if(mv.a!=null&&Math.random()*100>=BE.accuracy(att,def,mv)){await UI.miss(s);await UI.say('¡El ataque falló!');return}
-    await UI.attack(s,mv);
-    if(mv.c==='status'){await BE.statusMove(s,mv);return}
-    const n=mv.maxH>1?BE.hits(mv):1;let tot=0,cnt=0;
-    for(let h=0;h<n&&def.hp>0;h++){
-      const crit=Math.random()<[1/16,1/8,1/2,1][Math.min(3,mv.crit)];
-      const r=BE.calc(att,def,mv,{crit,rnd:85+Math.floor(Math.random()*16)});
-      if(r.eff===0){await UI.say(`¡No afecta a ${BE.nm(def,o)}!`);return}
-      let d=Math.min(def.hp,r.dmg),sash=false;
-      if(d>=def.hp&&def.hp===def.maxHp&&def.item&&def.item.k==='focussash'&&!def.sashUsed){d=def.hp-1;def.sashUsed=true;sash=true}
-      def.hp-=d;tot+=d;cnt++;
-      await UI.hit(o,{eff:r.eff,crit,dmg:d});
-      if(sash)await UI.say(`¡${BE.nm(def,o)} resistió con su Banda Focus!`);
-    }
-    if(n>1)await UI.say(`¡Golpeó ${cnt} veces!`);
-    if(tot>0&&mv.drain>0){att.hp=Math.min(att.maxHp,att.hp+Math.max(1,Math.floor(tot*mv.drain/100)));await UI.hp(s);await UI.say(`${BE.nm(att,s)} absorbió energía.`)}
-    let rec=0;
-    if(tot>0&&mv.drain<0)rec=Math.max(1,Math.floor(tot*-mv.drain/100));
-    if(mv.rec)rec=Math.max(1,Math.floor(att.maxHp*mv.rec/100));
-    if(rec){att.hp=Math.max(0,att.hp-rec);await UI.hp(s);await UI.say(`¡${BE.nm(att,s)} sufrió daño de retroceso!`)}
-    if(tot>0&&att.hp>0&&att.item&&att.item.k==='lifeorb'){att.hp=Math.max(0,att.hp-Math.max(1,Math.floor(att.maxHp/10)));await UI.hp(s);await UI.say(`¡${BE.nm(att,s)} perdió PS por su Vidasfera!`)}
-    if(def.hp>0){
-      if(AIL[mv.ail]&&mv.ailC>0&&Math.random()*100<mv.ailC)await BE.inflict(o,mv.slug==='poison-fang'?'tox':AIL[mv.ail],false);
-      if(mv.st.length&&def.hp>0){
-        const self=SELF_DROP.has(mv.slug)||mv.tg==='user';
-        if(self||Math.random()*100<(mv.sc||100))await BE.stages(self?s:o,mv.st);
-      }
-      if(mv.flinch>0&&Math.random()*100<mv.flinch)def.flinch=true;
-    }else await BE.faintNow(o);
-    if(att.hp<=0)await BE.faintNow(s);
-  },
-  async faintNow(s){
-    const m=BE.act(s);if(m.fainted)return;
-    m.fainted=true;m.hp=0;await UI.faint(s);await UI.say(`¡${BE.nm(m,s)} se ha debilitado!`);
-    if(!BE.alive('p').length)B.over='a';else if(!BE.alive('a').length)B.over='p';
-  },
-  async endTurn(){
-    const ord=['p','a'].sort((x,y)=>BE.eff(BE.act(y),'spe')-BE.eff(BE.act(x),'spe'));
-    for(const s of ord){
-      const m=BE.act(s);if(m.fainted||m.hp<=0||B.over)continue;
-      if(m.item&&m.item.k==='leftovers'&&m.hp<m.maxHp){m.hp=Math.min(m.maxHp,m.hp+Math.max(1,Math.floor(m.maxHp/16)));await UI.hp(s);await UI.say(`${BE.nm(m,s)} recuperó PS con sus Restos.`)}
-      let d=0,msg='';
-      if(m.status==='brn'){d=Math.max(1,Math.floor(m.maxHp/8));msg='sufre quemaduras'}
-      else if(m.status==='psn'){d=Math.max(1,Math.floor(m.maxHp/8));msg='sufre envenenamiento'}
-      else if(m.status==='tox'){d=Math.max(1,Math.floor(m.maxHp*m.tx/16));m.tx=Math.min(15,m.tx+1);msg='sufre envenenamiento grave'}
-      if(d){m.hp=Math.max(0,m.hp-d);await UI.hp(s);await UI.say(`${BE.nm(m,s)} ${msg}.`);if(m.hp<=0)await BE.faintNow(s)}
-    }
-  },
-  async mega(s){
-    const m=BE.act(s);if(!m.mega||m.megaOn||B[s].megaUsed||m.fainted)return;
-    B[s].megaUsed=true;m.megaOn=true;
-    await UI.say(`¡${BE.nm(m,s)} reacciona a su ${m.item.n}!`);
-    m.name=m.mega.label;m.types=m.mega.types;const g=m.mega.st;if(g.hp&&g.hp!==m.maxHp){m.hp=Math.ceil(m.hp*g.hp/m.maxHp);m.maxHp=g.hp;m.st.hp=g.hp;UI.shown[s]=m.hp}Object.assign(m.st,{atk:g.atk,def:g.def,spa:g.spa,spd:g.spd,spe:g.spe});
-    await UI.megaAnim(s,m);await UI.say(`¡${BE.nm(m,s)} ha megaevolucionado!`);
-  },
-  async switchTo(s,i,forced){
-    const old=BE.act(s);
-    if(!forced&&!old.fainted){await UI.say(s==='p'?`¡Vuelve, ${old.name}!`:`${BE.tn()} retiró a ${old.name}.`);await UI.leave(s)}
-    old.stg=zeroStages();old.protected=false;old.protectStreak=0;old.tx=1;old.flinch=false;old.lock=null;
-    B[s].i=i;const m=BE.act(s);
-    UI.switchIn(s,m);
-    await UI.say(s==='p'?`¡Adelante, ${m.name}!`:`${BE.tn()} envió a ${m.name}.`);
-    await UI.enter(s);
-  },
-  async replacements(){
-    if(B.over)return;
-    for(const s of ['p','a']){
-      if(!BE.act(s).fainted)continue;
-      const opts=BE.alive(s);
-      const i=s==='p'?await UI.forceSwitch(opts):BAI.chooseSwitch(B.a.team,BE.act('p'),B.diff,-1);
-      await BE.switchTo(s,i,true);
-    }
-  },
-  async turn(pa,aa){
-    B.turn++;
-    for(const s of ['p','a']){
-      const mon=BE.act(s);
-      mon.flinch=false;
-      mon.protected=false;
-    }
-    for(const [s,ac] of [['p',pa],['a',aa]])if(ac.t==='switch')await BE.switchTo(s,ac.i);
-    for(const [s,ac] of [['p',pa],['a',aa]])if(ac.t==='move'&&ac.mega)await BE.mega(s);
-    const q=[['p',pa],['a',aa]].filter(x=>x[1].t==='move').map(([s,ac])=>({s,mv:BE.moveOf(s,ac.i)}));
-    q.sort((x,y)=>(y.mv.pr-x.mv.pr)||(BE.eff(BE.act(y.s),'spe')-BE.eff(BE.act(x.s),'spe'))||(Math.random()<.5?-1:1));
-    for(const it of q){
-      if(B.over)return;
-      if(BE.act(it.s).fainted)continue;
-      const mon=BE.act(it.s);
-      if(it.mv.slug!=='protect')mon.protectStreak=0;
-      await BE.exec(it.s,it.mv);
-      if(it.mv.slug==='protect'&&!mon.protected)mon.protectStreak=0;
-    }
-    if(B.over)return;
-    await BE.endTurn();
-    if(B.over)return;
-    await BE.replacements();
-  }
-};
 
 /* ==========================================================================
    IA · módulo separado. Solo usa información que un jugador también ve:
@@ -3251,7 +3050,7 @@ function routeHash(){
   if(typeof location==='undefined')return;
   const h=(location.hash||'').replace(/^#\/?/,'').split('/');
   if(h[0]==='pokemon'&&+h[1]>=1&&+h[1]<=all.length)openModal(+h[1]);
-  else if(['calc','team','battle','games'].includes(h[0])){view(h[0]);if(h[0]==='games'&&!GM.mode)gHome()}
+  else if(['calc','team','lan','battle','games'].includes(h[0])){view(h[0]);if(h[0]==='games'&&!GM.mode)gHome()}
 }
 /* Flechas ← → para pasar de un Pokémon al siguiente en la ficha */
 addEventListener('keydown',e=>{
@@ -3261,7 +3060,7 @@ addEventListener('keydown',e=>{
 });
 
 /* Buscador global (Ctrl/⌘ + K) */
-const CMD_SECS=[['📖','Pokédex','dex'],['🧮','Calculadora de daño','calc'],['🛡️','Constructor de equipos','team'],['⚔️','Combate','battle'],['🎮','Juegos','games']];
+const CMD_SECS=[['📖','Pokédex','dex'],['🧮','Calculadora de daño','calc'],['🛡️','Constructor de equipos','team'],['⌁','Multiplayer LAN','lan'],['⚔️','Combate','battle'],['🎮','Juegos','games']];
 let cmdI=0,cmdItems=[];
 function cmdOpen(){$('cmd').hidden=false;$('cmd-in').value='';cmdRender();setTimeout(()=>$('cmd-in').focus(),30)}
 function cmdClose(){$('cmd').hidden=true}
@@ -3686,6 +3485,6 @@ function fSprite(img,f,shiny){
 })();
 init();
 </script>
-<script src="lan/client.js"></script>
+<script type="module" src="lan/client.js"></script>
 </body>
 </html>

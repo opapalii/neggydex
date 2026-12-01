@@ -1,12 +1,11 @@
-const {randomUUID} = require('node:crypto');
-const {createBattleEngine} = require('../battle.js');
-const {roster,makeMon} = require('./teams.cjs');
+import {roster,makeMon} from './teams.mjs';
 
 function check(ok,message) {
   if (!ok) throw new Error(message);
 }
 
-class Session {
+export class Session {
+  constructor(engine) { this.createEngine=engine }
   players = new Map();
   host = null;
   match = null;
@@ -25,13 +24,13 @@ class Session {
       check(msg.type==='create' || msg.type==='join','Primero entra en una partida.');
       check(typeof msg.name==='string' && msg.name.trim().length>0 && msg.name.length<=24,'Escribe un nombre de hasta 24 caracteres.');
       if (msg.type==='create') {
-        check(local,'Crea la partida desde el dispositivo anfitrión en 127.0.0.1.');
+        check(local,'Crea la partida desde el navegador anfitrión.');
         check(!this.host,'Ya hay una partida creada.');
         this.host=id;
       } else {
         check(this.host,'El anfitrión aún no ha creado la partida.');
         check(!this.match,'El combate ya ha empezado.');
-        check(this.players.size<8,'El lobby está lleno.');
+        check(this.players.size<2,'El lobby está lleno.');
       }
       this.players.set(id,{id,name:msg.name.trim(),ready:false,team:[]});
       return;
@@ -53,8 +52,8 @@ class Session {
         const noop=()=>{};
         const events={say:t=>log.push(t),hud:noop,pop:noop,attack:noop,hit:noop,hp:noop,miss:noop,
           faint:noop,leave:noop,switchIn:noop,enter:noop};
-        const engine=createBattleEngine(state,events,(_,options)=>options[0]);
-        this.match={id:randomUUID(),sides:{p:id,a:rival.id},actions:{},state,engine,log};
+        const engine=this.createEngine(state,events,(_,options)=>options[0]);
+        this.match={id:crypto.randomUUID(),sides:{p:id,a:rival.id},actions:{},state,engine,log};
         break;
       }
       case 'action': {
@@ -97,5 +96,3 @@ class Session {
     }
   }
 }
-
-module.exports={Session};

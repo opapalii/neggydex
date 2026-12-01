@@ -5,16 +5,16 @@ const {readFileSync} = require('node:fs');
 
 const html = readFileSync('index.html','utf8');
 const engine = html.slice(html.indexOf('const EXCL='),html.indexOf('const BD='));
-const damage = html.slice(html.indexOf('const baseDamage='),html.indexOf('function calc(){'));
+const core = readFileSync('battle.js','utf8');
 
 function battle(){
   const context = vm.createContext({});
   const state = vm.runInContext(`
-    const CH={electric:{ground:0}};
+    ${core}
     const events=[];
     const UI=new Proxy({}, {get:(_,name)=>async (...args)=>events.push([name,...args])});
-    ${damage}
     ${engine}
+    const BE=createBattleEngine(B,UI,(_,opts)=>opts[0]);
     const pokemon=(name, types=['normal'])=>({
       name,types,hp:160,maxHp:160,lv:50,st:{atk:70,def:70,spa:70,spd:70,spe:70},
       stg:zeroStages(),mv:[move('tackle')],tx:1

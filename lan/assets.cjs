@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const files = new Set(['index.html', 'battle.js', 'lan/client.js']);
+const files = new Set(['index.html', 'battle.js', 'lan/client.js', 'lan/session.mjs', 'lan/teams.mjs', 'lan/peer.mjs']);
 module.exports = function serve(req, res) {
   const name = req.url.split('?')[0].slice(1) || 'index.html';
   if (!files.has(name) || req.method !== 'GET') {

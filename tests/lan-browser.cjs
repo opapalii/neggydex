@@ -1,34 +1,40 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {chromium}=require('playwright');
-const {WebSocket}=require('ws');
-const {once}=require('node:events');
-const {createServer}=require('../lan/server.cjs');
+const {chromium,firefox}=require('playwright');
+const {readFileSync}=require('node:fs');
 
-test('two isolated browsers finish an offline LAN battle and handle a dropped rival',async()=>{
-  const server=createServer().listen(0,'0.0.0.0');
-  await once(server,'listening');
-  const url='http://127.0.0.1:'+server.address().port;
-  const lanIP=Object.values(require('node:os').networkInterfaces()).flat().find(i=>i.family==='IPv4' && !i.internal)?.address;
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--no-proxy-server']});
+test('two browsers exchange manual codes on a static HTTPS site and finish a LAN battle',async()=>{
+  const launch=()=>process.env.FIREFOX_PATH
+    ? firefox.launch({channel:'moz-firefox',executablePath:process.env.FIREFOX_PATH})
+    : chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--no-proxy-server']});
+  const browsers=[];
   try {
-    const raw=new WebSocket(url.replace('http:','ws:')+'/lan');
-    await once(raw,'open');
-    raw.send('{');
-    const [reply]=await once(raw,'message');
-    assert.match(JSON.parse(reply).message,/JSON inválido/);
-    raw.close();
-    const [host,guest]=await Promise.all([browser.newPage(),browser.newPage()]);
+    browsers.push(await launch());browsers.push(await launch());
+    const [host,guest]=await Promise.all(browsers.map(b=>b.newPage()));
     for(const [page,name] of [[host,'Rojo'],[guest,'Azul']]) {
-      await page.route('https://**/*',route=>route.abort());
-      await page.goto(url);
-      await page.locator('#t-battle').click();
-      await page.locator('#lan-panel summary').click();
+      await page.route('**/*',route=>{
+        const url=new URL(route.request().url()), file=url.pathname.slice(1)||'index.html';
+        if(url.origin!=='https://neggy.test' || !['index.html','battle.js','lan/client.js','lan/peer.mjs','lan/session.mjs','lan/teams.mjs'].includes(file)) return route.abort();
+        return route.fulfill({contentType:file.endsWith('html')?'text/html':'text/javascript',body:readFileSync(file)});
+      });
+      await page.goto('https://neggy.test/');
+      await page.getByRole('button',{name:'Multiplayer LAN',exact:true}).click();
       await page.getByLabel('Nombre del jugador').fill(name);
-      if(page===guest && lanIP) await page.getByLabel('IP del anfitrión').fill(lanIP);
       await page.locator(page===host?'#lan-create':'#lan-join').click();
-      await page.locator('#lan-room').waitFor();
     }
+    await guest.locator('#lan-in').fill('incorrecto');
+    await guest.locator('#lan-apply').click();
+    await guest.getByText(/oferta inválido/).waitFor();
+    await host.locator('#lan-out').waitFor();
+    const offer=await host.locator('#lan-out').inputValue();
+    await guest.locator('#lan-in').fill(offer);
+    await guest.locator('#lan-apply').click();
+    await guest.locator('#lan-out').waitFor();
+    await host.locator('#lan-in').fill(offer);
+    await host.locator('#lan-apply').click();
+    await host.getByText(/respuesta inválido/).waitFor();
+    await host.locator('#lan-in').fill(await guest.locator('#lan-out').inputValue());
+    await host.locator('#lan-apply').click();
     await host.getByText('Azul · Eligiendo equipo').waitFor();
     await guest.getByLabel('Charmander',{exact:true}).check();
     await guest.getByLabel('Bulbasaur',{exact:true}).uncheck();
@@ -51,13 +57,13 @@ test('two isolated browsers finish an offline LAN battle and handle a dropped ri
     const result=await host.locator('#lan-content h3').innerText();
     assert.ok(['Victoria','Derrota'].includes(result));
     await guest.getByText(result==='Victoria'?'Derrota':'Victoria',{exact:true}).waitFor();
-    assert.deepEqual(await host.locator('#lan-content progress').evaluateAll(nodes=>nodes.map(n=>n.value)),
-      await guest.locator('#lan-content progress').evaluateAll(nodes=>nodes.map(n=>n.value)));
+    const health=page=>page.locator('#lan-content .ht').allTextContents();
+    assert.deepEqual((await health(host)).reverse(),await health(guest));
     await click(host,'Volver al lobby');await start();
     await guest.close();
     await host.getByText('Victoria',{exact:true}).waitFor();
-    await host.getByText('El rival se ha desconectado.').waitFor();
+    await host.locator('#lan-content').getByText('El rival se ha desconectado.').waitFor();
     await click(host,'Salir de la sesión');
     await host.getByText('Sin conexión',{exact:true}).waitFor();
-  } finally {await browser.close();await new Promise(r=>server.close(r))}
+  } finally {await Promise.all(browsers.map(b=>b.close()))}
 });
