@@ -16,4 +16,4 @@ function makeMon(id) {
   if (id===4) Object.assign(mv[0],{ail:'burn',ailC:10});
   return {id,name,types,lv:50,st,maxHp:st.hp,hp:st.hp,mv,status:null,fainted:false,stg:{atk:0,def:0,spa:0,spd:0,spe:0}};
 }
-module.exports = {roster,makeMon};
+export {roster,makeMon};
