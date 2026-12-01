@@ -97,7 +97,7 @@ test('shared battle screen completes a custom WebRTC match and handles disconnec
       }
       await page.locator('#bt-slots .itsel').first().selectOption(page===host?'lifeorb':'focussash');
       await page.locator('#bt-go').click();
-      await page.getByLabel('Alias del jugador').fill(name);
+      await page.getByLabel('Alias de entrenador').fill(name);
       await click(page,page===host?'Crear desafío':'Aceptar desafío');
     }
     await guest.locator('#lan-in').fill('incorrecto');

@@ -1,11 +1,15 @@
 // Keep this version in sync with the entry URL in index.html.
-import {Session} from './session.mjs?v=2';
-import {LanPeer} from './peer.mjs?v=2';
-import {prepareTeam} from './teams.mjs?v=2';
+import {Session} from './session.mjs?v=3';
+import {LanPeer} from './peer.mjs?v=3';
+import {prepareTeam} from './teams.mjs?v=3';
 
 const el=id=>document.getElementById('lan-'+id);
 const content=el('content');
 const go=$('bt-go');
+const ONLINE_URL='wss://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net/ws';
+const onlineEndpoint=()=>['localhost','127.0.0.1'].includes(location.hostname)
+  ? (location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws' : ONLINE_URL;
+let socket=null;
 let peer=null, role=null, session=null, state=null, queue=Promise.resolve(), painting=Promise.resolve();
 let ownId, guestId, name, shownMatch, chosenTurn, pending=null;
 
@@ -22,12 +26,14 @@ function sync() {
 }
 function reset(status='Sin conexión') {
   peer?.close();
+  const connection=socket;socket=null;connection?.close();
   peer=null;role=null;session=null;state=null;queue=Promise.resolve();
   shownMatch=null;chosenTurn=null;pending=null;
   el('panel').hidden=true;
   el('connect').hidden=false;
-  for(const id of ['signal','room','leave','outbox','inbox','copy','apply']) el(id).hidden=true;
-  el('out').value=el('in').value='';
+  for(const id of ['signal','room','leave','outbox','inbox','copy','apply','directory']) el(id).hidden=true;
+  el('out').value=el('in').value=el('code').value='';
+  el('online-open').disabled=false;
   content.replaceChildren();
   el('status').textContent=status;el('error').textContent='';
   sync();
@@ -90,7 +96,9 @@ function command(id,msg) {
   }).catch(()=>{if(current===peer) lost('Se perdió la conexión con el rival.')});
 }
 function send(msg) {
-  if(session) command(ownId,msg);
+  if(socket) {
+    if(socket.readyState===WebSocket.OPEN) socket.send(JSON.stringify({...msg,room:state?.room}));
+  } else if(session) command(ownId,msg);
   else {
     try {peer.send(msg)} catch {lost('El canal LAN está cerrado.')}
   }
@@ -184,8 +192,8 @@ function add(tag,text,parent=content) {
   parent.append(node);
   return node;
 }
-function button(label,action,disabled=false) {
-  const b=add('button',label);
+function button(label,action,disabled=false,parent=content) {
+  const b=add('button',label,parent);
   b.className='btn alt';
   b.disabled=disabled;
   b.onclick=action;
@@ -210,6 +218,7 @@ function start() {
 
 function render() {
   const current=state;
+  el('directory').hidden=true;
   const me=current.players.find(p=>p.id===current.id);
   if(pending===me.ready) pending=null;
   el('error').textContent='';sync();
@@ -227,7 +236,7 @@ function render() {
   const {id,host,players}=current;
   el('signal').hidden=el('connect').hidden=true;
   el('room').hidden=false;
-  el('status').textContent='Conectado · '+(id===host?'Anfitrión':'Invitado');
+  el('status').textContent=(socket?'Online':'Conectado')+' · '+(id===host?'Anfitrión':'Invitado');
   content.replaceChildren();
   add('h3','Lobby');
   const list=add('ul','');
@@ -244,8 +253,9 @@ function choose(match) {
     send({type:'action',kind:t,index:i,mega,turn:chosenTurn,match:match.id});
   });
 }
-async function replay(list,relative,next) {
+async function replay(list,relative,next,matchId) {
   for(const [type,who,arg,data] of list) {
+    if(state?.match?.id!==matchId) return;
     if(type==='say') {await UI.say(who);continue}
     const s=relative(who), mon=BE.act(s);
     switch(type) {
@@ -286,7 +296,7 @@ async function showMatch({id,players,match}) {
   const relative=s=>s===own?'p':'a';
   const first=shownMatch!==match.id;
   if(!first && B.over) {
-    if(!peer) $('bt-res').querySelector('[onclick="btAgain()"]')?.remove();
+    if(!peer && (!socket || !state.canRematch)) $('bt-res').querySelector('[onclick="btAgain()"]')?.remove();
     return;
   }
   if(first || next.turn!==B.turn || next.over) {
@@ -301,7 +311,8 @@ async function showMatch({id,players,match}) {
       if(label) UI.hudEl(relative(s)).querySelector('.hud-side').textContent=label;
     }
   } else if(next.turn!==B.turn) {
-    await replay(match.events,relative,next);
+    await replay(match.events,relative,next,match.id);
+    if(state?.match?.id!==match.id) return;
   }
   B.p=structuredClone(next[own]);B.a=structuredClone(next[own==='p'?'a':'p']);
   B.turn=next.turn;B.over=next.over?relative(next.over):null;
@@ -310,11 +321,12 @@ async function showMatch({id,players,match}) {
     if(first) UI.switchIn(s,mon);
     UI.shown[s]=mon.hp;UI.hud(s);
     if(first) await UI.enter(s);
+    if(state?.match?.id!==match.id) return;
     UI.wr(s).style.opacity=mon.fainted?0:1;
   }
   if(B.over) {
     if(match.notice) await UI.say(match.notice);
-    await UI.result(B.over,{message:match.notice|| (B.over==='p'?'Has ganado el desafío.':'Tu rival ha ganado el desafío.'),againLabel:peer?'Volver al lobby':null});
+    await UI.result(B.over,{message:match.notice|| (B.over==='p'?'Has ganado el desafío.':'Tu rival ha ganado el desafío.'),againLabel:peer || (socket && state?.canRematch)?'Volver al lobby':null});
   } else if(match.submitted || chosenTurn===B.turn) {
     $('bt-feed').textContent='Esperando al rival…';
   } else if(!UI._res) {
@@ -351,16 +363,104 @@ function validEvent(e) {
     default: return ['miss','faint','leave','enter'].includes(type);
   }
 }
-function validState(msg) {
+function validState(msg,online=false) {
   if(msg?.type!=='state' || !Array.isArray(msg.players) || msg.players.length!==2 ||
-     msg.id===msg.host || ![msg.id,msg.host].every(id=>typeof id==='string' &&
+     (!online && msg.id===msg.host) || ![msg.id,msg.host].every(id=>typeof id==='string' &&
        msg.players.some(p=>p?.id===id && typeof p.name==='string' && p.name.length<=24 && typeof p.ready==='boolean'))) return false;
   const m=msg.match;
-  return !m || (typeof m.id==='string' && m.sides?.p===msg.host && m.sides?.a===msg.id &&
+  return !m || (typeof m.id==='string' && m.sides?.p===msg.host && m.sides?.a===msg.players.find(p=>p.id!==msg.host)?.id &&
     typeof m.notice==='string' && typeof m.submitted==='boolean' && hp(m.state?.turn) &&
     [null,'p','a'].includes(m.state.over) && validSide(m.state.p) && validSide(m.state.a) &&
     Array.isArray(m.events) && m.events.every(validEvent));
 }
+
+function changeTransport() {
+  const online=el('transport').value==='online';
+  el('local-controls').hidden=online;
+  el('online-open').hidden=!online;
+}
+el('transport').onchange=changeTransport;
+changeTransport();
+
+function onlineLeft(message,closed=false) {
+  const wasInArena=!$('bt-game').hidden;
+  state=null;shownMatch=null;chosenTurn=null;pending=null;
+  UI._res=null;UI.lock();
+  el('room').hidden=true;
+  if(closed) {
+    reset(message);el('panel').hidden=false;sync();
+  } else {
+    el('status').textContent=message;
+  }
+  if(wasInArena) painting=painting.then(()=>{if(!state?.match) btShowPrep()});
+}
+
+function showDirectory(msg) {
+  if(state) return;
+  if(!el('connect').hidden || el('status').textContent==='Conectando…') el('status').textContent='Conectado online';
+  el('connect').hidden=el('room').hidden=true;
+  el('directory').hidden=el('leave').hidden=false;
+  const waiting=!!msg.code || msg.queued || !!msg.outgoing;
+  el('waiting').hidden=!waiting;
+  // A trainer with a pending outgoing challenge can still answer an incoming one.
+  el('search').hidden=!!msg.code || msg.queued;
+  el('wait-note').textContent=msg.code?'Código de sala: '+msg.code:msg.queued?'Buscando partida…':
+    msg.outgoing?'Desafiaste a '+msg.outgoing+'.':'';
+  const list=el('available');
+  list.replaceChildren();
+  if(!msg.players.length) add('li','No hay otros jugadores disponibles.',list);
+  for(const p of msg.players) {
+    const row=add('li',p.name+' ',list);
+    button('Desafiar',()=>send({type:'challenge',to:p.id}),waiting,row);
+  }
+  const invites=el('invites');
+  invites.replaceChildren();
+  for(const p of msg.invites) {
+    const row=add('p',p.name+' te desafía. ',invites);
+    button('Aceptar',()=>send({type:'reply',from:p.id,accept:true}),false,row);
+    button('Rechazar',()=>send({type:'reply',from:p.id,accept:false}),false,row);
+  }
+}
+el('online-open').onclick=()=>{
+  const alias=el('name').value.trim();
+  if(!alias) {reject('Escribe un alias.');return}
+  el('online-open').disabled=true;
+  el('error').textContent='';
+  el('status').textContent='Conectando…';
+  const current=new WebSocket(onlineEndpoint());
+  socket=current;
+  current.onopen=()=>{if(current===socket) send({type:'hello',name:alias})};
+  current.onmessage=({data})=>{
+    if(current!==socket) return;
+    try {
+      const msg=JSON.parse(data);
+      if(msg.type==='directory') {
+        el('error').textContent='';
+        showDirectory(msg);
+      } else if(msg.type==='notice') el('status').textContent=msg.message;
+      else if(msg.type==='left') onlineLeft(msg.message);
+      else if(msg.type==='error') {
+        if(el('directory').hidden && !state) {
+          socket=null;current.close();el('online-open').disabled=false;
+          el('status').textContent='Sin conexión';
+        }
+        reject(msg.message);
+      } else if(validState(msg,true)) {
+        state=msg;render();
+      } else throw Error('Estado inválido.');
+    } catch {onlineLeft('No se pudo leer la respuesta del servidor.',true)}
+  };
+  current.onclose=()=>{
+    if(current===socket) onlineLeft('Se cerró la conexión. El servidor admite hasta cinco conexiones.',true);
+  };
+};
+el('private').onclick=()=>send({type:'private'});
+el('casual').onclick=()=>send({type:'queue'});
+el('cancel-search').onclick=()=>send({type:'idle'});
+el('code-form').onsubmit=event=>{
+  event.preventDefault();
+  send({type:'code',code:el('code').value.trim()});
+};
 
 battlePvp={start,sync,reset,rematch:()=>send({type:'lobby'})};
 sync();

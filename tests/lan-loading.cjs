@@ -7,7 +7,7 @@ const serve=require('../lan/assets.cjs');
 
 test('loads the PvP module graph over HTTP when an old teams module is cached',async t=>{
   const server=createServer((req,res)=>{
-    if(req.url==='/lan/teams.mjs') {
+    if(req.url==='/lan/teams.mjs'||req.url==='/lan/teams.mjs?v=2') {
       res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'max-age=600'});
       return res.end('export const roster = []; export function makeMon() {}');
     }
@@ -25,7 +25,7 @@ test('loads the PvP module graph over HTTP when an old teams module is cached',a
   page.on('pageerror',error=>errors.push(error.message));
   page.on('response',response=>{
     const url=new URL(response.url());
-    if(url.pathname.startsWith('/lan/')) modules.set(url.pathname,{url,response});
+    if(url.pathname==='/battle.js'||url.pathname.startsWith('/lan/')) modules.set(url.pathname,{url,response});
   });
   await page.addInitScript(()=>localStorage.setItem('neggydex_base_v1',JSON.stringify({
     t:Date.now(),n:Array(1025).fill('bulbasaur'),ty:Array(1025).fill(['grass'])
@@ -37,7 +37,7 @@ test('loads the PvP module graph over HTTP when an old teams module is cached',a
 
   assert.deepEqual(errors,[]);
   assert.equal(await page.locator('#lan-connect').isVisible(),true);
-  assert.deepEqual([...modules.keys()].sort(),['/lan/client.js','/lan/peer.mjs','/lan/session.mjs','/lan/teams.mjs']);
+  assert.deepEqual([...modules.keys()].sort(),['/battle.js','/lan/client.js','/lan/peer.mjs','/lan/session.mjs','/lan/teams.mjs']);
   const version=modules.get('/lan/client.js').url.search;
   assert.ok(version);
   for(const {url,response} of modules.values()) {

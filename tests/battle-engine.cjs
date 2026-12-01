@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const {readFileSync} = require('node:fs');
 
 const html = readFileSync('index.html','utf8');
-const engine = html.slice(html.indexOf('const EXCL='),html.indexOf('const BD='));
+const engine = html.slice(html.indexOf('const B='),html.indexOf('const BD='));
 const core = readFileSync('battle.js','utf8');
 
 function battle(){
