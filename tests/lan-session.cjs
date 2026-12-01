@@ -28,3 +28,20 @@ test('host authority, teams, hidden choices, stale and duplicate moves, disconne
   await send('host','lobby');
   assert.equal(s.match,null);
 });
+
+test('a fainted starter is replaced by the next healthy teammate',async()=>{
+  const s=new Session();
+  for(const [id,type] of [['host','create'],['guest','join']]) {
+    await s.receive(id,{type,name:id},id==='host');
+    await s.receive(id,{type:'ready',team:[1,7],ready:true});
+  }
+  await s.receive('host',{type:'start',rival:'guest'});
+  const m=s.match;
+  m.state.a.team[0].hp=1;
+  const action={type:'action',kind:'move',index:1,match:m.id,turn:0};
+  await s.receive('host',action);
+  await s.receive('guest',action);
+  assert.equal(m.state.a.team[0].hp,0);
+  assert.equal(m.state.a.i,1);
+  assert.equal(m.state.over,null);
+});
