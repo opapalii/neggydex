@@ -132,7 +132,7 @@ test('shared battle screen completes a custom WebRTC match and handles disconnec
     assert.match(await host.locator('#b-hp .lv').innerText(),/Vidasfera/);
     async function motion(value) {
       await host.locator('#bt-history summary').click();
-      await host.getByLabel('Animaciones').selectOption(value);
+      await host.getByLabel('Animaciones',{exact:true}).selectOption(value);
       await host.locator('#bt-history summary').click();
     }
     await motion('fast');
