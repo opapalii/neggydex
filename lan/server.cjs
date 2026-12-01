@@ -1,4 +1,5 @@
 const http = require('node:http');
+const {BlockList} = require('node:net');
 const {networkInterfaces} = require('node:os');
 const {randomUUID} = require('node:crypto');
 const {WebSocketServer,WebSocket} = require('ws');
@@ -9,10 +10,16 @@ function createServer() {
   const server=http.createServer(serve);
   const ws=new WebSocketServer({noServer:true,maxPayload:2048});
   const sockets=new Map(), session=new Session();
-  const addresses=Object.values(networkInterfaces()).flat().filter(i=>i.family==='IPv4' && !i.internal).map(i=>i.address);
+  const interfaces=Object.values(networkInterfaces()).flat().filter(i=>i.family==='IPv4');
+  const addresses=interfaces.filter(i=>!i.internal).map(i=>i.address);
+  const localNetworks=new BlockList();
+  for (const nic of interfaces) {
+    if (nic.cidr) localNetworks.addSubnet(nic.address,Number(nic.cidr.split('/')[1]));
+  }
   server.on('upgrade',(req,socket,head)=>{
-    const hosts=['127.0.0.1','localhost',...addresses].map(ip=>ip+':'+server.address().port);
-    if (req.url!=='/lan' || !hosts.includes(req.headers.host) ||
+    const port=server.address().port;
+    const hosts=['127.0.0.1','localhost',...addresses].map(ip=>port===80?ip:ip+':'+port);
+    if (!localNetworks.check(req.socket.remoteAddress) || req.url!=='/lan' || !hosts.includes(req.headers.host) ||
         (req.headers.origin && req.headers.origin!=='http://'+req.headers.host)) return socket.destroy();
     ws.handleUpgrade(req,socket,head,client=>ws.emit('connection',client,req));
   });

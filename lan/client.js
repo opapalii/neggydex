@@ -3,7 +3,8 @@
   const panel=el('panel'), content=el('content');
   let socket=null, state=null, selected=[1], rivalId='';
   el('ip').value=location.hostname==='localhost'?'127.0.0.1':location.hostname;
-  el('port').value=location.port || '3210';
+  const pagePort=location.port || (location.protocol==='http:'?'80':'3210');
+  el('port').value=pagePort;
 
   function add(tag,text,parent=content) {
     const node=document.createElement(tag);
@@ -35,7 +36,7 @@
     if(type==='create' && ip!=='127.0.0.1') {
       el('error').textContent='Abre la dirección 127.0.0.1 del servidor en el anfitrión para crear la partida.';return;
     }
-    if(location.origin!==url.origin && !(location.hostname==='localhost' && ip==='127.0.0.1' && +location.port===port)) {
+    if(location.origin!==url.origin && !(location.hostname==='localhost' && ip==='127.0.0.1' && +pagePort===port)) {
       url.hash=new URLSearchParams({lan:type,name}).toString();
       location.assign(url.href);
       return;
@@ -60,7 +61,7 @@
     client.onclose=event=>{
       const last=state?.match;
       const winner=last?.state.over;
-      const result=winner && last.sides[winner]===state.id?' Victoria.':'';
+      const result=event.reason && winner && last.sides[winner]===state.id?' Victoria.':'';
       state=null;socket=null;selected=[1];rivalId='';
       panel.removeAttribute('data-connected');
       content.replaceChildren();el('room').hidden=true;el('connect').hidden=false;
@@ -71,7 +72,7 @@
     const {id,host,players,match}=state, me=players.find(p=>p.id===id);
     panel.toggleAttribute('data-connected',true);
     el('connect').hidden=true;el('room').hidden=false;
-    const endpoints=state.addresses.map(ip=>ip+':'+location.port);
+    const endpoints=state.addresses.map(ip=>ip+':'+pagePort);
     el('status').textContent='Conectado · '+endpoints.join(' / ');
     content.replaceChildren();
     if(match) {renderBattle(match);return}

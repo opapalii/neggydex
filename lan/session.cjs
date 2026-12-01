@@ -62,9 +62,10 @@ class Session {
         const side=id===m.sides.p?'p':id===m.sides.a?'a':null;
         check(side && !m.actions[id],'Ya elegiste una acción o estás como espectador.');
         const mon=m.engine.act(side), i=msg.index;
+        check(Number.isInteger(i),'Acción inválida.');
         const validMove=i===-1 ? mon.mv.every(v=>!v.pp) : mon.mv[i]?.pp>0;
-        check(Number.isInteger(i) && ((msg.kind==='move' && validMove) ||
-          (msg.kind==='switch' && i!==m.state[side].i && m.engine.alive(side).includes(i))),'Acción inválida.');
+        check((msg.kind==='move' && validMove) ||
+          (msg.kind==='switch' && i!==m.state[side].i && m.engine.alive(side).includes(i)),'Acción inválida.');
         m.actions[id]={t:msg.kind,i};
         const {p,a}=m.sides;
         if (m.actions[p] && m.actions[a]) {
