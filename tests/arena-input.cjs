@@ -11,6 +11,7 @@ test('arena input, forced replacement and surrender before and after attacking',
     page.on('pageerror', error => errors.push(error.message));
     page.on('dialog', dialog => dialog.accept());
     await page.route('https://**/*', route => route.abort());
+    await page.route('http://arena.test/battle.js', route => route.fulfill({contentType:'text/javascript',body:readFileSync('battle.js')}));
     await page.route('http://arena.test/', route => route.fulfill({contentType:'text/html',body:readFileSync('index.html')}));
     await page.addInitScript(() => localStorage.setItem('neggydex_base_v1', JSON.stringify({
       t:Date.now(),n:Array(1025).fill('bulbasaur'),ty:Array(1025).fill(['grass'])

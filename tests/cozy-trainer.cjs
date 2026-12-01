@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
 const {chromium} = require('playwright');
-const server = http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html'});res.end(fs.readFileSync('index.html'))}).listen(0,'127.0.0.1');
+const server = http.createServer(require('../lan/assets.cjs')).listen(0,'127.0.0.1');
 after(()=>server.close());
 for(const width of [375,768,1440]) test(`trainer presentation at ${width}px`,async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
