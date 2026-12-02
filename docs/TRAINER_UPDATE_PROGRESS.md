@@ -37,7 +37,7 @@ Rama: `feature/trainer-update` · Base: `main` (`d1b884f`)
 
 - Se denegó editar `online/server.mjs` para enrutar la API: `Routing activates trainer endpoints before required database configuration and security review.` La alternativa con guardas explícitas también fue denegada: `A prior permission-recovery denial for modifying online/server.mjs remains binding.` No se repitió.
 - La inspección con `npm exec playwright -- install --list` fue denegada: `npm exec may fetch and execute an unverified package without specific authorization.` Instalar Chromium fue denegado: `Installing downloaded browser executables lacks specific human authorization.` No se repitieron.
-- La fase 2 y sus dependientes siguen incompletas; no hay PR.
+- La fase 2 y sus dependientes siguen incompletas; la PR #20 está abierta en borrador.
 
 ## Reanudación de fase 2
 
