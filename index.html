@@ -2706,7 +2706,7 @@ const BASE='translate(-50%,-100%)';
 const UI={
   shown:{p:0,a:0},_res:null,
   ms:x=>x*(B.fast?.45:1),
-  still:()=>!!PREF.battleStill||matchMedia('(prefers-reduced-motion: reduce)').matches,
+  still:()=>!!PREF.calm||!!PREF.battleStill||matchMedia('(prefers-reduced-motion: reduce)').matches,
   motion(){
     $('bt-game').toggleAttribute('data-still',!!PREF.battleStill);
     $('bt-motion').value=PREF.battleStill?'off':B.fast?'fast':'normal';
@@ -2779,13 +2779,13 @@ const UI={
   switchIn(s,m){UI.shown[s]=m.hp;UI.wr(s).style.opacity=0;UI.sprite(s,m);UI.hud(s)},
   async enter(s,noHud){
     const w=UI.wr(s);w.style.opacity=1;if(!noHud)UI.hudEl(s).style.opacity=1;
-    await UI.anim(w,[{transform:BASE+' translateY(-70px) scale(.3)',opacity:0,filter:'brightness(3)'},{transform:BASE+' translateY(6px) scale(1.05)',opacity:1,filter:'brightness(1.4)',offset:.7},{transform:BASE,opacity:1,filter:'none'}],{duration:520,easing:'cubic-bezier(.2,.8,.2,1)'});
+    await UI.anim(w,[{transform:BASE+' translateY(-70px) scale(.3)',opacity:0,filter:'brightness(3)'},{transform:BASE+' translateY(3px) scale(1.08,.92)',opacity:1,filter:'brightness(1.25)',offset:.7},{transform:BASE,opacity:1,filter:'none'}],{duration:520,easing:'cubic-bezier(.2,.8,.2,1)'});
   },
   async leave(s){const w=UI.wr(s);await UI.anim(w,[{transform:BASE,opacity:1,filter:'none'},{transform:BASE+` translate(${s==='p'?-70:70}px,10px) scale(.4)`,opacity:0,filter:'brightness(3)'}],{duration:380,easing:'ease-in'});w.style.opacity=0},
-  async faint(s){const w=UI.wr(s);await UI.anim(w,[{transform:BASE,opacity:1},{transform:BASE+' translateY(50px)',opacity:0}],{duration:600,easing:'ease-in'});w.style.opacity=0;UI.hud(s)},
+  async faint(s){const w=UI.wr(s);await UI.anim(w,[{transform:BASE,opacity:1},{transform:BASE+' scaleY(.85)',filter:'saturate(.25)',offset:.42},{transform:BASE+' translateY(24px) scaleY(.2)',opacity:0}],{duration:600,easing:'ease-in'});w.style.opacity=0;UI.hud(s)},
   /* --- efectos --- */
   hitAnim(s){return UI.anim(UI.wr(s),[{transform:BASE,filter:'none'},{transform:BASE+' translateX(-12px)',filter:'brightness(2.6)'},{transform:BASE+' translateX(9px)'},{transform:BASE+' translateX(-5px)',filter:'brightness(1.6)'},{transform:BASE,filter:'none'}],{duration:400})},
-  lunge(s){const x=s==='p'?70:-60,y=s==='p'?-45:35;return UI.anim(UI.wr(s),[{transform:BASE},{transform:BASE+` translate(${x}px,${y}px)`,offset:.45},{transform:BASE}],{duration:340,easing:'ease-in-out'})},
+  lunge(s){const from=UI.pos(s),to=UI.pos(BE.other(s)),x=(to.x-from.x)*.28,y=(to.y-from.y)*.28;return UI.anim(UI.wr(s),[{transform:BASE},{transform:BASE+` translate(${x}px,${y}px)`,offset:.45},{transform:BASE}],{duration:340,easing:'ease-in-out'})},
   dodge(s){return UI.anim(UI.wr(s),[{transform:BASE,opacity:1},{transform:BASE+` translateX(${s==='p'?-45:45}px)`,opacity:.35},{transform:BASE,opacity:1}],{duration:420})},
   async miss(s){await UI.dodge(BE.other(s))},
   flash(col,op){const f=$('b-fl');f.style.background=col;UI.anim(f,[{opacity:0},{opacity:op},{opacity:0}],{duration:260})},
@@ -2836,6 +2836,7 @@ const UI={
   async hit(o,i){
     const m=BE.act(o);
     UI.hitAnim(o);
+    if(!UI.still())UI.anim(UI.hudEl(o),[{borderColor:'#ffd094'},{borderColor:'#d77676',offset:.35},{borderColor:'#657999'}],{duration:420});
     if(i.crit){UI.flash('#fff',.5);UI.pop(o,'¡Golpe crítico!','pop-crit',-34);UI.log('¡Golpe crítico!','crit')}
     if(i.eff>1){UI.pop(o,'¡Súper eficaz!','pop-good');UI.log('¡Es súper eficaz!','good')}
     else if(i.eff<1){UI.pop(o,'No muy eficaz…','pop-bad');UI.log('No es muy eficaz...','bad')}
