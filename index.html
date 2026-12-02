@@ -884,7 +884,7 @@ html.noamb .amb,html.noamb .cglow{display:none}
 .qm{position:absolute;font-family:Georgia,serif;font-size:5rem;line-height:1;color:var(--accent);opacity:.35;left:16px;top:6px}.qm.e{left:auto;right:20px;top:auto;bottom:-18px}
 .xqt{font-size:1.2rem;line-height:1.65;font-weight:500;animation:riseIn .5s both}.xqt+.xqt{margin-top:14px;padding-top:14px;border-top:1px dashed #ffffff22}
 .zv{position:relative;width:min(320px,86vw);height:min(320px,86vw);margin:0 auto;border-radius:30px;overflow:hidden;background:radial-gradient(circle,#ffffff18,#0000 70%),var(--panel2);border:2px solid #ffffff22;box-shadow:var(--sh)}
-.zv img{position:absolute;image-rendering:pixelated;max-width:none;transition:left .8s cubic-bezier(.2,.8,.2,1),top .8s cubic-bezier(.2,.8,.2,1),width .8s cubic-bezier(.2,.8,.2,1),height .8s cubic-bezier(.2,.8,.2,1)}
+.zv canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;max-width:none;pointer-events:none;user-select:none}
 .zscan{position:absolute;inset:0;background:repeating-linear-gradient(180deg,#0000 0 3px,#0000001f 3px 4px);pointer-events:none}
 .zl{text-align:center;color:var(--muted);font-weight:700;margin-top:12px;font-size:.85rem}
 .cry{display:grid;justify-items:center;gap:18px;padding:30px;background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:30px;box-shadow:var(--sh)}
@@ -1219,6 +1219,63 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
 .seo-about h3{font-size:1rem;margin:20px 0 6px;color:var(--text)}
 .seo-about p{max-width:78ch;margin:9px 0;color:var(--muted);line-height:1.75}
 @media(max-width:700px){.seo-about{margin-top:32px;padding:20px 16px}}
+
+/* RPG interface frame: shared navigation and Pokédex surfaces only. */
+:root{--rpg-ink:#17231e;--rpg-screen:#24352d;--rpg-frame:#c7b77d;--rpg-light:#f2e7c2}
+header{background:#17231eef;border-color:#85784f;box-shadow:0 3px 0 #0b100d}
+.logo{font-family:ui-monospace,"Courier New",monospace;text-shadow:2px 2px #0b100d}
+.tabs{background:#101a15;border:3px solid #85784f;border-radius:5px;padding:4px;box-shadow:inset 0 0 0 2px #29372a,3px 3px 0 #090e0b}
+.tind{display:none}
+.tabs .tab,.tab{border:2px solid transparent;border-radius:3px;color:#d6d0b6;font-family:ui-monospace,"Courier New",monospace;font-size:.78rem;letter-spacing:.02em;transition:background .16s,color .16s,border-color .16s}
+.tabs .tab[aria-current="page"],.tab.on{background:#425b43;border-color:#d6c68b;border-radius:3px;color:#fff4d2;box-shadow:inset 0 0 0 2px #25392c}
+.tab:hover:not(.on){background:#26382d;color:#fff4d2}
+.hacts .ib{border:2px solid #85784f;border-radius:4px;background:#24352d;box-shadow:inset 0 0 0 2px #18251e}
+.btn{border:2px solid #d6c68b;border-radius:4px;box-shadow:inset 0 0 0 2px #ffffff20,3px 3px 0 #0d1510;font-family:ui-monospace,"Courier New",monospace;letter-spacing:.01em}
+.btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn:active{transform:translate(2px,2px);box-shadow:inset 0 0 0 2px #ffffff20}
+#v-dex .hero{border:3px solid #d6c68b;border-radius:5px;box-shadow:inset 0 0 0 3px #17231e,4px 4px 0 #0d1510}
+#v-dex .daily,#v-dex .trail-links button{border-radius:4px;box-shadow:inset 0 0 0 2px #ffffff0d,3px 3px 0 #0d1510}
+#v-dex .daily{border:2px solid #b8ac78}
+#v-dex .trail-links button{border-color:#9c9062}
+#v-dex .catalog-heading{border-top:2px solid #746c50}
+#v-dex .catalog-heading span,#v-dex .card-info small,#v-dex .filter-row>span,.field-label{font-family:ui-monospace,"Courier New",monospace}
+#v-dex .search{border:2px solid #817650;border-radius:5px;box-shadow:inset 0 0 0 2px #ffffff08}
+#v-dex .search .sbox{border-radius:3px}
+#v-dex .chip,#v-dex .gchip,#v-dex .fchip{border-radius:3px}
+#v-dex .card{border-radius:5px;box-shadow:inset 0 0 0 2px #ffffff08,3px 3px 0 #0d1510}
+#v-dex .card:hover,#v-dex .card:focus-visible{transform:translateY(-2px);box-shadow:inset 0 0 0 2px #ffffff12,3px 5px 0 #0d1510}
+:is(.btn,.tab,.ib,#v-dex .card,#v-dex .daily,#v-dex .trail-links button):focus-visible{outline:3px solid #f2e7c2;outline-offset:3px}
+.learn-source,.learn-count{display:block;color:#c3cbbf;font-size:.8rem;margin:-4px 0 12px}
+.learnset{margin-top:0;padding:12px;border:2px solid #817650;border-radius:4px;background:#1a2821;box-shadow:inset 0 0 0 2px #ffffff08}
+.learnset summary{min-height:44px;align-content:center;color:#f2e7c2;font-family:ui-monospace,"Courier New",monospace}
+.learn-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.learn-filters label{min-width:0;color:#d9d4c0}
+.learn-filters select{width:100%;min-width:0;min-height:44px;padding:8px;border:2px solid #817650;border-radius:3px;background:#101a15}
+.learn-methods{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.learn-method{min-height:44px;padding:8px 12px;border:2px solid #817650;border-radius:3px;background:#24352d;color:#e8e1c8;cursor:pointer}
+.learn-method.on{background:#425b43;border-color:#d6c68b;color:#fff4d2}
+.learn-moves{display:grid;gap:5px;max-height:430px;overflow:auto;list-style:none;padding:0}
+.learn-moves li{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:9px;border:1px solid #ffffff20;background:#202d25}
+.learn-moves strong{text-transform:capitalize;overflow-wrap:anywhere}
+.learn-kind{color:#f2d89a;font-size:.78rem;text-align:right}
+.learn-moves li small{grid-column:1/-1;color:#c3cbbf;overflow-wrap:anywhere}
+.learn-moves .none{display:block}
+#md.modal{max-width:760px;padding:7px;border:4px solid #aeb8a1;border-radius:14px;background:#39443c;box-shadow:0 8px 0 #111811,inset 0 0 0 3px #707c69}
+#md .mh{margin:3px;border:2px solid #c1bd82;border-radius:5px;background:linear-gradient(180deg,#263a32,#17231e);box-shadow:inset 0 0 0 3px #101a16}
+#md .mb{margin:3px;padding:16px;border:2px solid #718268;border-radius:5px;background:#17231e}
+#md .field-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#md .learnset-detail,#md .field-details>.field-detail:last-child{grid-column:1/-1}
+#md .field-detail{min-width:0;padding:14px;border:2px solid #52634d;border-radius:4px;background:#202e27;box-shadow:inset 0 0 0 2px #ffffff08}
+#md .field-label{color:#d8cb8c}
+#md .facts>div{border:1px solid #82926b;border-radius:4px;background:#111b17}
+#md .stat .track{border:1px solid #738260;border-radius:2px}
+#md .x,#md .shb,#md .fvb,#md .mnav{border:2px solid #cbbd83;border-radius:4px;background:#18251e;box-shadow:2px 2px 0 #101510}
+#md .seg{border:2px solid #83774f;border-radius:4px;background:#101a15}
+#md .seg button{min-height:44px;border-radius:2px}
+#md .mb h4::before{border-radius:0}
+@media(max-width:600px){#md .field-details{grid-template-columns:minmax(0,1fr)}#md .learnset-detail,#md .field-details>.field-detail:last-child{grid-column:auto}#md .mb{padding:10px}}
+@media(max-width:700px){.tabs{border-radius:5px;box-shadow:0 5px 0 #090e0b}.tabs .tab{border-radius:3px;padding-inline:2px}}
+@media(prefers-reduced-motion:reduce){.btn:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -1752,6 +1809,7 @@ async function initNames(){
   document.querySelectorAll('.card').forEach(c=>{c.querySelector('h3').textContent=all[c.dataset.id-1].es});
   if($('q').value.trim()||(PREF.sort&&PREF.sort!=='id'))applyFilter();
   renderTeam();btRender();dailyCard();
+  if(learnContext?.id===modalId&&$('learnset')?.open)renderLearnset(modalId);
 }
 function toggleType(t,el){
   const on=typeFilter!==t;
@@ -1824,8 +1882,100 @@ const statsHTML=m=>`<div class="facts"><div><b>${(m.height/10).toFixed(1).replac
     <h4>Habilidades</h4>${m.abilities.map(a=>`<span class="ab">${abiName(a.ability.name)}${a.is_hidden?' (oculta)':''}</span>`).join('')}`;
 const bodyHTML=(m,tys)=>`<div class="field-details"><section class="field-detail"><div class="field-label">01 / PERFIL</div><div id="mstats">${statsHTML(m)}</div></section>
     <section class="field-detail"><div class="field-label">02 / LINAJE</div><div id="evo"><div class="none">Cargando evolución…</div></div></section>
-    <section class="field-detail"><div class="field-label">03 / AFINIDADES</div><h4>Debilidades y resistencias</h4><div id="mweak">${weakHTML(tys)}</div></section></div>
+    <section class="field-detail learnset-detail"><div class="field-label">03 / MOVIMIENTOS OFICIALES</div><p class="learn-source">Aprendizaje registrado por juego · Fuente: PokéAPI</p><details class="learnset" id="learnset" ontoggle="loadLearnset(${m.id})"><summary>Movimientos aprendidos</summary><div class="learnset-body" id="learnset-body"><div class="none">Abre esta sección para consultar los métodos y juegos disponibles.</div></div></details></section>
+    <section class="field-detail"><div class="field-label">04 / AFINIDADES</div><h4>Debilidades y resistencias</h4><div id="mweak">${weakHTML(tys)}</div></section></div>
     <div class="dex-actions"><button class="btn" onclick="addFromDex(${m.id})" ${TEAM.m.every(Boolean)?'disabled':''}>${TEAM.m.every(Boolean)?'Equipo completo (6/6)':'Añadir al equipo'}</button><button class="calcgo" onclick="closeModal();setSide('a',${m.id});view('calc')">Usar de atacante</button><button class="calcgo" style="background:var(--panel2)" onclick="closeModal();setSide('d',${m.id});view('calc')">Usar de defensor</button></div>`;
+const LEARN_METHODS={ 'level-up':'Nivel',machine:'MT',tutor:'Tutor',egg:'Crianza' };
+const VERSION_GROUP_LABELS={
+  'red-blue':'Rojo y Azul',yellow:'Amarillo','gold-silver':'Oro y Plata',crystal:'Cristal',
+  'ruby-sapphire':'Rubí y Zafiro',emerald:'Esmeralda','firered-leafgreen':'Rojo Fuego y Verde Hoja',
+  'diamond-pearl':'Diamante y Perla',platinum:'Platino','heartgold-soulsilver':'Oro HeartGold y Plata SoulSilver',
+  'black-white':'Negro y Blanco','black-2-white-2':'Negro 2 y Blanco 2','x-y':'X y Y',
+  'omega-ruby-alpha-sapphire':'Rubí Omega y Zafiro Alfa','sun-moon':'Sol y Luna',
+  'ultra-sun-ultra-moon':'Ultrasol y Ultraluna','lets-go-pikachu-eevee':'Let’s Go, Pikachu! y Let’s Go, Eevee!',
+  'lets-go-pikachu-lets-go-eevee':'Let’s Go, Pikachu! y Let’s Go, Eevee!',
+  'sword-shield':'Espada y Escudo','brilliant-diamond-and-shining-pearl':'Diamante Brillante y Perla Reluciente',
+  'legends-arceus':'Leyendas Pokémon: Arceus','scarlet-violet':'Escarlata y Púrpura'
+};
+const VERSION_GROUP_CACHE=new Map();
+let learnContext=null;
+function moveLearnRecords(m){
+  return (m.moves||[]).flatMap(({move,version_group_details=[]})=>version_group_details
+    .filter(d=>LEARN_METHODS[d.move_learn_method?.name]&&d.version_group?.url)
+    .map(d=>({slug:move.name,method:d.move_learn_method.name,level:d.level_learned_at||0,group:d.version_group.name,url:d.version_group.url})));
+}
+function versionGroupData(url){
+  if(!VERSION_GROUP_CACHE.has(url))VERSION_GROUP_CACHE.set(url,fetchDexJSON(url).catch(e=>{VERSION_GROUP_CACHE.delete(url);throw e}));
+  return VERSION_GROUP_CACHE.get(url);
+}
+function renderLearnset(id){
+  const body=$('learnset-body'),ctx=learnContext;
+  if(!body||!ctx||ctx.id!==id||modalId!==id)return;
+  const generation=body.querySelector('#learn-generation')?.value||'all';
+  const method=body.querySelector('.learn-method.on')?.dataset.method||'all';
+  const allGroups=ctx.groups;
+  const gens=[...new Map(allGroups.map(g=>[g.generationId,g])).values()].sort((a,b)=>a.generationId-b.generationId);
+  const genOptions='<option value="all">Todas</option>'+gens.map(g=>`<option value="${g.generationId}" ${String(g.generationId)===generation?'selected':''}>Gen. ${GENS[g.generationId-1][0]} · ${GENS[g.generationId-1][1]}</option>`).join('');
+  const validGroups=allGroups.filter(g=>generation==='all'||String(g.generationId)===generation);
+  const previousGame=body.querySelector('#learn-game')?.value||'all';
+  const gameOptions='<option value="all">Todos los juegos</option>'+validGroups.map(g=>`<option value="${esc(g.name)}" ${g.name===previousGame?'selected':''}>${esc(g.label)}</option>`).join('');
+  const selectedGame=validGroups.some(g=>g.name===previousGame)?previousGame:'all';
+  const methods=[['all','Todos'],...Object.entries(LEARN_METHODS)];
+  const entries=new Map();
+  ctx.records.filter(r=>(method==='all'||r.method===method)&&(generation==='all'||ctx.groupByName.get(r.group)?.generationId===+generation)&&(selectedGame==='all'||r.group===selectedGame)).forEach(r=>{
+    const key=r.slug+'|'+r.method,entry=entries.get(key)||{slug:r.slug,method:r.method,levels:new Set(),games:new Set()};
+    if(r.level)entry.levels.add(r.level);
+    entry.games.add(ctx.groupByName.get(r.group)?.label||r.group);
+    entries.set(key,entry);
+  });
+  const rows=[...entries.values()].sort((a,b)=>(ES.move[a.slug]?.n||pretty(a.slug)).localeCompare(ES.move[b.slug]?.n||pretty(b.slug),'es'));
+  body.innerHTML=`<div class="learn-filters"><label>Generación<select id="learn-generation">${genOptions}</select></label><label>Juego<select id="learn-game">${gameOptions}</select></label></div>
+    <div class="learn-methods" role="group" aria-label="Método de aprendizaje">${methods.map(([key,label])=>`<button type="button" class="learn-method ${method===key?'on':''}" data-method="${key}" aria-pressed="${method===key}">${label}</button>`).join('')}</div>
+    <ul class="learn-moves">${rows.map(r=>{const levels=[...r.levels].sort((a,b)=>a-b),games=[...r.games],gameText=games.length>2?`${games.slice(0,2).join(', ')} y ${games.length-2} más`:games.join(', ');return `<li><strong>${esc(ES.move[r.slug]?.n||pretty(r.slug))}</strong><span class="learn-kind">${LEARN_METHODS[r.method]}${r.method==='level-up'&&levels.length?' · Nv. '+levels.join(', '):''}</span><small>${esc(gameText)}</small></li>`}).join('')||'<li class="none">No hay movimientos oficiales con estos filtros.</li>'}</ul>
+    <small class="learn-count">${rows.length} movimiento${rows.length===1?'':'s'} · datos oficiales de PokéAPI</small>`;
+  const genSelect=body.querySelector('#learn-generation'),gameSelect=body.querySelector('#learn-game');
+  genSelect.onchange=()=>renderLearnset(id);
+  gameSelect.onchange=()=>renderLearnset(id);
+  body.querySelectorAll('.learn-method').forEach(button=>button.onclick=()=>{
+    body.querySelectorAll('.learn-method').forEach(item=>{const active=item===button;item.classList.toggle('on',active);item.setAttribute('aria-pressed',String(active))});
+    renderLearnRows(id);
+  });
+}
+function renderLearnRows(id){
+  const body=$('learnset-body'),ctx=learnContext;
+  if(!body||!ctx||ctx.id!==id||modalId!==id)return;
+  const generation=body.querySelector('#learn-generation').value,game=body.querySelector('#learn-game').value,method=body.querySelector('.learn-method.on').dataset.method;
+  const entries=new Map();
+  ctx.records.filter(r=>(method==='all'||r.method===method)&&(generation==='all'||ctx.groupByName.get(r.group)?.generationId===+generation)&&(game==='all'||r.group===game)).forEach(r=>{
+    const key=r.slug+'|'+r.method,entry=entries.get(key)||{slug:r.slug,method:r.method,levels:new Set(),games:new Set()};
+    if(r.level)entry.levels.add(r.level);entry.games.add(ctx.groupByName.get(r.group)?.label||r.group);entries.set(key,entry);
+  });
+  const rows=[...entries.values()].sort((a,b)=>(ES.move[a.slug]?.n||pretty(a.slug)).localeCompare(ES.move[b.slug]?.n||pretty(b.slug),'es'));
+  body.querySelector('.learn-moves').innerHTML=rows.map(r=>{const levels=[...r.levels].sort((a,b)=>a-b),games=[...r.games],gameText=games.length>2?`${games.slice(0,2).join(', ')} y ${games.length-2} más`:games.join(', ');return `<li><strong>${esc(ES.move[r.slug]?.n||pretty(r.slug))}</strong><span class="learn-kind">${LEARN_METHODS[r.method]}${r.method==='level-up'&&levels.length?' · Nv. '+levels.join(', '):''}</span><small>${esc(gameText)}</small></li>`}).join('')||'<li class="none">No hay movimientos oficiales con estos filtros.</li>';
+  body.querySelector('.learn-count').textContent=`${rows.length} movimiento${rows.length===1?'':'s'} · datos oficiales de PokéAPI`;
+}
+async function loadLearnset(id){
+  const section=$('learnset'),body=$('learnset-body');
+  if(!section?.open||!body||modalId!==id)return;
+  if(learnContext?.id===id){renderLearnset(id);return}
+  body.innerHTML='<div class="none">Cargando movimientos y juegos oficiales…</div>';
+  try{
+    const records=moveLearnRecords(await getMon(id));
+    if(!records.length){body.innerHTML='<div class="none">PokéAPI no registra estos métodos de aprendizaje para este Pokémon.</div>';return}
+    const distinct=[...new Map(records.map(r=>[r.url,{name:r.group,url:r.url}])).values()];
+    const groups=(await Promise.all(distinct.map(async group=>{
+      const data=await versionGroupData(group.url),generationId=Number(data.generation?.url?.split('/').filter(Boolean).pop());
+      if(!GENS[generationId-1])return null;
+      return{name:data.name,generationId,label:data.names?.find(n=>n.language?.name==='es')?.name||VERSION_GROUP_LABELS[data.name]||pretty(data.name)};
+    }))).filter(Boolean);
+    if(modalId!==id||!section.open)return;
+    const groupByName=new Map(groups.map(g=>[g.name,g]));
+    learnContext={id,records:records.filter(r=>groupByName.has(r.group)),groups,groupByName};
+    renderLearnset(id);
+  }catch(error){
+    if(modalId===id&&section.open)body.innerHTML='<div class="none">No se pudieron cargar las generaciones y juegos oficiales.<br><button class="btn alt" onclick="loadLearnset('+id+')">Reintentar movimientos</button></div>';
+  }
+}
 /* Sprites animados pixel art estilo Blanco/Negro (Pokémon Showdown "gen5ani": 2D, sin modelos 3D).
    Orden: GIF animado -> GIF animado de PokeAPI -> PNG estático (con animación de reposo por CSS) */
 const PS='https://play.pokemonshowdown.com/sprites/';
@@ -3234,24 +3384,30 @@ const XM={
     hints(l,d,p){const k=wKeyOf(p.es),h=[];if(l>=1)h.push(['📚 Categoría',esc(d.genus)]);if(l>=3)h.push(['🌍 Región',genOf(p)]);if(l>=4)h.push(['🔤 Nombre',k[0].toUpperCase()+' · '+k.length+' letras']);return h}},
   z:{max:6,intro:'Solo ves un trocito de su sprite. Con cada fallo me alejo un poco… ¿lo reconoces?',
     async prep(p){
-      const load=(u,cors)=>new Promise(r=>{const im=new Image();if(cors)im.crossOrigin='anonymous';im.onload=()=>r(im.naturalWidth?im:null);im.onerror=()=>r(null);im.src=u});
+      const load=u=>new Promise(r=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>r(im.naturalWidth?im:null);im.onerror=()=>r(null);im.src=u});
       for(const u of [SPR+'versions/generation-v/black-white/'+p.id+'.png',PS+'gen5/'+p.key+'.png',mini(p.id)]){
-        let im=await load(u,true),pts=[];
-        if(im){try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data;for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++)if(d[(j*c.width+i)*4+3]>200)pts.push([i,j])}catch(e){}}
-        else im=await load(u,false);
-        if(!im)continue;
-        const f=pts.length?pts[Math.floor(Math.random()*pts.length)]:[im.naturalWidth/2,im.naturalHeight/2];
-        return{src:u,w:im.naturalWidth,h:im.naturalHeight,fx:f[0],fy:f[1]};
+        const im=await load(u);if(!im)continue;
+        try{
+          const canvas=document.createElement('canvas');canvas.width=im.naturalWidth;canvas.height=im.naturalHeight;
+          const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0);
+          const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;let minX=canvas.width,minY=canvas.height,maxX=-1,maxY=-1;
+          for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++)if(pixels[(y*canvas.width+x)*4+3]>200){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}
+          if(maxX<0)continue;
+          return{canvas,w:canvas.width,h:canvas.height,fx:(minX+maxX)/2,fy:(minY+maxY)/2};
+        }catch(e){continue}
       }
-      throw new Error('sprite');
+      throw new Error('sprite-canvas');
     },
     render(){
       const d=XG.data;
-      if(!$('z-img'))$('x-puz').innerHTML=`<div class="zv" id="z-v"><img id="z-img" src="${d.src}" alt=""><div class="zscan"></div></div><div class="zl" id="z-lbl"></div>`;
-      const V=$('z-v').clientWidth||300,L=Math.min(XG.lvl,5),full=Math.max(2,Math.floor(V*.8/Math.max(d.w,d.h))),S=full*[9,6,4,2.8,1.9,1][L],t=L/5;
-      const cx=d.fx+(d.w/2-d.fx)*t*t,cy=d.fy+(d.h/2-d.fy)*t*t,im=$('z-img');
-      im.style.width=d.w*S+'px';im.style.height=d.h*S+'px';im.style.left=(V/2-(cx+.5)*S)+'px';im.style.top=(V/2-(cy+.5)*S)+'px';
-      $('z-lbl').textContent=L===5?'Vista completa':'Zoom ×'+(Math.round(S/full*10)/10);
+      if(!$('z-crop'))$('x-puz').innerHTML=`<div class="zv" id="z-v"><canvas id="z-crop" role="img" aria-label="Fragmento pixelado del sprite" draggable="false"></canvas><div class="zscan"></div></div><div class="zl" id="z-lbl"></div>`;
+      const view=$('z-v'),canvas=$('z-crop'),V=view.clientWidth||300,L=Math.min(XG.lvl,5),factor=[9,6,4,2.8,1.9,1][L];
+      const cropW=Math.max(1,d.w/factor),cropH=Math.max(1,d.h/factor),sx=Math.max(0,Math.min(d.w-cropW,d.fx-cropW/2)),sy=Math.max(0,Math.min(d.h-cropH,d.fy-cropH/2));
+      canvas.width=Math.max(1,Math.ceil(cropW));canvas.height=Math.max(1,Math.ceil(cropH));
+      const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(d.canvas,sx,sy,cropW,cropH,0,0,canvas.width,canvas.height);
+      const maxDim=Math.max(canvas.width,canvas.height),scale=Math.max(1,Math.floor(V*.82/maxDim)),display=Math.min(V*.82,maxDim*scale);
+      canvas.style.width=display*canvas.width/maxDim+'px';canvas.style.height=display*canvas.height/maxDim+'px';
+      $('z-lbl').textContent=L===5?'Vista completa':'Zoom ×'+(Math.round(factor*10)/10);
     },
     hints(l,d,p){const k=wKeyOf(p.es),h=[];if(l>=3)h.push(['🌍 Región',genOf(p)]);if(l>=4)h.push(['🧬 Tipos',`<span class="types">${p.types.map(badge).join('')}</span>`]);if(l>=5)h.push(['🔤 Nombre',k[0].toUpperCase()+' · '+k.length+' letras']);return h}},
   c:{max:5,intro:'Escucha el grito y adivina de quién es. Puedes repetirlo las veces que quieras.',
@@ -3285,7 +3441,7 @@ async function xStart(m){
   let ok=false;
   for(let i=0;i<4&&!ok;i++){XG.p=arr[Math.floor(Math.random()*arr.length)];try{const data=await cfg.prep(XG.p);if(GM.epoch!==epoch||GM.mode!==m)return;XG.data=data;ok=true}catch(e){if(GM.epoch!==epoch||GM.mode!==m)return}}
   if(GM.epoch!==epoch||GM.mode!==m)return;
-  if(!ok){gSay('No se pudo preparar el reto (¿sin conexión con PokeAPI?).');$('x-puz').innerHTML='<div class="none">Sin datos</div>';return}
+  if(!ok){gSay('No se pudo preparar el reto. Comprueba tu conexión e inténtalo de nuevo.');$('x-puz').innerHTML='<div class="none">No hay datos disponibles para este reto.</div>';return}
   cfg.render();xTok();xHints();gSay(cfg.intro);
 }
 function xTok(){const e=$('x-tok');if(e)e.innerHTML=Array.from({length:XG.max},(_,i)=>`<img src="${gBall(i<XG.tries.length?'used':'full')}" alt="">`).join('')}
