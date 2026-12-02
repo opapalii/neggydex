@@ -26,7 +26,7 @@ test('evolution retry, team order and manual damage input', async () => {
     })));
     await page.goto('http://127.0.0.1:'+server.address().port);
     await page.locator('.card').first().press('Enter');
-    await page.getByRole('button',{name:'Reintentar evolución'}).click();
+    await page.getByRole('tab',{name:'Evoluciones'}).click();await page.getByRole('button',{name:'Reintentar evolución'}).click();
     await page.getByText('Nivel 16',{exact:false}).first().waitFor();
     await page.locator('#evo .en').nth(1).press('Enter');
     await page.getByRole('button',{name:'Añadir al equipo'}).click();
@@ -41,5 +41,40 @@ test('evolution retry, team order and manual damage input', async () => {
     await page.locator('#res .big').waitFor();
     await page.locator('#mv-pow').fill('');
     assert.match(await page.locator('#res').innerText(),/potencia mayor/);
+  } finally {await browser.close()}
+});
+
+test('Enter commits one team move while its type is still loading', async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium'});
+  try {
+    const page = await browser.newPage();
+    await page.route('https://**/*', route => route.abort());
+    await page.route('**/api/v2/pokemon/1', route => route.fulfill({json:mon(1)}));
+    await page.addInitScript(() => localStorage.setItem('neggydex_base_v1', JSON.stringify({
+      t:Date.now(), n:Array(1025).fill('bulbasaur'), ty:Array(1025).fill(['grass'])
+    })));
+    await page.goto('http://127.0.0.1:'+server.address().port);
+    await page.locator('#t-team').click();
+    await page.evaluate(async () => {
+      TEAM.m[0] = {id:1,mv:[]};
+      await renderTeam();
+      MOVES = [{slug:'tackle',n:'Placaje',k:'placaje'}];
+      const fetchData = window.fetch;
+      window.moveReads = 0;
+      const gate = new Promise(resolve => {window.releaseMove = resolve});
+      window.fetch = async (...args) => {
+        if (args[0] !== API+'move/tackle') return fetchData(...args);
+        window.moveReads++;
+        await gate;
+        return Response.json({type:{name:'normal'},damage_class:{name:'physical'}});
+      };
+    });
+    const input = page.locator('#sm0');
+    await input.fill('Placaje');
+    await input.press('Enter');
+    assert.equal(await page.evaluate(() => window.moveReads), 1);
+    await page.evaluate(() => window.releaseMove());
+    await page.locator('#slots .mlist .mn').waitFor();
+    assert.deepEqual(await page.evaluate(() => TEAM.m[0].mv.map(m => m.slug)), ['tackle']);
   } finally {await browser.close()}
 });

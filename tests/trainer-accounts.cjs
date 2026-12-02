@@ -198,3 +198,81 @@ test('HTTP account API rejects insecure requests and throttles repeated logins',
   const limited=await fetch(root+'/api/trainer/auth/login',{method:'POST',headers,body:'{"username":"bad","password":"bad"}'});
   assert.equal(limited.status,429);
 });
+
+test('online server gates trainer routes on configuration and store readiness',async t=>{
+  const {createOnlineServer}=await import('../online/server.mjs');
+  const store=new MemoryStore();
+  for(const enabled of [false,true]) {
+    const server=createOnlineServer({trainerEnabled:enabled,trainerStore:store}).listen(0,'127.0.0.1');
+    t.after(()=>server.close());
+    await once(server,'listening');
+    const base='http://127.0.0.1:'+server.address().port;
+    const headers={'X-Forwarded-Proto':'https',Origin:'https://neggy.dev'};
+    const status=()=>fetch(base+'/api/trainer/auth/status',{headers});
+    assert.equal((await fetch(base+'/health')).status,200);
+    if(!enabled){assert.equal((await status()).status,404);continue}
+    store.ready=async()=>{throw Error('offline')};
+    assert.equal((await status()).status,503);
+    store.ready=async()=>true;
+    assert.deepEqual(await (await status()).json(),{available:true,registrationEnabled:false});
+  }
+});
+
+test('card appearance survives login and only updates the authenticated profile',async()=>{
+  const {accounts,store}=await setup();
+  const first=await accounts.register('Bruma',password),second=await accounts.register('Olas',password);
+  const card={displayName:'Mar Azul',avatarPokemon:7,cardTheme:'coral'};
+  await accounts.saveCard(first.session.token,{...card,userId:second.account.userId,experience:999});
+  const fresh=await accounts.login('Bruma',password);
+  assert.equal(fresh.profile.displayName,'Mar Azul');
+  assert.equal(fresh.profile.avatarPokemon,7);
+  assert.equal(fresh.profile.cardTheme,'coral');
+  assert.equal(fresh.stats.experience,0);
+  assert.equal((await store.get('profile',second.account.userId)).displayName,'olas');
+  await assert.rejects(accounts.saveCard(null,card),{statusCode:401});
+  await assert.rejects(accounts.saveCard(first.session.token,{...card,avatarPokemon:0}),{statusCode:400});
+});
+
+test('trainer can sign in, customize the card and reopen it in a new session',async t=>{
+  const {chromium}=require('playwright');
+  const {createOnlineServer}=await import('../online/server.mjs');
+  const {store,accounts}=await setup();
+  await accounts.register('Bruma',password);
+  const server=createOnlineServer({trainerEnabled:true,trainerStore:store,serve:require('../lan/assets.cjs')}).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const base='http://127.0.0.1:'+server.address().port;
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({reducedMotion:'reduce'});
+  await page.route('https://**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(!url.pathname.startsWith('/api/trainer/'))return route.abort();
+    const response=await route.fetch({url:base+url.pathname,headers:{...route.request().headers(),Origin:'https://neggy.dev','X-Forwarded-Proto':'https'}});
+    await route.fulfill({response,headers:{...response.headers(),'Access-Control-Allow-Origin':base}});
+  });
+  await page.addInitScript(()=>localStorage.setItem('neggydex_base_v1',JSON.stringify({t:Date.now(),n:Array(1025).fill('pikachu'),ty:Array(1025).fill(['electric'])})));
+  await page.goto(base);
+  await page.locator('#b-trainer').click();
+  async function login(){
+    await page.locator('#trainer-login-name').fill('Bruma');
+    await page.locator('#trainer-login-password').fill(password);
+    await page.getByRole('button',{name:'Entrar en mi cuenta'}).click();
+    await page.locator('#trainer-card').waitFor();
+  }
+  await login();
+  await page.getByLabel('Nombre en la tarjeta').fill('Marea');
+  await page.getByLabel(/Pokémon de la tarjeta/).fill('7');
+  await page.getByLabel(/Pokémon de la tarjeta/).press('Enter');
+  await page.getByLabel('Diseño regional').selectOption('Sinnoh');
+  assert.equal(await page.locator('#trainer-card').getAttribute('data-region'),'Sinnoh');
+  await page.getByLabel('Color',{exact:true}).selectOption('coral');
+  await page.getByRole('button',{name:'Guardar tarjeta'}).click();
+  await page.getByText('Tarjeta guardada.').waitFor();
+  await page.getByRole('button',{name:'Cerrar sesión'}).click();
+  await login();
+  assert.equal(await page.locator('#trainer-name').textContent(),'Marea');
+  assert.equal(await page.locator('#trainer-card').getAttribute('data-theme'),'coral');
+  assert.equal(await page.locator('#trainer-card').getAttribute('data-region'),'Sinnoh');
+  assert.match(await page.locator('#trainer-sprite').getAttribute('src'),/\/7\.png$/);
+});

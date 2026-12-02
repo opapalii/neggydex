@@ -8,6 +8,7 @@ test('memory locks mismatches, completes with keyboard and saves records by diff
   try {
     const page = await browser.newPage({viewport:{width:375,height:812},reducedMotion:'reduce'});
     await page.route('https://**/*',route=>route.abort());
+    await page.route('http://memory.test/assets/marea.css',route=>route.fulfill({contentType:'text/css',body:readFileSync('assets/marea.css')}));
     await page.route('http://memory.test/battle.js*',route=>route.fulfill({contentType:'text/javascript',body:readFileSync('battle.js')}));
     await page.route('http://memory.test/',route=>route.fulfill({contentType:'text/html',body:readFileSync('index.html')}));
     await page.addInitScript(()=>localStorage.setItem('neggydex_base_v1',JSON.stringify({

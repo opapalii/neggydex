@@ -89,11 +89,12 @@ test('shared battle screen completes a custom WebRTC match and handles disconnec
         await page.waitForFunction(()=>document.querySelectorAll('#bt-slots .slot:not(.empty)').length===6);
       }
       await page.getByLabel('Importar equipo').selectOption({label:name});
+      await page.waitForFunction(()=>document.querySelectorAll('#bt-slots .slot:not(.empty)').length===2);
       await page.locator('#bt-slots .nm').first().filter({hasText:page===host?'Pikachu':'Gyarados'}).waitFor();
       if(page===host) {
         await page.locator('#bm0').fill('quick attack');
         await page.locator('#bm0').press('Enter');
-        await page.locator('#bt-slots').getByText(/^Quick Attack$/i).waitFor();
+        await page.locator('#bt-slots .slot').first().locator('.mlist').getByText(/^Quick Attack$/i).waitFor();
       }
       await page.locator('#bt-slots .itsel').first().selectOption(page===host?'lifeorb':'focussash');
       await page.locator('#bt-go').click();

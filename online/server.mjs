@@ -5,6 +5,9 @@ import {WebSocketServer,WebSocket} from 'ws';
 import battle from '../battle.js';
 import {Session} from '../lan/session.mjs';
 import {createTeamLoader} from './data.mjs';
+import {createTrainerApi} from './trainer-api.mjs';
+import {createTrainerAccounts} from './accounts.mjs';
+import {createCosmosStore} from './store.mjs';
 
 const MINUTE=60000;
 const matchCommands=new Set(['ready','start','action','lobby']);
@@ -17,10 +20,17 @@ export function createOnlineServer({
   roomTTL=5*MINUTE,
   now=Date.now,
   prepareTeam=createTeamLoader(),
+  trainerEnabled=process.env.TRAINER_API_ENABLED==='true' && process.env.TRAINER_SECURITY_REVIEWED==='true',
+  trainerStore=trainerEnabled ? createCosmosStore() : null,
   serve=empty
 }={}) {
   check(Number.isInteger(limit) && limit>0,'MAX_WS_CONNECTIONS debe ser un entero positivo.');
+  const trainer=trainerEnabled && trainerStore?.enabled && createTrainerApi({
+    accounts:createTrainerAccounts({store:trainerStore}),
+    ready:()=>trainerStore.ready()
+  });
   const server=createServer((req,res)=>{
+    if(trainer && req.url.startsWith('/api/trainer/')) return trainer(req,res);
     if(req.method!=='GET'||req.url!=='/health') return serve(req,res);
     res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end('{"status":"ok"}');
   });

@@ -130,6 +130,25 @@ export function createTrainerAccounts({
       if(!store.enabled) throw error(503,'Las cuentas no están configuradas.');
       return current(token);
     },
+    async saveCard(token,{displayName,avatarPokemon,cardTheme,region}) {
+      const identity=await current(token);
+      const name=typeof displayName==='string' ? displayName.trim() : '';
+      if(!/^[\p{L}\p{M}\p{N} _-]{1,24}$/u.test(name) ||
+         !Number.isInteger(avatarPokemon)||avatarPokemon<1||avatarPokemon>1025||
+         !['mar','coral','noche'].includes(cardTheme)) throw error(400,'Revisa el nombre, el Pokémon y el color de la tarjeta.');
+      if(region!==undefined&&!['Kanto','Johto','Hoenn','Sinnoh','Teselia','Kalos','Alola','Galar','Paldea'].includes(region))throw error(400,'Diseño regional desconocido.');
+      const fields={displayName:name,avatarPokemon,cardTheme};
+      if(region!==undefined)fields.region=region;
+      const profile=identity.profile;
+      if(profile) {
+        const options=profile._etag?{accessCondition:{type:'IfMatch',condition:profile._etag}}:undefined;
+        try {await store.replace({...profile,...fields},options)}
+        catch(cause){if(cause.statusCode===412||cause.code===412)throw error(409,'La tarjeta cambió. Vuelve a cargarla.');throw cause}
+      } else {
+        await store.create({id:'profile',pk:identity.account.userId,type:'profile',userId:identity.account.userId,...fields});
+      }
+      return fields;
+    },
     async logout(token) {
       if(typeof token!=='string'||token.length!==43) return false;
       const digest=hash(token);
