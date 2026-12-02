@@ -1060,8 +1060,25 @@ body{background:#171920;color:#f3efe6}.amb,.cglow{display:none}
 .trainer-identity-copy p,.trainer-note{margin:0;color:var(--muted);line-height:1.5}
 .trainer-section{margin-top:14px}
 .trainer-section h3{margin:0 0 8px;font-size:1rem}
-.trainer-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
-.trainer-section p{margin:0;color:var(--muted);line-height:1.5}
+#trainer-card{--card-color:#244b70;background:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 5px),var(--card-color);color:var(--text);border:3px double #b9d1e4;border-radius:8px;padding:20px;max-width:560px;box-shadow:4px 4px var(--edge)}
+#trainer-card[data-theme=coral]{--card-color:#773e52}
+#trainer-card[data-theme=noche]{--card-color:#493c69}
+#trainer-card .trainer-avatar{width:96px;height:96px;border-radius:5px;background:#d5e0dc;border:3px double #768d9a}
+#trainer-sprite{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#trainer-card small{font:400 .75rem var(--pixel);color:#e6edf7}
+#trainer-card .trainer-identity-copy p{color:#e1e9f4}
+#trainer-level{flex-basis:100%;padding-top:12px;border-top:1px solid #ffffff50}
+#trainer-level:empty{display:none}
+#trainer-card-form{margin:24px 0}
+#trainer-card-form legend{font-weight:700;font-size:1.15rem;margin-bottom:12px}
+#trainer-card-form select{width:100%;margin-top:6px;min-height:44px;appearance:auto;padding-inline:12px}
+#trainer-card-status{margin:10px 0}
+@media(min-width:850px){
+  #trainer-profile{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;gap:14px 28px}
+  #trainer-card-form{grid-column:2;grid-row:1/3;margin:0}
+  #trainer-logout{justify-self:start}
+}
+.trainer-page:has(#trainer-profile:not([hidden])) .trainer-hero p{display:none}
 #trainer-profile[hidden],#trainer-auth[hidden],#trainer-register-panel[hidden]{display:none}
 #b-trainer[aria-current=page]{color:var(--accent)}
 @media(max-width:700px){.trainer-page{padding:4px 0 40px}.trainer-hero{padding:24px 20px}.trainer-panel,.trainer-section{padding:18px}.trainer-profile-grid{grid-template-columns:1fr}.trainer-identity{align-items:flex-start}.trainer-avatar{width:60px;height:60px}.trainer-identity button{width:100%}}
@@ -1426,24 +1443,21 @@ body{background:var(--bg);color:var(--text)}
       </div>
     </section>
     <section class="trainer-panel" id="trainer-profile" aria-labelledby="trainer-name" hidden>
-      <div class="trainer-identity">
-        <div class="trainer-avatar" aria-label="Avatar Pokémon pendiente de personalización">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>
-        </div>
-        <div class="trainer-identity-copy">
-          <small>PERFIL DE ENTRENADOR</small>
-          <h2 id="trainer-name"></h2>
-          <p id="trainer-created"></p>
-        </div>
-        <button class="btn alt" id="trainer-logout" type="button">Cerrar sesión</button>
+      <div class="trainer-identity" id="trainer-card" data-theme="mar">
+        <div class="trainer-avatar"><img id="trainer-sprite" alt="" width="96" height="96"></div>
+        <div class="trainer-identity-copy"><small>TARJETA DE ENTRENADOR</small><h2 id="trainer-name"></h2><p id="trainer-created"></p></div>
+        <p id="trainer-level"></p>
       </div>
-      <p class="trainer-note" id="trainer-profile-note">El perfil ampliado aparecerá cuando el servicio esté integrado. No se muestran datos de progreso simulados.</p>
-      <div class="trainer-profile-grid">
-        <section class="trainer-section"><h3>Avatar y Pokémon favoritos</h3><p>Personalización disponible al activar el perfil en el servidor.</p></section>
-        <section class="trainer-section"><h3>Nivel y experiencia</h3><p id="trainer-level">Datos pendientes del servicio de perfil.</p></section>
-        <section class="trainer-section"><h3>Estadísticas e historial</h3><p>Se mostrarán resultados verificados por el servidor.</p></section>
-        <section class="trainer-section"><h3>Logros y equipos guardados</h3><p>Se cargarán desde tu cuenta cuando la integración esté disponible.</p></section>
-      </div>
+      <form class="trainer-form" id="trainer-card-form">
+        <fieldset><legend>Personalizar tarjeta</legend>
+          <label>Nombre en la tarjeta<input name="displayName" maxlength="24" required></label>
+          <label>Pokémon de la tarjeta · Nº de Pokédex<input name="avatarPokemon" type="number" min="1" max="1025" required></label>
+          <div class="trainer-color"><label for="trainer-theme">Color</label><select id="trainer-theme" name="cardTheme"><option value="mar">Azul mar</option><option value="coral">Coral</option><option value="noche">Violeta noche</option></select></div>
+          <button class="btn" type="submit">Guardar tarjeta</button>
+        </fieldset>
+        <p class="trainer-note" role="status" id="trainer-card-status"></p>
+      </form>
+      <button class="btn alt" id="trainer-logout" type="button">Cerrar sesión</button>
     </section>
   </div>
 </section>
@@ -3905,6 +3919,7 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
     login:(username,password)=>authenticate('login',username,password),
     register:(username,password)=>authenticate('register',username,password),
     me,
+    saveCard:card=>request('profile/card',{method:'POST',body:card}),
     async logout() {
       if(!token)return;
       try {await request('auth/logout',{method:'POST'})}
@@ -3929,11 +3944,34 @@ if(typeof document!=='undefined') {
     loginTab.setAttribute('aria-selected',String(login));
     registerTab.setAttribute('aria-selected',String(!login));
   }
+  const cardForm=$('trainer-card-form');
+  function showCard(card) {
+    $('trainer-name').textContent=card.displayName;
+    $('trainer-sprite').src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+card.avatarPokemon+'.png';
+    $('trainer-sprite').alt='Pokémon nº '+card.avatarPokemon;
+    $('trainer-card').dataset.theme=card.cardTheme;
+    for(const key of ['displayName','avatarPokemon','cardTheme'])cardForm.elements[key].value=card[key];
+  }
+  cardForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const fields=cardForm.elements,notice=$('trainer-card-status');
+    const card={displayName:fields.displayName.value,avatarPokemon:fields.avatarPokemon.valueAsNumber,cardTheme:fields.cardTheme.value};
+    cardForm.querySelector('fieldset').disabled=true;
+    $('trainer-logout').disabled=true;
+    notice.textContent='Guardando…';
+    try {showCard(await client.saveCard(card));notice.textContent='Tarjeta guardada.'}
+    catch(cause){notice.textContent=cause.message}
+    finally{cardForm.querySelector('fieldset').disabled=false;$('trainer-logout').disabled=false}
+  });
   function showProfile(identity) {
     if(typeof identity.username!=='string'||!Number.isSafeInteger(identity.createdAt)) {
       throw Error('El perfil recibido no es válido.');
     }
-    $('trainer-name').textContent=identity.username;
+    showCard(identity.card??{displayName:identity.username,avatarPokemon:25,cardTheme:'mar'});
+    $('trainer-card-status').textContent='';
+    const stats=identity.stats;
+    $('trainer-level').textContent=stats?'Nivel '+stats.level+' · '+stats.experience+' EXP · '+stats.wins+' victorias en '+stats.matches+' combates':'';
+
     $('trainer-created').textContent='Cuenta creada · '+new Intl.DateTimeFormat('es',{dateStyle:'long'}).format(identity.createdAt);
     auth.hidden=true;profile.hidden=false;
     service.textContent='Sesión activa en este navegador. Al recargar, tendrás que iniciar sesión de nuevo.';

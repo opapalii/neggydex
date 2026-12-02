@@ -98,7 +98,16 @@ export function createTrainerApi({
       const token=bearer(req);
       if(path==='/api/trainer/auth/me'&&req.method==='GET') {
         const identity=await accounts.authenticate(token);
-        return json(res,200,{username:identity.account.username,createdAt:identity.account.createdAt});
+        const {account,profile,stats}=identity;
+        return json(res,200,{
+          username:account.username,createdAt:account.createdAt,
+          card:{displayName:profile?.displayName??account.username,avatarPokemon:profile?.avatarPokemon??25,cardTheme:profile?.cardTheme??'mar'},
+          stats:stats?{level:stats.level,experience:stats.experience,matches:stats.matches,wins:stats.wins}:null
+        });
+      }
+      if(path==='/api/trainer/profile/card'&&req.method==='POST') {
+        if(!token) throw new TrainerError(401,'Inicia sesión para editar la tarjeta.');
+        return json(res,200,await accounts.saveCard(token,await readJson(req)));
       }
       if(path==='/api/trainer/auth/logout'&&req.method==='POST') {
         if(!token) throw new TrainerError(401,'La sesión no es válida o ha caducado.');
