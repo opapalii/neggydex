@@ -46,6 +46,7 @@ Rama: `feature/trainer-update` · Base: `main` (`d1b884f`)
 - La integración pendiente deberá mantener toda la API sin rutas activas por defecto y habilitarla solo tras validar conexión/base/contenedor Cosmos existentes, `TRAINER_API_ENABLED=true` y `TRAINER_SECURITY_REVIEWED=true`. El registro requerirá además `TRAINER_ALLOW_REGISTRATION=true`.
 - Estado: la capa HTTP de cuentas tiene pruebas directas, pero falta montarla en `online/server.mjs` con la compuerta de configuración anterior. La PR en borrador conservará y documentará este bloqueo.
 - Se solicitó revisión oficial de permisos; la edición volvió a denegarse con: `Server security-boundary changes need explicit permission; requesting review does not grant it.` No se reintentó ni se modificó `online/server.mjs`.
+- Tras la autorización explícita del usuario para integrar la API con la compuerta segura, la edición volvió a bloquearse: `A prior permission-recovery denial for modifying online/server.mjs remains binding.` No se repitió la operación.
 
 ## Configuración externa pendiente
 
