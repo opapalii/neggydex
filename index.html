@@ -1033,6 +1033,39 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
 @media(max-width:1100px){#v-dex .expedition-intro{grid-template-columns:minmax(0,1fr);gap:12px}.trail-links{grid-template-columns:repeat(3,1fr)}.trail-links button{min-height:100px}#v-dex .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){#v-dex .expedition-intro{margin-bottom:48px}#v-dex .hero{grid-template-columns:1fr minmax(100px,35%);padding:24px 20px;min-height:255px;gap:10px}#v-dex .hero h1{font-size:clamp(2rem,8vw,2.8rem)}#v-dex .hero p{font-size:.85rem;line-height:1.45}#v-dex .daily{min-height:195px;padding:10px 5px;border-radius:70px 70px 14px 14px}#v-dex .daily .dp{width:90px;height:90px}#v-dex .daily .dp img{max-width:90px;max-height:90px}#v-dex .daily .dn{font-size:.9rem}#v-dex .daily .types{display:none}.dl{font-size:.55rem;letter-spacing:.05em}.trail-links{gap:6px}.trail-links button{padding:12px 9px;min-height:90px}.trail-links b{font-size:.78rem}.trail-links small{display:none}.trail-links span{font-size:.48rem}.trail-links i{right:9px;top:8px}#v-dex .grid{grid-template-columns:1fr}.catalog-heading{align-items:start}.catalog-heading h2{font-size:1.7rem}.filter-row{align-items:start}.filter-row>span{padding-top:11px}.catalog-count{font-size:.68rem}#v-dex .card{min-height:150px}.hbtns .btn{font-size:.78rem;padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){#v-dex .card:hover,#v-dex .daily:hover{transform:none}}
+#v-trainer{--station:#d6b77e}
+.trainer-page{max-width:980px;margin:0 auto;padding:10px 0 64px}
+.trainer-hero{padding:30px 34px;border-radius:18px;background:#233e37;border:1px solid #b3c9a43a;color:#f6f2e9}
+.trainer-hero small{color:#d1d9bf;font-size:.68rem;font-weight:800;letter-spacing:.16em}
+.trainer-hero h1{margin:12px 0 8px;font-size:clamp(2rem,5vw,3rem);letter-spacing:-.04em}
+.trainer-hero p{margin:0;color:#e0e8d7;line-height:1.55}
+.trainer-service{min-height:52px;margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);line-height:1.5}
+.trainer-panel,.trainer-section{padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:var(--sh)}
+.trainer-switch{display:flex;gap:8px;margin-bottom:18px}
+.trainer-switch button{min-height:44px;padding:10px 18px;border:1px solid var(--line);border-radius:999px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.trainer-switch button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.trainer-form{max-width:460px}
+.trainer-form fieldset{display:grid;gap:14px;margin:0;padding:0;border:0}
+.trainer-form label{display:grid;gap:6px;font-weight:700}
+.trainer-form input{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:inherit;font:inherit}
+.trainer-form input:focus-visible,.trainer-switch button:focus-visible,.trainer-identity button:focus-visible,#b-trainer:focus-visible{outline:3px solid #d6b77e;outline-offset:3px}
+.trainer-form fieldset:disabled{opacity:.62}
+.trainer-form .btn{min-height:46px}
+.trainer-error{min-height:24px;margin:10px 0 0;color:#ff9b91}
+.trainer-identity{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.trainer-avatar{width:76px;height:76px;display:grid;place-items:center;flex:none;border:1px solid var(--line);border-radius:50%;background:#233e37;color:#f6f2e9}
+.trainer-avatar svg{width:42px;height:42px}
+.trainer-identity-copy{min-width:0;flex:1}
+.trainer-identity-copy small{color:var(--muted);font-size:.67rem;font-weight:800;letter-spacing:.12em}
+.trainer-identity-copy h2{margin:5px 0;font-size:1.6rem;overflow-wrap:anywhere}
+.trainer-identity-copy p,.trainer-note{margin:0;color:var(--muted);line-height:1.5}
+.trainer-section{margin-top:14px}
+.trainer-section h3{margin:0 0 8px;font-size:1rem}
+.trainer-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.trainer-section p{margin:0;color:var(--muted);line-height:1.5}
+#trainer-profile[hidden],#trainer-auth[hidden],#trainer-register-panel[hidden]{display:none}
+#b-trainer[aria-current=page]{color:var(--accent)}
+@media(max-width:700px){.trainer-page{padding:4px 0 40px}.trainer-hero{padding:24px 20px}.trainer-panel,.trainer-section{padding:18px}.trainer-profile-grid{grid-template-columns:1fr}.trainer-identity{align-items:flex-start}.trainer-avatar{width:60px;height:60px}.trainer-identity button{width:100%}}
 
 /* Primary and secondary symbols occupy separate corners; names and artwork stay clear. */
 .type-motifs{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
@@ -1213,12 +1246,77 @@ header{background:#1e2227;border-color:#ffffff16}header.hide{transform:none}
       <button class="tab" id="t-battle"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 3 7 7-3 3-6-7zm14 0-7 7 3 3 6-7zM7 13l4 4m6-4-4 4M5 19l3 2m11-2-3 2"/></svg></span><span class="tl">Combate</span></button>
       <button class="tab" id="t-games"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10c2 0 3 2 4 7s-1 6-4 3l-2-2H9l-2 2c-3 3-5 2-4-3s2-7 4-7ZM7 11v4m-2-2h4m7-1h.1m2 2h.1"/></svg></span><span class="tl">Juegos</span></button>
     </nav>
-    <div class="hacts"><button class="ib" id="b-pal" title="Buscar en todo (Ctrl+K)" aria-label="Buscar en todo">🔍</button><button class="ib" id="b-set" title="Ajustes" aria-label="Ajustes">⚙️</button></div>
+    <div class="hacts"><button class="ib" id="b-pal" title="Buscar en todo (Ctrl+K)" aria-label="Buscar en todo">🔍</button><button class="ib" id="b-set" title="Ajustes" aria-label="Ajustes">⚙️</button><button class="ib" id="b-trainer" title="Perfil de entrenador" aria-label="Perfil de entrenador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></div>
   </div>
 </header>
 
 
 <main>
+<section class="view" id="v-trainer" aria-labelledby="trainer-title">
+  <div class="trainer-page">
+    <header class="trainer-hero">
+      <small>CUADERNO DE CAMPO / ENTRENADOR</small>
+      <h1 id="trainer-title">Tu viaje como entrenador</h1>
+      <p>Accede a tu cuenta y consulta tu progreso en Neggydex.</p>
+    </header>
+    <div class="trainer-service" id="trainer-service" role="status" aria-live="polite">Comprobando el servicio de cuentas…</div>
+    <section class="trainer-panel" id="trainer-auth" aria-label="Acceso a la cuenta">
+      <div class="trainer-switch" role="tablist" aria-label="Acceso del entrenador">
+        <button id="trainer-login-tab" type="button" role="tab" aria-selected="true" aria-controls="trainer-login-panel">Iniciar sesión</button>
+        <button id="trainer-register-tab" type="button" role="tab" aria-selected="false" aria-controls="trainer-register-panel" hidden>Crear cuenta</button>
+      </div>
+      <div id="trainer-login-panel" role="tabpanel" aria-labelledby="trainer-login-tab">
+        <form class="trainer-form" id="trainer-login-form">
+          <fieldset id="trainer-login-fields" disabled>
+            <label for="trainer-login-name">Nombre de usuario
+              <input id="trainer-login-name" name="username" autocomplete="username" minlength="3" maxlength="24" required>
+            </label>
+            <label for="trainer-login-password">Contraseña
+              <input id="trainer-login-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+            </label>
+            <button class="btn" type="submit">Entrar en mi cuenta</button>
+          </fieldset>
+          <p class="trainer-error" id="trainer-login-error" role="alert"></p>
+        </form>
+      </div>
+      <div id="trainer-register-panel" role="tabpanel" aria-labelledby="trainer-register-tab" hidden>
+        <form class="trainer-form" id="trainer-register-form">
+          <fieldset id="trainer-register-fields" disabled>
+            <label for="trainer-register-name">Nombre de usuario
+              <input id="trainer-register-name" name="username" autocomplete="username" minlength="3" maxlength="24" required>
+            </label>
+            <label for="trainer-register-password">Contraseña
+              <input id="trainer-register-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+            </label>
+            <small>Usa entre 12 y 128 bytes. No pedimos correo ni otros datos personales.</small>
+            <button class="btn" type="submit">Crear cuenta</button>
+          </fieldset>
+          <p class="trainer-error" id="trainer-register-error" role="alert"></p>
+        </form>
+      </div>
+    </section>
+    <section class="trainer-panel" id="trainer-profile" aria-labelledby="trainer-name" hidden>
+      <div class="trainer-identity">
+        <div class="trainer-avatar" aria-label="Avatar Pokémon pendiente de personalización">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <div class="trainer-identity-copy">
+          <small>PERFIL DE ENTRENADOR</small>
+          <h2 id="trainer-name"></h2>
+          <p id="trainer-created"></p>
+        </div>
+        <button class="btn alt" id="trainer-logout" type="button">Cerrar sesión</button>
+      </div>
+      <p class="trainer-note" id="trainer-profile-note">El perfil ampliado aparecerá cuando el servicio esté integrado. No se muestran datos de progreso simulados.</p>
+      <div class="trainer-profile-grid">
+        <section class="trainer-section"><h3>Avatar y Pokémon favoritos</h3><p>Personalización disponible al activar el perfil en el servidor.</p></section>
+        <section class="trainer-section"><h3>Nivel y experiencia</h3><p id="trainer-level">Datos pendientes del servicio de perfil.</p></section>
+        <section class="trainer-section"><h3>Estadísticas e historial</h3><p>Se mostrarán resultados verificados por el servidor.</p></section>
+        <section class="trainer-section"><h3>Logros y equipos guardados</h3><p>Se cargarán desde tu cuenta cuando la integración esté disponible.</p></section>
+      </div>
+    </section>
+  </div>
+</section>
 <section class="view on" id="v-dex">
   <div class="expedition-intro">
     <div class="hero"><svg class="route-art" viewBox="0 0 340 108" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#route"/></svg><div class="hmsg" id="hero"></div><div class="daily" id="daily" role="button" tabindex="0" aria-label="Abrir Pokémon del día"></div></div>
@@ -1516,11 +1614,17 @@ function attach(input,search,render,label,pick){
 let curView='dex';
 function setHash(h){try{history.replaceState(null,'',h)}catch(e){}}
 function view(v){
-  ['dex','calc','team','battle','games'].forEach(n=>{$('v-'+n).classList.toggle('on',v===n);const tab=$('t-'+n);tab.classList.toggle('on',v===n);if(v===n)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')});
+  ['dex','calc','team','battle','games','trainer'].forEach(n=>{
+    $('v-'+n).classList.toggle('on',v===n);
+    const tab=$('t-'+n);
+    if(tab){tab.classList.toggle('on',v===n);if(v===n)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')}
+  });
+  if(v==='trainer')$('b-trainer').setAttribute('aria-current','page');else $('b-trainer').removeAttribute('aria-current');
   $('sb').style.display=v==='dex'?'block':'none';
   window.scrollTo(0,0);tabInd();curView=v;setHash('#/'+v);
 }
 $('t-dex').onclick=()=>view('dex');$('t-calc').onclick=()=>view('calc');$('t-team').onclick=()=>view('team');
+$('b-trainer').onclick=()=>view('trainer');
 document.querySelectorAll('.chips').forEach(c=>c.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){c.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false}));
 // Recorre los destinos en el orden visual de la barra.
 document.querySelector('nav.tabs').addEventListener('keydown', event => {
@@ -1535,7 +1639,7 @@ document.querySelector('nav.tabs').addEventListener('keydown', event => {
   next.click();
 });
 /* Indicador deslizante de pestañas */
-function tabInd(){const on=document.querySelector('.tab.on'),ind=$('tind');if(!on||!ind||!on.offsetWidth)return;ind.style.width=on.offsetWidth+'px';ind.style.transform='translateX('+on.offsetLeft+'px)'}
+function tabInd(){const on=document.querySelector('.tab.on'),ind=$('tind');if(!on||!ind||!on.offsetWidth){if(ind)ind.style.width='0';return}ind.style.width=on.offsetWidth+'px';ind.style.transform='translateX('+on.offsetLeft+'px)'}
 addEventListener('resize',tabInd);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(tabInd);
 setTimeout(tabInd,60);
@@ -3071,7 +3175,7 @@ function routeHash(){
   const h=(location.hash||'').replace(/^#\/?/,'').split('/');
   if(h[0]==='pokemon'&&+h[1]>=1&&+h[1]<=all.length)openModal(+h[1]);
   else if(h[0]==='lan'){view('battle');btMode('pvp')}
-  else if(['calc','team','battle','games'].includes(h[0])){view(h[0]);if(h[0]==='games'&&!GM.mode)gHome()}
+  else if(['calc','team','battle','games','trainer'].includes(h[0])){view(h[0]);if(h[0]==='games'&&!GM.mode)gHome()}
 }
 /* Flechas ← → para pasar de un Pokémon al siguiente en la ficha */
 addEventListener('keydown',e=>{
@@ -3081,7 +3185,7 @@ addEventListener('keydown',e=>{
 });
 
 /* Buscador global (Ctrl/⌘ + K) */
-const CMD_SECS=[['📖','Pokédex','dex'],['🧮','Calculadora de daño','calc'],['🛡️','Constructor de equipos','team'],['⚔️','Combate','battle'],['🎮','Juegos','games']];
+const CMD_SECS=[['📖','Pokédex','dex'],['🧮','Calculadora de daño','calc'],['🛡️','Constructor de equipos','team'],['⚔️','Combate','battle'],['🎮','Juegos','games'],['🧑‍🏫','Perfil del entrenador','trainer']];
 let cmdI=0,cmdItems=[];
 function cmdOpen(){$('cmd').hidden=false;$('cmd-in').value='';cmdRender();setTimeout(()=>$('cmd-in').focus(),30)}
 function cmdClose(){$('cmd').hidden=true}
@@ -3506,5 +3610,144 @@ function fSprite(img,f,shiny){
 init();
 </script>
 <script type="module" src="lan/client.js?v=3"></script>
+<script type="module" id="trainer-client">
+const TRAINER_API='https://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net';
+
+export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_API}={}) {
+  let token=null;
+  async function request(path,{method='GET',body,authenticated=true}={}) {
+    const headers={};
+    if(body!==undefined)headers['Content-Type']='application/json';
+    if(authenticated&&token)headers.Authorization='Bearer '+token;
+    let response;
+    try {
+      response=await fetchImpl(baseUrl+'/api/trainer/'+path,{
+        method,headers,cache:'no-store',credentials:'omit',
+        ...(body!==undefined?{body:JSON.stringify(body)}:{})
+      });
+    } catch {
+      throw Error('No se pudo conectar con el servicio de cuentas.');
+    }
+    let data=null;
+    const text=await response.text();
+    if(text) {
+      try {data=JSON.parse(text)} catch {if(response.ok)throw Error('Respuesta inválida del servicio de cuentas.')}
+    }
+    if(!response.ok)throw Error(typeof data?.error==='string'?data.error:'El servicio de cuentas no está disponible.');
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Respuesta inválida del servicio de cuentas.');
+    return data;
+  }
+  async function status() {
+    const data=await request('auth/status',{authenticated:false});
+    if(typeof data.available!=='boolean'||typeof data.registrationEnabled!=='boolean') {
+      throw Error('Estado inválido del servicio de cuentas.');
+    }
+    return data;
+  }
+  async function me() {
+    if(!token)throw Error('Inicia sesión para ver tu perfil.');
+    return request('auth/me');
+  }
+  async function authenticate(kind,username,password) {
+    const service=await status();
+    if(!service.available)throw Error('Las cuentas están desactivadas.');
+    if(kind==='register'&&!service.registrationEnabled)throw Error('El registro público está desactivado.');
+    const result=await request('auth/'+kind,{method:'POST',authenticated:false,body:{username,password}});
+    if(typeof result.token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(result.token)||
+       !Number.isSafeInteger(result.expiresAt)||result.expiresAt<=Date.now()) {
+      throw Error('Respuesta inválida del servicio de cuentas.');
+    }
+    token=result.token;
+    try {return await me()} catch(error) {token=null;throw error}
+  }
+  return {
+    status,
+    login:(username,password)=>authenticate('login',username,password),
+    register:(username,password)=>authenticate('register',username,password),
+    me,
+    async logout() {
+      if(!token)return;
+      try {await request('auth/logout',{method:'POST'})}
+      finally {token=null}
+    },
+    get authenticated(){return token!==null}
+  };
+}
+
+if(typeof document!=='undefined') {
+  const $=id=>document.getElementById(id);
+  const client=createTrainerClient();
+  const auth=$('trainer-auth'),profile=$('trainer-profile'),service=$('trainer-service');
+  const loginFields=$('trainer-login-fields'),registerFields=$('trainer-register-fields');
+  const loginForm=$('trainer-login-form'),registerForm=$('trainer-register-form');
+  const loginTab=$('trainer-login-tab'),registerTab=$('trainer-register-tab');
+  let available=false,registrationEnabled=false;
+  function showMode(mode) {
+    const login=mode==='login';
+    $('trainer-login-panel').hidden=!login;
+    $('trainer-register-panel').hidden=login;
+    loginTab.setAttribute('aria-selected',String(login));
+    registerTab.setAttribute('aria-selected',String(!login));
+  }
+  function showProfile(identity) {
+    if(typeof identity.username!=='string'||!Number.isSafeInteger(identity.createdAt)) {
+      throw Error('El perfil recibido no es válido.');
+    }
+    $('trainer-name').textContent=identity.username;
+    $('trainer-created').textContent='Cuenta creada · '+new Intl.DateTimeFormat('es',{dateStyle:'long'}).format(identity.createdAt);
+    auth.hidden=true;profile.hidden=false;
+    service.textContent='Sesión activa en este navegador. Al recargar, tendrás que iniciar sesión de nuevo.';
+  }
+  async function refreshStatus() {
+    loginFields.disabled=true;registerFields.disabled=true;
+    try {
+      const state=await client.status();
+      available=state.available;
+      registrationEnabled=state.available&&state.registrationEnabled;
+      registerTab.hidden=!registrationEnabled;
+      loginFields.disabled=!available;
+      registerFields.disabled=!registrationEnabled;
+      service.textContent=available
+        ? registrationEnabled?'Cuentas disponibles.':'Cuentas disponibles; el registro público permanece desactivado.'
+        :'Servicio de cuentas desactivado. Se habilitará tras completar configuración y revisión de seguridad.';
+    } catch {
+      available=false;registrationEnabled=false;registerTab.hidden=true;
+      loginFields.disabled=true;registerFields.disabled=true;
+      service.textContent='No se pudo confirmar el servicio. Inicio de sesión y registro permanecen desactivados.';
+    }
+  }
+  async function submit(form,fields,kind) {
+    const error=$('trainer-'+kind+'-error'),button=form.querySelector('button[type=submit]');
+    error.textContent='';fields.disabled=true;button.textContent=kind==='login'?'Conectando…':'Creando cuenta…';
+    try {
+      const values=new FormData(form);
+      const identity=kind==='login'
+        ? await client.login(values.get('username').trim(),values.get('password'))
+        : await client.register(values.get('username').trim(),values.get('password'));
+      form.reset();showProfile(identity);
+    } catch(cause) {
+      error.textContent=cause.message||'No se pudo completar la solicitud.';
+    } finally {
+      button.textContent=kind==='login'?'Entrar en mi cuenta':'Crear cuenta';
+      fields.disabled=kind==='login'?!available:!registrationEnabled;
+    }
+  }
+  loginTab.addEventListener('click',()=>showMode('login'));
+  registerTab.addEventListener('click',()=>showMode('register'));
+  loginForm.addEventListener('submit',event=>{event.preventDefault();submit(loginForm,loginFields,'login')});
+  registerForm.addEventListener('submit',event=>{event.preventDefault();submit(registerForm,registerFields,'register')});
+  $('trainer-logout').addEventListener('click',async event=>{
+    const button=event.currentTarget;
+    button.disabled=true;
+    try {await client.logout();service.textContent='Sesión cerrada.'}
+    catch {service.textContent='Se cerró la sesión local, pero no se pudo confirmar su revocación en el servidor.'}
+    finally {
+      profile.hidden=true;auth.hidden=false;loginForm.reset();registerForm.reset();
+      button.disabled=false;showMode('login');await refreshStatus();
+    }
+  });
+  refreshStatus();
+}
+</script>
 </body>
 </html>
