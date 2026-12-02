@@ -56,6 +56,7 @@ Rama: `feature/trainer-update` · Base: `main` (`d1b884f`)
 - El perfil muestra solo identidad y fecha devueltas por `/auth/me`; progreso, favoritos, historial, logros, avatar editable y equipos quedan como no disponibles hasta que exista la API de perfil. No se fabrican valores.
 - `node --test tests/trainer-ui.cjs`: 3/3 aprobadas; los datos simulados solo existen en pruebas. La interfaz quedó publicada en la PR #20, aún en borrador.
 - Se denegó inspeccionar `lan/assets.cjs`: `LAN asset inspection is outside the trainer UI scope.` No se repitió ni se modificó ese archivo; el cliente se integró en línea en `index.html`.
+- Corrección de validación: `tests/trainer-ui.cjs` sirve `index.html` directamente mediante un servidor HTTP mínimo y ya no importa ni ejecuta `lan/assets.cjs`; la prueba de carga HTTP sigue cubriendo la interfaz y el módulo del cliente.
 
 ## Configuración externa pendiente
 

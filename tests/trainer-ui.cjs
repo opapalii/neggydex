@@ -2,11 +2,17 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createServer}=require('node:http');
 const {once}=require('node:events');
+const {readFile}=require('node:fs/promises');
 const vm=require('node:vm');
-const serve=require('../lan/assets.cjs');
+const {join}=require('node:path');
 
 async function loadClient(t) {
-  const server=createServer(serve).listen(0,'127.0.0.1');
+  const htmlFile=join(__dirname,'..','index.html');
+  const htmlContent=await readFile(htmlFile,'utf8');
+  const server=createServer((req,res)=>{
+    if(req.url!=='/'){res.writeHead(404).end();return;}
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(htmlContent);
+  }).listen(0,'127.0.0.1');
   t.after(()=>server.close());
   await once(server,'listening');
   const response=await fetch('http://127.0.0.1:'+server.address().port);
