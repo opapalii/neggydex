@@ -105,3 +105,11 @@ html[data-theme=dark] :is(.marea-index .catalog-heading h2,.marea-index .catalog
 .compact-dex #v-dex .card{min-height:72px;contain-intrinsic-size:auto 72px;padding:4px;grid-template-columns:68px 1fr}
 .compact-dex #v-dex .card .art{height:64px;width:64px}.compact-dex #v-dex .card .art img{max-height:62px;max-width:62px}
 .compact-dex #v-dex .card-more{display:none}.compact-dex #v-dex .card-info{padding:2px}.compact-dex #v-dex .card h3{margin:0}.compact-dex #v-dex .card:before{width:68px}
+#res .damage-band{height:16px;background:linear-gradient(to right,#b7444a 0 var(--min),transparent var(--min)),repeating-linear-gradient(130deg,#d59240 0 4px,#ffdb8d 4px 8px) left/var(--max) 100% no-repeat,#415160;border:1px solid var(--stroke);border-radius:8px}
+#v-calc>details{background:var(--surface-reading);color:var(--reading-ink);padding:10px 14px;border:1px solid var(--stroke);border-radius:7px;margin:8px 0}
+#v-calc summary{cursor:pointer;font-weight:700}
+#ar .plat{display:none}#ar .bsp{transform-origin:50% 88%}#ar .bsp.e{top:60%}#ar .bsp.p{top:96%}
+#ar .bsp::after{bottom:8%;width:48%;height:6%;background:#21332688;filter:blur(2px);border-radius:50%}
+#ar .hud{border-radius:5px 16px 5px 10px;box-shadow:2px 3px #16233069}
+#ar .hpb{height:9px;border:1px solid #718a91;background:#17242c}
+#bt-game .bm{border-bottom-width:3px;box-shadow:inset 0 1px #ffffff38}

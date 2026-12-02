@@ -1542,7 +1542,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
         <label>Inversión<select id="d-ev"><option value="63">Máxima (252 EV)</option><option value="0">Ninguna</option></select></label>
       </div>
       <div class="row">
-        <label>PS<input type="number" id="d-hp" value="150"></label>
+        <label>PS máximos<input type="number" id="d-hp" value="150"></label>
         <label>Defensa usada<input type="number" id="d-stat" value="100"></label>
       </div>
     </div>
@@ -1560,7 +1560,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
   </div>
 
   <details>
-    <summary>Ajustes avanzados (objeto, habilidad, clima, crítico)</summary>
+    <summary>Objetos y habilidades</summary>
     <div class="row">
       <label>Objeto del atacante<select id="a-item"><option value="1">Ninguno</option><option value="1.3">Vidasfera (x1.3)</option><option value="1.5">Gafas/Cinta Elegida (x1.5)</option><option value="1.2">Objeto de tipo (x1.2)</option></select></label>
       <label>Habilidad del atacante<select id="a-abi"><option value="none">Ninguna</option><option value="huge">Potencia (x2 Atq)</option><option value="guts">Agallas (x1.5 Atq)</option></select></label>
@@ -1569,8 +1569,9 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <label>Objeto del defensor<select id="d-item"><option value="none">Ninguno</option><option value="vest">Chaleco Asalto (x1.5 Def.Esp)</option><option value="evio">Mineral Evolutivo (x1.5)</option></select></label>
       <label>Habilidad del defensor<select id="d-abi"><option value="none">Ninguna</option><option value="ms">Compensación (x0.5)</option><option value="fat">Sebo (Fuego/Hielo x0.5)</option></select></label>
     </div>
+  </details><details><summary>Condiciones del combate</summary>
     <div class="row">
-      <label>Clima<select id="wx"><option value="none">Ninguno</option><option value="sun">Sol</option><option value="rain">Lluvia</option></select></label>
+      <label>PS actuales del defensor<input id="remaining-hp" type="number" min="1" placeholder="Todos" oninput="calc()"></label><label>Clima<select id="wx"><option value="none">Ninguno</option><option value="sun">Sol</option><option value="rain">Lluvia</option></select></label>
       <label>Golpe crítico<select id="crit"><option value="1">No</option><option value="1.5">Sí (x1.5)</option></select></label>
       <label>Atacante quemado<select id="burn"><option value="no">No</option><option value="yes">Sí</option></select></label>
     </div>
@@ -1943,7 +1944,7 @@ function cardSrcs(p){return [SPR+'versions/generation-v/black-white/'+p.id+'.png
 function imgNext(img){const s=cardSrcs(all[img.dataset.id-1]),i=(+img.dataset.i||0)+1;if(i<s.length){img.dataset.i=i;img.src=s[i]}}
 /* Ampliación por múltiplos enteros (x2, x3...) para que los píxeles no se emborronen */
 function fit(img){
-  const w=img.naturalWidth||1,h=img.naturalHeight||1,box=innerWidth<700?132:200,k=Math.max(1,Math.floor(box/Math.max(w,h)));
+  const w=img.naturalWidth||1,h=img.naturalHeight||1,box=innerWidth<700?132:200,k=Math.min(4,box/Math.max(w,h));
   img.style.width=w*k+'px';img.style.height=h*k+'px';img.classList.add('ld');
 }
 function cardHTML(p,i){
@@ -2147,7 +2148,7 @@ function animInto(img,id,shiny,box){
   const ch=spriteChain(all[id-1],shiny);let i=0;
   img.style.opacity=.35;
   img.onload=()=>{
-    const w=img.naturalWidth||1,h=img.naturalHeight||1,k=Math.max(1,Math.floor(box/Math.max(w,h)));
+    const w=img.naturalWidth||1,h=img.naturalHeight||1,k=Math.min(4,box/Math.max(w,h));
     img.style.width=w*k+'px';img.style.height=h*k+'px';img.style.setProperty('--k',k);img.style.opacity=1;
     img.classList.toggle('idle',!ch[i].a);
   };
@@ -2263,7 +2264,7 @@ function calc(){
   const crit=+$('crit').value;
   const burn=($('burn').value==='yes'&&cat==='physical'&&abi!=='guts')?.5:1;
   const da=$('d-abi').value;let dm=1;
-  if(da==='ms')dm=.5;if(da==='fat'&&(mt==='fire'||mt==='ice'))dm=.5;
+  if(da==='ms'&&(!Number.isFinite($('remaining-hp').valueAsNumber)||$('remaining-hp').valueAsNumber>=hp))dm=.5;if(da==='fat'&&(mt==='fire'||mt==='ice'))dm=.5;
   const extra=(it===1.3||it===1.2?it:1)*w*crit*burn*dm;
   const rolls=[];
   for(let i=85;i<=100;i++)rolls.push(eff===0?0:Math.max(1,rollDamage(base0,i,stab*eff*extra)));
@@ -2271,12 +2272,14 @@ function calc(){
   const p=v=>(v/hp*100).toFixed(1).replace('.',',');
   const w0=Math.min(100,mx/hp*100);
   let v,col,detail='';
-  const ohko=rolls.filter(r=>r>=hp).length;
+  const remaining=$('remaining-hp').valueAsNumber;
+  const target=Number.isFinite(remaining)?Math.min(hp,Math.max(1,remaining)):hp;
+  const ohko=rolls.filter(r=>r>=target).length;
   if(eff===0){v='Sin efecto: el defensor es inmune';col='var(--muted)'}
-  else if(mn>=hp){v='Debilita de un golpe (OHKO garantizado)';col='var(--ok)'}
-  else if(mx>=hp){v=`Puede debilitar de un golpe (${ohko} de 16 giros)`;col='var(--warn)'}
+  else if(mn>=target){v='Debilita de un golpe (OHKO garantizado)';col='var(--ok)'}
+  else if(mx>=target){v=`Puede debilitar de un golpe (${ohko} de 16 giros)`;col='var(--warn)'}
   else{
-    const fastest=Math.ceil(hp/mx),slowest=Math.ceil(hp/mn);
+    const fastest=Math.ceil(target/mx),slowest=Math.ceil(target/mn);
     const hits=fastest===slowest?String(fastest):fastest+'–'+slowest;
     v=`${hits} golpes con estos ajustes, sin curación`;col=slowest<=2?'var(--warn)':'var(--bad)';
   }
@@ -2284,7 +2287,7 @@ function calc(){
   if(eff!==1&&eff!==0)detail=eff>1?`Es súper eficaz (x${fx})`:`No es muy eficaz (x${fx})`;
   const eb=at.includes(mt)?'Con bonus del mismo tipo (x1,5)':'';
   $('res').innerHTML=`<div class="big">${mn} – ${mx} PS</div><div class="pct">${p(mn)}% – ${p(mx)}% de la vida</div>
-    <div class="hp"><i style="width:${w0}%;background:${col}"></i></div>
+    <div class="hp damage-band" style="--max:${w0}%;--min:${Math.min(100,mn/hp*100)}%"></div><p>KO de un golpe al acertar: <b>${(ohko*100/rolls.length).toLocaleString('es-ES')} %</b> · ${target} PS actuales</p>
     <div class="verdict" style="color:${col}">${v}</div>
     <div class="eff" style="color:${eff>1?'var(--ok)':'var(--muted)'}">${[detail,eb].filter(Boolean).join(' · ')}</div>
     <div class="sub">Los 16 giros posibles de daño</div>
@@ -2761,9 +2764,10 @@ const UI={
     const candidates=s==='p'&&mg?[{u:PS+'gen5ani-back/'+mg.key+'.gif',a:1},{u:PS+'gen5-back/'+mg.key+'.png',a:0},{u:SPR+'back/'+mg.id+'.png',a:0},...front]:s==='p'?[{u:PS+'gen5ani-back/'+p.key+'.gif',a:1},{u:PS+'gen5-back/'+p.key+'.png',a:0},{u:SPR+'back/'+m.id+'.png',a:0},...front]:front;
     const ch=UI.still()?candidates.filter(sprite=>!sprite.a):candidates;
     el.classList.remove('flip','idle');el.style.width=el.style.height='';let i=0;
-    const box=$('ar').clientWidth*(s==='p'?.27:.2);
+    const stature=Math.min(1.3,Math.max(.78,Math.cbrt((cache[m.id]?.height||10)/10)));
+    const box=Math.min($('ar').clientWidth*(s==='p'?.29:.23),$('ar').clientHeight*.52)*stature;
     el.onload=()=>{
-      const w=el.naturalWidth||1,h=el.naturalHeight||1,k=Math.max(1,Math.floor(box/Math.max(w,h)));
+      const w=el.naturalWidth||1,h=el.naturalHeight||1,k=Math.min(4,box/Math.max(w,h));
       el.style.width=w*k+'px';el.style.height=h*k+'px';el.style.setProperty('--k',k);
       el.classList.toggle('idle',!ch[i].a);el.classList.toggle('flip',s==='p'&&!!ch[i].f);
     };
@@ -3848,6 +3852,7 @@ function sortList(){
 {const ss=$('sortSel');if(ss){ss.value=PREF.sort||'id';ss.onchange=()=>{PREF.sort=ss.value;savePrefs();applyFilter()}}}
 function calcSwap(){
   const A=S.a,D=S.d,sw=(x,y)=>{const t=$(x).value;$(x).value=$(y).value;$(y).value=t};
+  $('remaining-hp').value='';
   sw('a-name','d-name');sw('a-lv','d-lv');sw('a-ev','d-ev');
   S.a=null;S.d=null;
   const ph=(s,t)=>{$(s+'-pick').style.removeProperty('--campo');$(s+'-pick').innerHTML='<span class="ph">'+t+'</span>'};
