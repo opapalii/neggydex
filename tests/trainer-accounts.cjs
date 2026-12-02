@@ -62,6 +62,9 @@ test('accounts are opt-in and disabled registration never creates data',async()=
   assert.equal(accounts.registrationEnabled,false);
   await assert.rejects(accounts.register('Entrenador',password),{statusCode:403});
   assert.equal(store.documents.size,0);
+  const unavailable=createTrainerAccounts({store:{enabled:false},registrationEnabled:true});
+  await assert.rejects(unavailable.register('Entrenador',password),{statusCode:503});
+  await assert.rejects(unavailable.login('Entrenador',password),{statusCode:503});
 });
 
 test('registration, login and opaque persisted sessions use scrypt without enumeration',async()=>{
@@ -132,4 +135,66 @@ test('account API restricts CORS and exposes opt-in status without issuing cooki
   });
   assert.equal(preflight.status,204);
   assert.equal(preflight.headers.get('access-control-allow-credentials'),null);
+});
+
+test('HTTP account routes register, authenticate, revoke, change password and delete',async t=>{
+  const {accounts,createTrainerApi}=await setup();
+  const server=createServer(createTrainerApi({accounts,requireHttps:false})).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const root='http://127.0.0.1:'+server.address().port;
+  const request=(path,method='GET',token,body)=>fetch(root+path,{
+    method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),Origin:'https://neggy.dev'},
+    ...(body?{body:JSON.stringify(body)}:{})
+  });
+  let response=await request('/api/trainer/auth/register','POST',null,{username:'Online',password});
+  assert.equal(response.status,201);
+  assert.equal(response.headers.get('set-cookie'),null);
+  let {token}=await response.json();
+  response=await request('/api/trainer/auth/me','GET',token);
+  const identity=await response.json();
+  assert.equal(identity.username,'online');
+  assert.ok(Number.isInteger(identity.createdAt));
+  response=await request('/api/trainer/auth/logout','POST',token);
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).ok,true);
+  assert.equal((await request('/api/trainer/auth/me','GET',token)).status,401);
+  response=await request('/api/trainer/auth/login','POST',null,{username:'online',password});
+  assert.equal(response.status,200);
+  token=(await response.json()).token;
+  response=await request('/api/trainer/auth/password','POST',token,{
+    currentPassword:password,newPassword:'nueva-clave-segura-2026'
+  });
+  assert.equal(response.status,200);
+  const changed=await response.json();
+  assert.equal((await request('/api/trainer/auth/me','GET',token)).status,401);
+  assert.equal((await request('/api/trainer/auth/me','GET',changed.token)).status,200);
+  response=await request('/api/trainer/auth/account','DELETE',changed.token);
+  assert.equal(response.status,200);
+  assert.equal(await accounts.isUsernameReserved('online'),false);
+  assert.equal((await request('/api/trainer/auth/login','POST',null,{
+    username:'online',password:'nueva-clave-segura-2026'
+  })).status,401);
+});
+
+test('HTTP account API rejects insecure requests and throttles repeated logins',async t=>{
+  const {createTrainerApi}=await import('../online/trainer-api.mjs');
+  const {TrainerError}=await import('../online/trainer-errors.mjs');
+  const accounts={
+    available:true,registrationEnabled:false,
+    login:async()=>{throw new TrainerError(401,'Usuario o contraseña incorrectos.')}
+  };
+  const server=createServer(createTrainerApi({accounts})).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const root='http://127.0.0.1:'+server.address().port;
+  const insecure=await fetch(root+'/api/trainer/auth/status',{headers:{Origin:'https://neggy.dev'}});
+  assert.equal(insecure.status,426);
+  const headers={Origin:'https://neggy.dev','X-Forwarded-Proto':'https','Content-Type':'application/json'};
+  for(let i=0;i<10;i++) {
+    const response=await fetch(root+'/api/trainer/auth/login',{method:'POST',headers,body:'{"username":"bad","password":"bad"}'});
+    assert.equal(response.status,401);
+  }
+  const limited=await fetch(root+'/api/trainer/auth/login',{method:'POST',headers,body:'{"username":"bad","password":"bad"}'});
+  assert.equal(limited.status,429);
 });

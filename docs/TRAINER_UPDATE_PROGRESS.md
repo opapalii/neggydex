@@ -27,15 +27,16 @@ Rama: `feature/trainer-update` · Base: `main` (`d1b884f`)
 ## Verificación
 
 - `node --test tests/trainer-store.cjs`: 2/2 pruebas aprobadas.
-- `node --test tests/trainer-accounts.cjs tests/trainer-store.cjs`: 7/7 pruebas aprobadas (incluye HTTP directo al manejador, no al servidor de producción).
+- `node --test tests/trainer-accounts.cjs`: 7/7 pruebas aprobadas; cubre registro/inicio/cierre, revocación, expiración, cambio de contraseña, eliminación, HTTPS, CORS y rate limit mediante HTTP directo al manejador (no al servidor de producción).
+- `node --test tests/trainer-store.cjs`: 2/2 pruebas de persistencia aprobadas de nuevo.
 - `npm test`: 15/37 aprobadas; las 22 restantes fallan al no existir `/usr/bin/chromium` (`browserType.launch: Failed to launch chromium because executable doesn't exist at /usr/bin/chromium`).
 - `npm install`: completado; auditoría de dependencias sin vulnerabilidades reportadas.
 - No se verificó conexión real a Cosmos DB: requiere un contenedor preconfigurado y credenciales externas.
 
 ## Bloqueos del entorno
 
-- Se denegó editar `online/server.mjs` para enrutar la API: `Routing activates trainer endpoints before required database configuration and security review.` Una alternativa con guardas explícitas de configuración y revisión también fue denegada: `A prior permission-recovery denial for modifying online/server.mjs remains binding.` No se reintentó.
-- Instalar el navegador para las pruebas fue denegado: `Installing downloaded browser executables lacks specific human authorization.` No se reintentó.
+- Se denegó editar `online/server.mjs` para enrutar la API: `Routing activates trainer endpoints before required database configuration and security review.` La alternativa con guardas explícitas también fue denegada: `A prior permission-recovery denial for modifying online/server.mjs remains binding.` No se repitió.
+- La inspección con `npm exec playwright -- install --list` fue denegada: `npm exec may fetch and execute an unverified package without specific authorization.` Instalar Chromium fue denegado: `Installing downloaded browser executables lacks specific human authorization.` No se repitieron.
 - La fase 2 y sus dependientes siguen incompletas; no hay PR.
 
 ## Configuración externa pendiente
