@@ -36,6 +36,13 @@
   "inLanguage": "es-ES"
 }
 </script>
+<script>
+const systemDark=matchMedia('(prefers-color-scheme: dark)');
+function paintTheme(mode){
+  document.documentElement.dataset.theme=mode==='light'||mode==='dark'?mode:systemDark.matches?'dark':'light';
+}
+try{paintTheme(JSON.parse(localStorage.getItem('neggydex_prefs_v1')||'{}').appearance)}catch{paintTheme('auto')}
+</script>
 <style>
 :root{--bg:#15121c;--panel:#171b26;--panel2:#282336;--line:rgba(255,255,255,.08);--text:#eef0f6;--muted:#8d94a8;--accent:#ff7a6b;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Bricolage Grotesque',system-ui,sans-serif}
@@ -1401,14 +1408,14 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <header id="hd">
   <div class="bar">
     <div class="logo" id="logo" role="button" tabindex="0" title="Ir al inicio"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a8f"/><stop offset=".55" stop-color="#ff4d5e"/><stop offset="1" stop-color="#b5309a"/></linearGradient><linearGradient id="lgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c7cbe6"/></linearGradient><linearGradient id="lgR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".5" stop-color="#ff7a6b"/><stop offset="1" stop-color="#6890f0"/></linearGradient></defs><path d="M4 32a28 28 0 0 1 56 0z" fill="url(#lgT)"/><path d="M4 32a28 28 0 0 0 56 0z" fill="url(#lgB)"/><rect x="4" y="29" width="56" height="6" fill="#161927"/><circle cx="32" cy="32" r="29" fill="none" stroke="url(#lgR)" stroke-width="4"/><circle cx="32" cy="32" r="13" fill="#161927"/><circle cx="32" cy="32" r="10" fill="#fff"/><path d="M27 38V26l10 12V26" fill="none" stroke="#161927" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 22a23 23 0 0 1 13-11" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round" fill="none"/></svg><span class="wm"><span class="t"><span class="n1">Neggy</span><b>Dex</b></span><small>Guía de campo</small></span></div>
-    <nav class="tabs" aria-label="Destinos">
+    <button id="fold" aria-label="Plegar menú" aria-expanded="true">◀</button><nav class="tabs" aria-label="Destinos">
       <button class="tab on" id="t-dex" aria-current="page"><span class="ti" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M2 1h10v2h2v11H2zM4 3v2h2V3zm0 4v5h8V7z"/></svg></span><span class="tl">Pokédex</span></button>
       <button class="tab" id="t-calc"><span class="ti" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M5 1h6v2h2v3h2v4h-2v3h-2v2H5v-2H3v-3H1V6h2V3h2zm0 4v2h6V5zm0 4v2h2V9zm4 0v2h2V9z"/></svg></span><span class="tl">Calculadora<span class="tdx"> de daño</span></span></button>
       <button class="tab" id="t-team"><span class="ti" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M1 3h7v4H1zm8 1h6v4H9zM1 9h7v4H1zm8 1h6v4H9z"/></svg></span><span class="tl">Equipos</span></button>
       <button class="tab" id="t-battle"><span class="ti" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M11 1h4v4l-6 6 2 2-2 2-3-3-3 3-2-2 3-3-2-2 2-2 2 2z"/></svg></span><span class="tl">Combate</span></button>
       <button class="tab" id="t-games"><span class="ti" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M3 3h10v2h2v8h-3v-2H4v2H1V5h2zm1 3v1H3v2h1v1h2V9h1V7H6V6zm6 1v2h2V7z"/></svg></span><span class="tl">Juegos</span></button>
     </nav>
-    <div class="hacts"><button class="ib" id="b-pal" title="Buscar en todo (Ctrl+K)" aria-label="Buscar en todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button><button class="ib" id="b-set" title="Ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button><button class="ib" id="b-trainer" title="Perfil de entrenador" aria-label="Perfil de entrenador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></div>
+    <div class="hacts"><button class="ib" id="appearance" aria-label="Cambiar apariencia">☀</button><button class="ib" id="b-pal" title="Buscar en todo (Ctrl+K)" aria-label="Buscar en todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button><button class="ib" id="b-set" title="Ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button><button class="ib" id="b-trainer" title="Perfil de entrenador" aria-label="Perfil de entrenador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></div>
   </div>
 </header>
 
@@ -1681,6 +1688,9 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <div class="setp" id="setp" hidden>
   <h4>Color de acento</h4><div class="swatches" id="swatches"></div>
   <label class="tgl"><input type="checkbox" id="s-amb"> Luz ambiental del cursor</label>
+  <label>Apariencia <select id="theme-choice"><option value="auto">Automático</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
+  <label class="tgl"><input type="checkbox" id="s-fold"> Plegar menú en escritorio</label>
+  <label class="tgl"><input type="checkbox" id="s-sound"> Permitir sonido de los juegos</label>
   <label class="tgl"><input type="checkbox" id="s-calm"> Reducir animaciones</label>
   <label class="tgl"><input type="checkbox" id="s-decor"> Motivos decorativos por tipo</label>
   <div class="keys"><b>Atajos</b><span><kbd>Ctrl</kbd><kbd>K</kbd> Buscar en todo</span><span><kbd>/</kbd> Buscar Pokémon</span><span><kbd>←</kbd><kbd>→</kbd> Anterior / siguiente en la ficha</span><span><kbd>A</kbd><kbd>C</kbd><kbd>1</kbd>–<kbd>6</kbd> En combate</span></div>
@@ -3424,6 +3434,29 @@ const savePrefs=()=>{try{localStorage.setItem(PREF_K,JSON.stringify(PREF))}catch
 function mixHex(a,b,f){const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*f).toString(16).padStart(2,'0')).join('')}
 function applyAccent(c){const r=document.documentElement.style;r.setProperty('--accent',c);r.setProperty('--ac1',mixHex(c,'#ffffff',.2));r.setProperty('--ac2',mixHex(c,'#5a1a3a',.3));r.setProperty('--acg',c+'66')}
 function applyPrefs(){const cl=document.documentElement.classList;cl.toggle('calm',!!PREF.calm);cl.toggle('noamb',PREF.amb===false);cl.toggle('no-type-decor',PREF.typeDecor===false);if(PREF.accent)applyAccent(PREF.accent)}
+const modes={auto:'Automático',light:'Claro',dark:'Oscuro'};
+function applyAppearance(){
+  const mode=Object.hasOwn(modes,PREF.appearance)?PREF.appearance:'auto';
+  paintTheme(mode);
+  const themeButton=$('appearance');
+  themeButton.textContent=document.documentElement.dataset.theme==='dark'?'☾':'☀';
+  themeButton.title=themeButton.ariaLabel='Apariencia: '+modes[mode]+'. Cambiar modo';
+  $('theme-choice').value=mode;
+  document.documentElement.classList.toggle('folded',!!PREF.folded);
+  $('fold').textContent=PREF.folded?'▶':'◀';
+  $('fold').ariaLabel=PREF.folded?'Expandir menú':'Plegar menú';
+  $('fold').setAttribute('aria-expanded',String(!PREF.folded));
+  $('s-fold').checked=!!PREF.folded;
+  $('s-sound').checked=PREF.sound!==false;
+}
+function appearancePref(key,value){PREF[key]=value;savePrefs();applyAppearance()}
+$('theme-choice').onchange=e=>appearancePref('appearance',e.target.value);
+$('appearance').onclick=()=>{const keys=Object.keys(modes);appearancePref('appearance',keys[(keys.indexOf($('theme-choice').value)+1)%keys.length])};
+$('fold').onclick=()=>appearancePref('folded',!PREF.folded);
+$('s-fold').onchange=e=>appearancePref('folded',e.target.checked);
+$('s-sound').onchange=e=>{appearancePref('sound',e.target.checked);if(!PREF.sound)XG.audio?.pause()};
+systemDark.addEventListener('change',applyAppearance);
+applyAppearance();
 try{applyPrefs()}catch(e){}
 const ACC=[['Coral','#ff7a6b'],['Lavanda','#8b7bff'],['Menta','#2fc4b2'],['Ámbar','#f6b73c'],['Rosa','#ff6fae'],['Azul','#4aa3ff']];
 function setBuild(){
@@ -3547,6 +3580,7 @@ const XM={
     hints(l,d,p){const k=wKeyOf(p.es),h=[];if(l>=1)h.push(['🌍 Región',genOf(p)]);if(l>=2)h.push(['🧬 Tipos',`<span class="types">${p.types.map(badge).join('')}</span>`]);if(l>=3)h.push(['🔤 Inicial',k[0].toUpperCase()]);if(l>=4)h.push(['📏 Letras',k.length]);return h}}
 };
 function cryPlay(){
+  if(PREF.sound===false){gSay('Activa el sonido en Ajustes para escuchar el grito.');return}
   const a=XG.audio;if(!a)return;
   a.currentTime=0;$('c-btn').classList.add('play');$('c-eq').classList.add('on');
   const stop=()=>{$('c-btn').classList.remove('play');$('c-eq').classList.remove('on')};
