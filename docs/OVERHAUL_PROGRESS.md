@@ -1,0 +1,10 @@
+# Renovación de NeggyDex
+
+Base verificada en GitHub: `main` en `f45d78d`. El ZIP difería en tres archivos. Se conservaron el ajuste de CSS y su prueba de cabecera.
+
+| Fase | Resultado |
+| --- | --- |
+| 1 · Estabilidad | Se acotó el menú a `#hd`. El perfil mantiene su cabecera en el flujo a 390, 768 y 1440 px. La prueba de Enter pasó de dos consultas a una para un movimiento sin tipo en caché. Se revalidan el cupo y los duplicados al completar la consulta. |
+| 2 · Sistema visual | En curso. |
+
+Las pruebas del almacén Cosmos pasan con las dependencias del lockfile. La prueba WebRTC supera la selección del movimiento y llega al intercambio de oferta. Chromium no obtiene candidato ICE en este entorno. La partida LAN completa queda pendiente de verificación.
