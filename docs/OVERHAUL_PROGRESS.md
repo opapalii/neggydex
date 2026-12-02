@@ -6,5 +6,6 @@ Base verificada en GitHub: `main` en `f45d78d`. El ZIP difería en tres archivos
 | --- | --- |
 | 1 · Estabilidad | Se acotó el menú a `#hd`. El perfil mantiene su cabecera en el flujo a 390, 768 y 1440 px. La prueba de Enter pasó de dos consultas a una para un movimiento sin tipo en caché. Se revalidan el cupo y los duplicados al completar la consulta. |
 | 2 · Sistema visual | Navegación lateral e inferior, Silkscreen local con licencia OFL y portada de costa dibujada a 384 × 168 píxeles. Capturas revisadas a 390, 768 y 1440 px. Ocho pruebas de teclado, perfil, motivos y arena pasaron. |
+| 3 · Pokédex | Catálogo con placas por especie, favoritos con estado accesible y ficha roja con paisaje de tipo. El foco vuelve al control de origen. Siete pruebas de datos, movimientos y teclado pasaron. |
 
 Las pruebas del almacén Cosmos pasan con las dependencias del lockfile. La prueba WebRTC supera la selección del movimiento y llega al intercambio de oferta. Chromium no obtiene candidato ICE en este entorno. La partida LAN completa queda pendiente de verificación.
