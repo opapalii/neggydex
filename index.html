@@ -1091,7 +1091,28 @@ body{background:#171920;color:#f3efe6}.amb,.cglow{display:none}
 
 /* Section headers and field-guide surfaces; controls retain their existing behavior. */
 .field-section-heading{padding:30px 34px;background:#34463d;border:1px solid #b3c9a43a;border-radius:18px;margin-bottom:22px}.field-section-heading span{font-size:.65rem;font-weight:800;letter-spacing:.16em;color:#d2dfbc}.field-section-heading h2{font-size:clamp(1.8rem,3vw,2.8rem);letter-spacing:-.04em;margin:8px 0}.field-section-heading p{color:#e1e8da}
-#v-calc .duel{gap:22px}#v-calc .side,#v-calc .move,#v-calc details,#v-calc .result{background:#242d29;border:1px solid #dce8cf24;border-radius:16px;box-shadow:none}#v-calc .side{padding:24px}#v-calc .duel::after{background:#dce8c4;color:#24342b;box-shadow:0 0 0 6px #171920;animation:none}#v-calc .side h3{margin-bottom:12px}#v-calc .pick{border-radius:12px;background:#1b221f}#v-calc .calcbar{justify-content:flex-end}
+#v-calc .duel{gap:20px}
+#v-calc .side,#v-calc .move,#v-calc details,#v-calc .result{min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:6px;box-shadow:none}
+#v-calc .side{--side:#ff939b;padding:20px;border-top:4px solid var(--side)}
+#v-calc .side:nth-child(2){--side:#89cefa}
+#v-calc .side h3{margin:0 0 12px;color:var(--side);font:400 1.15rem var(--pixel)}
+#v-calc .side::before{display:none}
+#v-calc .duel::after{width:34px;height:34px;background:var(--bg);color:var(--text);font:400 .78rem var(--pixel);border:1px solid var(--line);box-shadow:none;animation:none}
+#v-calc .pick{min-height:78px;border:1px solid var(--line);border-radius:4px;background:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 5px),#18263d}
+#v-calc .pick:has(.ph){min-height:56px}
+#v-calc .field-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+#v-calc .field-section-heading h2{color:var(--text)}
+#v-calc .field-section-heading span{color:var(--sky)}
+#v-calc .field-section-heading p{color:var(--muted)}
+#v-calc .side input,#v-calc select,#v-calc .move input{min-height:44px;background:var(--edge);color:var(--text);border-radius:4px;border:1px solid var(--line)}
+#v-calc .result{background:#dce7dc;color:#1b3444;text-align:left;border-left:6px solid #64b5e8}
+#v-calc .result .big{font:400 clamp(1.6rem,4vw,2.4rem) var(--pixel);letter-spacing:-.08em;color:#1c344b;background:none}
+#v-calc .result .pct,#v-calc .result .sub,#v-calc .result .ph{color:#314957!important}
+#v-calc .result .rolls{justify-content:flex-start}
+#v-calc .result .rolls span,#v-calc .result .verdict{background:#c4d6ce;color:#1e3749}
+#v-calc select{appearance:auto}
+#v-calc .move .mi label{flex:1 1 98px;min-width:0}
+#v-calc .field-label{color:var(--sky)}
 #v-games .thead,#v-battle .thead{background:#34463d;border-radius:18px;border:1px solid #b3c9a43a;box-shadow:none}#v-games .thead::after,#v-battle .thead::after{animation:none;opacity:.1}#v-games .gcard{border-radius:16px;background:#242d29;border:1px solid #dce8cf24;box-shadow:none}#v-games .gcard:focus-visible{outline:3px solid #f3efd8;outline-offset:3px}#v-games .gprev{border-radius:12px;background:#18211e;padding:12px;min-height:96px}#v-battle .panel,#v-battle .cp{background:#242d29;border:1px solid #dce8cf24;border-radius:16px;box-shadow:none}
 @media(max-width:700px){.field-section-heading{padding:24px}#v-calc .side{padding:18px}}
 
@@ -1460,13 +1481,14 @@ body{background:var(--bg);color:var(--text)}
 </section>
 
 <section class="view" id="v-calc">
-  <div class="field-section-heading"><span>ESTACIÓN DE ANÁLISIS</span><h2>Laboratorio de daño</h2><p>Prepara el encuentro y compara cada decisión.</p></div>
-  <p class="intro">Elige los dos Pokémon y el movimiento. El resultado se actualiza solo y las estadísticas se calculan por ti.</p>
-  <div class="calcbar"><button class="btn alt" onclick="calcSwap()">⇄ Intercambiar atacante y defensor</button></div>
+  <div class="field-section-heading">
+    <div><span>LABORATORIO</span><h2>Calculadora de daño</h2><p>Elige los Pokémon y el movimiento para calcular el intervalo de daño.</p></div>
+    <button class="btn alt" onclick="calcSwap()">⇄ Intercambiar lados</button>
+  </div>
   <div class="duel">
     <div class="side">
-      <div class="field-label">01 / ATACANTE</div><h3>Atacante</h3>
-      <input id="a-name" aria-label="Buscar atacante" placeholder="Escribe un Pokémon, por ejemplo pikachu" autocomplete="off">
+      <h3>Atacante</h3>
+      <input id="a-name" aria-label="Buscar atacante" placeholder="Ej. Pikachu" autocomplete="off">
       <div class="pick" id="a-pick"><span class="ph">Aún no has elegido atacante</span></div>
       <div class="row">
         <label>Nivel<input type="number" id="a-lv" value="50" min="1" max="100"></label>
@@ -1475,8 +1497,8 @@ body{background:var(--bg);color:var(--text)}
       <div class="row"><label>Estadística usada<input type="number" id="a-stat" value="100"></label></div>
     </div>
     <div class="side">
-      <div class="field-label">02 / DEFENSOR</div><h3>Defensor</h3>
-      <input id="d-name" aria-label="Buscar defensor" placeholder="Escribe un Pokémon, por ejemplo charizard" autocomplete="off">
+      <h3>Defensor</h3>
+      <input id="d-name" aria-label="Buscar defensor" placeholder="Ej. Charizard" autocomplete="off">
       <div class="pick" id="d-pick"><span class="ph">Aún no has elegido defensor</span></div>
       <div class="row">
         <label>Nivel<input type="number" id="d-lv" value="50" min="1" max="100"></label>
@@ -1490,8 +1512,8 @@ body{background:var(--bg);color:var(--text)}
   </div>
 
   <div class="move">
-    <div class="field-label">03 / MOVIMIENTO</div>
-    <label for="mv-name">Movimiento (más de 900 disponibles)</label>
+    <div class="field-label">MOVIMIENTO</div>
+    <label for="mv-name">Buscar movimiento</label>
     <input type="text" id="mv-name" placeholder="Empieza a escribir: Rayo, Lanzallamas, Terremoto..." autocomplete="off">
     <div class="mi">
       <label>Potencia<input type="number" id="mv-pow" value="90"></label>
