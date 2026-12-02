@@ -3176,7 +3176,7 @@ const GCARDS=[
 function gHome(){
   GM.epoch++;GM.mode=null;$('gm-area').hidden=true;$('gm-home').hidden=false;
   const S=gStats(),pn=all.filter(gInPool).length;
-  const st=id=>{const t=S[id]||{};return id==='s'?`Mejor racha ${t.best||0} · Partidas ${t.played||0}`:`Victorias ${t.won||0}/${t.played||0} · Racha ${t.streak||0} · Mejor ${t.best||'—'}`};
+  const st=id=>{const t=S[id]||{};return id==='s'?`Mejor racha ${t.best||0} · Partidas ${t.played||0}`:`Victorias ${t.won||0}/${t.played||0} · Racha ${t.streak||0} · Mejor racha ${t.bs||t.streak||0}`};
   $('gm-home').innerHTML=`<div class="gpool"><span>Generaciones · ${pn} Pokémon</span><button class="gpc ${GM.gens.size?'':'on'}" aria-pressed="${!GM.gens.size}" data-generation="-1" onclick="gTog(-1)"><b>★</b>Todas</button>${GENS.map((g,i)=>`<button class="gpc ${GM.gens.has(i)?'on':''}" aria-pressed="${GM.gens.has(i)}" data-generation="${i}" onclick="gTog(${i})"><b>${g[0]}</b>${g[1]}</button>`).join('')}</div>
     <div class="memory-feature">
       <div><h3>Memoria Pokémon</h3><p>Da la vuelta a las cartas y encuentra todas las parejas.</p>
@@ -3757,10 +3757,10 @@ function memoryStart(size){
   area.innerHTML=`<div class="gbar"><button class="btn alt" onclick="gHome();$('memory-play').focus()">← Juegos</button><h3>Memoria Pokémon</h3></div>
     <div class="memory-panel">
       <div class="memory-options"><label for="memory-size">Parejas</label><select id="memory-size" onchange="memoryStart(Number(this.value))">
-        ${sizes.map(n=>`<option value="${n}" ${size===n?'selected':''} ${pool.length<n?'disabled':''}>${n}</option>`).join('')}
+        ${sizes.map(n=>`<option value="${n}" ${size===n?'selected':''} ${pool.length<n?'disabled':''}>${n} · ${({4:'Inicial',6:'Media',8:'Difícil'})[n]}</option>`).join('')}
       </select><button class="btn alt" onclick="memoryStart(memory.size)">Nueva partida</button></div>
       <div>Récord: ${best==null?'—':best+' turnos'}</div>
-      <p id="memory-status" class="memory-status" role="status">Encuentra dos cartas iguales en cada turno.</p>
+      <p id="memory-status" class="memory-status" role="status">Levanta dos cartas por turno. Encuentra todas las parejas usando el menor número de turnos.</p>
       <div id="memory-board" class="memory-board"></div>
     </div>`;
   $('memory-size').focus({preventScroll:true});

@@ -113,3 +113,9 @@ html[data-theme=dark] :is(.marea-index .catalog-heading h2,.marea-index .catalog
 #ar .hud{border-radius:5px 16px 5px 10px;box-shadow:2px 3px #16233069}
 #ar .hpb{height:9px;border:1px solid #718a91;background:#17242c}
 #bt-game .bm{border-bottom-width:3px;box-shadow:inset 0 1px #ffffff38}
+#v-games .gw{--cabinet:url(marea/ciudad.webp)}#v-games .gg{--cabinet:url(marea/pradera.webp)}
+#v-games .kge .gprev{background-position:78% 30%;border-style:double;border-width:5px}
+#v-games .kgc .gprev{background-image:repeating-linear-gradient(0deg,#59ddcb22 0 1px,transparent 1px 5px),linear-gradient(130deg,#28314c,#473555)}
+#v-games .kgt .gprev{background-image:repeating-conic-gradient(#2c464a 0 25%,#314f52 0 50%);background-size:18px 18px}
+#v-games .kgz .gprev{background-position:left center;box-shadow:inset 0 0 0 5px #1c283877}
+#v-games .kgs .gprev{background-position:right center}#v-games .kgr .gprev{border:4px dashed #caaf86}
