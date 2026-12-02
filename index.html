@@ -1493,9 +1493,9 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <input id="q" type="search" placeholder="Busca por nombre, número, tipo o generación" autocomplete="off" spellcheck="false" aria-label="Buscar Pokémon">
       <button class="sclear" id="qclear" hidden aria-label="Borrar búsqueda">×</button><kbd title="Pulsa / para buscar">/</kbd>
     </div>
-    <div class="filter-row"><span>REGIÓN</span><div class="chips gens" id="gens"></div></div>
+    <details class="dex-filters"><summary>Filtros de región, tipo y favoritos</summary><div class="filter-row"><span>REGIÓN</span><div class="chips gens" id="gens"></div></div>
     <div class="filter-row"><span>TIPO</span><div class="chips" id="chips"></div></div>
-    <div class="catalog-controls"><label class="sortl">Ordenar <select id="sortSel"><option value="id">Nº Pokédex</option><option value="az">Nombre A–Z</option><option value="za">Nombre Z–A</option><option value="fav">Favoritos primero</option><option value="type">Por tipo</option></select></label></div>
+    </details><div class="catalog-controls"><button id="clear-filters">Limpiar filtros</button><button id="compact" aria-pressed="false">Vista compacta</button><label class="sortl">Ordenar <select id="sortSel"><option value="id">Nº Pokédex</option><option value="az">Nombre A–Z</option><option value="za">Nombre Z–A</option><option value="fav">Favoritos primero</option><option value="type">Por tipo</option></select></label></div>
   </div>
   <div id="visor-indice" aria-label="Primeras fichas del índice"></div></div></div></div>
     <div class="trail-links" aria-label="Explorar NeggyDex">
@@ -1813,9 +1813,12 @@ document.querySelector('nav.tabs').addEventListener('keydown', event => {
   next.click();
 });
 /* Clic en el logo: vuelve al menú principal (Pokédex) */
+function resetDexFilters(){
+  if(typeFilter||genF!==null||favOnly||$('q').value){favOnly=false;document.querySelectorAll('.fchip').forEach(c=>c.classList.remove('on'));$('q').value='';$('qclear').hidden=true;typeFilter=null;genF=null;document.querySelectorAll('.gchip').forEach(c=>c.classList.remove('on'));document.querySelectorAll('.chip').forEach(c=>{c.classList.remove('on');c.style.background=''});applyFilter()}
+}
 function goHome(){
   closeModal();
-  if(typeFilter||genF!==null||favOnly||$('q').value){favOnly=false;document.querySelectorAll('.fchip').forEach(c=>c.classList.remove('on'));$('q').value='';$('qclear').hidden=true;typeFilter=null;genF=null;document.querySelectorAll('.gchip').forEach(c=>c.classList.remove('on'));document.querySelectorAll('.chip').forEach(c=>{c.classList.remove('on');c.style.background=''});applyFilter()}
+  resetDexFilters();
   if($('v-dex').classList.contains('on'))scrollTo({top:0,behavior:'smooth'});else view('dex');
 }
 $('logo').onclick=goHome;
@@ -1846,7 +1849,12 @@ $('top').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 let all=[],list=[],typeFilter=null,genF=null;
 const GENS=[['I','Kanto',1,151],['II','Johto',152,251],['III','Hoenn',252,386],['IV','Sinnoh',387,493],['V','Teselia',494,649],['VI','Kalos',650,721],['VII','Alola',722,809],['VIII','Galar',810,905],['IX','Paldea',906,1025]];
 const cache={};
-const getMon=async id=>cache[id]||(cache[id]=await fetchDexJSON(API+'pokemon/'+id));
+const monRequests=new Map();
+function getMon(id){
+  if(cache[id])return Promise.resolve(cache[id]);
+  if(!monRequests.has(id))monRequests.set(id,fetchDexJSON(API+'pokemon/'+id).then(m=>cache[id]=m).finally(()=>monRequests.delete(id)));
+  return monRequests.get(id);
+}
 const mon1=p=>p.types[0]||'normal';
 
 async function init(){
@@ -1995,13 +2003,27 @@ function weakHTML(types){
 
 /* ---------- Modal (se abre al instante y los datos se rellenan al llegar) ---------- */
 let modalId=0;
-const statsHTML=m=>`<div class="facts"><div><b>${(m.height/10).toFixed(1).replace('.',',')} m</b>Altura</div><div><b>${(m.weight/10).toFixed(1).replace('.',',')} kg</b>Peso</div><div><b>${m.stats.reduce((x,y)=>x+y.base_stat,0)}</b>Total</div></div>
-    ${m.stats.map((s,i)=>{const[n,c]=STATS[s.stat.name];return `<div class="stat" style="--i:${i}"><span>${n}</span><b>${s.base_stat}</b><div class="track"><div class="fill" style="width:${Math.min(100,s.base_stat/180*100)}%;background:${c}"></div></div></div>`}).join('')}
-    <h4>Habilidades</h4>${m.abilities.map(a=>`<span class="ab">${abiName(a.ability.name)}${a.is_hidden?' (oculta)':''}</span>`).join('')}`;
-const bodyHTML=(m,tys)=>`<div class="field-details"><section class="field-detail"><div class="field-label">01 / PERFIL</div><div id="mstats">${statsHTML(m)}</div></section>
-    <section class="field-detail"><div class="field-label">02 / LINAJE</div><div id="evo"><div class="none">Cargando evolución…</div></div></section>
-    <section class="field-detail learnset-detail"><div class="field-label">03 / MOVIMIENTOS OFICIALES</div><p class="learn-source">Aprendizaje registrado por juego · Fuente: PokéAPI</p><details class="learnset" id="learnset" ontoggle="loadLearnset(${m.id})"><summary>Movimientos aprendidos</summary><div class="learnset-body" id="learnset-body"><div class="none">Abre esta sección para consultar los métodos y juegos disponibles.</div></div></details></section>
-    <section class="field-detail"><div class="field-label">04 / AFINIDADES</div><h4>Debilidades y resistencias</h4><div id="mweak">${weakHTML(tys)}</div></section></div>
+const infoHTML=m=>`<div class="facts"><div><b>${(m.height/10).toFixed(1).replace('.',',')} m</b>Altura</div><div><b>${(m.weight/10).toFixed(1).replace('.',',')} kg</b>Peso</div><div><b>${m.stats.reduce((x,y)=>x+y.base_stat,0)}</b>Total</div></div><h4>Habilidades</h4>${m.abilities.map(a=>`<span class="ab">${abiName(a.ability.name)}${a.is_hidden?' (oculta)':''}</span>`).join('')}`;
+const statsHTML=m=>`${m.stats.map((s,i)=>{const[n,c]=STATS[s.stat.name];return `<div class="stat" style="--i:${i}"><span>${n}</span><b>${s.base_stat}</b><div class="track"><div class="fill" style="width:${Math.min(100,s.base_stat/180*100)}%;background:${c}"></div></div></div>`}).join('')}`;
+const detailTabs=['Información','Estadísticas','Evoluciones','Movimientos','Debilidades'];
+function selectDetail(index){
+  const buttons=[...$('detail-tabs').children];
+  buttons.forEach((button,i)=>{
+    button.setAttribute('aria-selected',String(i===index));button.tabIndex=i===index?0:-1;
+    $('detail-'+i).hidden=i!==index;
+  });
+  if(index===2&&!$('evo').dataset.started){$('evo').dataset.started='1';loadEvo(modalId)}
+}
+function detailKeys(event){
+  const keys=['ArrowRight','ArrowLeft','Home','End'];
+  if(!keys.includes(event.key))return;
+  event.preventDefault();
+  const i=Number(event.target.dataset.index),last=detailTabs.length-1;
+  const next=event.key==='Home'?0:event.key==='End'?last:(i+(event.key==='ArrowRight'?1:last))%detailTabs.length;
+  selectDetail(next);$('detail-tab-'+next).focus();
+}
+const bodyHTML=(m,tys)=>`<div role="tablist" id="detail-tabs" aria-label="Ficha" onkeydown="detailKeys(event)">${detailTabs.map((name,i)=>`<button role="tab" id="detail-tab-${i}" aria-controls="detail-${i}" data-index="${i}" tabindex="${i?-1:0}" aria-selected="${i===0}" onclick="selectDetail(${i})">${name}</button>`).join('')}</div>
+  ${[infoHTML(m),'<div id="mstats">'+statsHTML(m)+'</div>','<div id="evo">Cargando evolución…</div>',`<p class="learn-source">Aprendizaje registrado por juego · Fuente: PokéAPI</p><details class="learnset" id="learnset" ontoggle="loadLearnset(${m.id})"><summary>Movimientos aprendidos</summary><div class="learnset-body" id="learnset-body"><div class="none">Abre esta sección para consultar los métodos y juegos disponibles.</div></div></details>`,'<div id="mweak">'+weakHTML(tys)+'</div>'].map((html,i)=>`<section class="field-detail" role="tabpanel" aria-labelledby="detail-tab-${i}" id="detail-${i}" ${i?'hidden':''}>${html}</section>`).join('')}
     <div class="dex-actions"><button class="btn" onclick="addFromDex(${m.id})" ${TEAM.m.every(Boolean)?'disabled':''}>${TEAM.m.every(Boolean)?'Equipo completo (6/6)':'Añadir al equipo'}</button><button class="calcgo" onclick="closeModal();setSide('a',${m.id});view('calc')">Usar de atacante</button><button class="calcgo" style="background:var(--panel2)" onclick="closeModal();setSide('d',${m.id});view('calc')">Usar de defensor</button></div>`;
 const LEARN_METHODS={ 'level-up':'Nivel',machine:'MT',tutor:'Tutor',egg:'Crianza' };
 const VERSION_GROUP_LABELS={
@@ -2155,7 +2177,7 @@ async function openModal(id){
   clearTimeout(closeTm);$('ov').classList.remove('closing');$('md').scrollTop=0;$('ov').style.display='flex';document.body.style.overflow='hidden';
   document.querySelectorAll('main,#hd').forEach(el=>el.inert=true);
   $('md').querySelector('.x').focus({preventScroll:true});showSprite(id,false);
-  try{const m=await getMon(id);if(modalId===id){$('mbody').innerHTML=bodyHTML(m,tys);loadEvo(id)}}
+  try{const m=await getMon(id);if(modalId===id){$('mbody').innerHTML=bodyHTML(m,tys)}}
   catch(e){if(modalId===id)$('mbody').innerHTML='<div class="none">No se pudieron cargar los datos. Comprueba tu conexión.<br><button class="btn alt" onclick="openModal('+id+')">Reintentar ficha</button></div>'}
 }
 let closeTm,modalTrigger;
@@ -3457,6 +3479,10 @@ $('s-fold').onchange=e=>appearancePref('folded',e.target.checked);
 $('s-sound').onchange=e=>{appearancePref('sound',e.target.checked);if(!PREF.sound)XG.audio?.pause()};
 systemDark.addEventListener('change',applyAppearance);
 applyAppearance();
+function compactView(){document.documentElement.classList.toggle('compact-dex',!!PREF.compactDex);$('compact').setAttribute('aria-pressed',String(!!PREF.compactDex))}
+compactView();
+$('compact').onclick=()=>{PREF.compactDex=!PREF.compactDex;savePrefs();compactView()};
+$('clear-filters').onclick=resetDexFilters;
 try{applyPrefs()}catch(e){}
 const ACC=[['Coral','#ff7a6b'],['Lavanda','#8b7bff'],['Menta','#2fc4b2'],['Ámbar','#f6b73c'],['Rosa','#ff6fae'],['Azul','#4aa3ff']];
 function setBuild(){
@@ -3886,7 +3912,7 @@ function setForms(id,sp){
 }
 function applyForm(m,tys,label,fid){
   $('mh-name').textContent=label;$('mh-types').innerHTML=tys.map(badge).join('');
-  $('mstats').innerHTML=statsHTML(m);$('mweak').innerHTML=weakHTML(tys);
+  $('detail-0').innerHTML=infoHTML(m);$('mstats').innerHTML=statsHTML(m);$('mweak').innerHTML=weakHTML(tys);
   const head=document.querySelector('.mh');head.dataset.t=tys[0]||'normal';head.dataset.t2=tys[1]||'';const sc=sceneURL({id:fid||modalId,types:tys});head.style.setProperty('--scene',sc?"url('"+sc+"')":'none');
 }
 async function fSelect(n,btn){

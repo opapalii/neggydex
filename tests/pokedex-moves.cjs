@@ -45,7 +45,7 @@ test('Pokédex move learning filters use official methods, generations and games
     await page.waitForSelector('.card');
     await page.locator('.card').first().press('Enter');
     assert.equal(await page.locator('#md').evaluate(el=>getComputedStyle(el).borderTopWidth),'4px');
-    await page.locator('#learnset summary').click();
+    await page.getByRole('tab',{name:'Movimientos'}).click();await page.locator('#learnset summary').click();
     await page.locator('.learn-moves li').first().waitFor();
     assert.equal(await page.locator('.learn-moves li').count(),4);
     const listed=await page.locator('.learn-moves').innerText();

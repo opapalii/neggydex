@@ -48,7 +48,7 @@ test('cached data is usable during refresh; filters, favorites and detail retry 
     await page.locator('.card .fav').click();await page.locator('#gens .fchip').click();assert.equal(await page.locator('.card').count(),1);
     await page.locator('#chips .chip').filter({hasText:'Fuego'}).click();assert.equal(await page.locator('.card').count(),0);
     await page.locator('#chips .chip').filter({hasText:'Fuego'}).click();await page.locator('.card').first().click();
-    await page.getByRole('button',{name:'Reintentar ficha'}).waitFor();detailsAvailable=true;await page.getByRole('button',{name:'Reintentar ficha'}).click();await page.waitForSelector('#mstats .stat');
+    await page.getByRole('button',{name:'Reintentar ficha'}).waitFor();detailsAvailable=true;await page.getByRole('button',{name:'Reintentar ficha'}).click();await page.getByRole('tab',{name:'Estadísticas'}).click();await page.waitForSelector('#mstats .stat');
     assert.match(await page.locator('#mh-name').innerText(),/bulbasaur/i);
     await page.locator('#md .x').click();await page.locator('#t-calc').click();assert.equal(await page.locator('#v-calc').evaluate(e=>e.classList.contains('on')),true);
     await page.locator('#t-dex').click();assert.equal(await page.locator('.card').count(),1);
