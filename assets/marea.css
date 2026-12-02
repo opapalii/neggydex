@@ -119,3 +119,16 @@ html[data-theme=dark] :is(.marea-index .catalog-heading h2,.marea-index .catalog
 #v-games .kgt .gprev{background-image:repeating-conic-gradient(#2c464a 0 25%,#314f52 0 50%);background-size:18px 18px}
 #v-games .kgz .gprev{background-position:left center;box-shadow:inset 0 0 0 5px #1c283877}
 #v-games .kgs .gprev{background-position:right center}#v-games .kgr .gprev{border:4px dashed #caaf86}
+html[data-theme=light] #v-calc .field-section-heading{--text:#fff8e9;--muted:#e3eaf0;--sky:#b4e1f4}
+html[data-theme=light] #v-calc :is(.side,.move) input,html[data-theme=light] #v-calc select,html[data-theme=light] #v-dex #q{background:var(--surface-input);color:var(--reading-ink);border-color:var(--stroke)}
+html[data-theme=light] #v-calc .side label{color:#e1eaf1}
+html[data-theme=light] #md :is(.facts>div,.ab,.en,.x,.mnav,.fvb,.shb){background:#2c4050;color:#fff4db}
+html[data-theme=light] #md .facts b,html[data-theme=light] #md .en b{color:#fff4db}
+html[data-theme=light] #bt-game .battle-feed{background:#ffefd2;color:#253542}
+html[data-theme=light] #bt-game .battle-history summary,html[data-theme=light] #bt-game .lnk{color:#324a59}
+html[data-theme=light] #v-trainer .trainer-error{color:#9e2537}
+#setp{max-height:calc(100dvh - 105px);overflow-y:auto}
+#v-dex .card .art img.ld{scale:1.15}
+#ar .bsp::after{z-index:-1}
+@media(min-width:1101px){#hd .hacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#hd .hacts .ib{width:100%;min-width:0}.folded #hd .hacts{grid-template-columns:1fr}}
+@media(max-width:430px){#hd .bar{padding-inline:8px;gap:4px}#hd .logo{min-width:0}#hd .hacts{margin-left:auto}}

@@ -1,0 +1,40 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {once} = require('node:events');
+const {createServer} = require('node:http');
+const {chromium} = require('playwright');
+
+test('appearance follows the OS until overridden and KO uses current HP and sixteen rolls', async t => {
+  const server=createServer(require('../lan/assets.cjs')).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({colorScheme:'dark',reducedMotion:'reduce'});
+  await page.route('https://**/*',route=>route.abort());
+  await page.goto('http://127.0.0.1:'+server.address().port);
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  await page.emulateMedia({colorScheme:'light'});
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+  await page.evaluate(()=>appearancePref('appearance','dark'));
+  await page.reload();
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  const result=await page.evaluate(()=>{
+    $('d-hp').value=200;
+    $('d-abi').value='none';
+    calc();
+    const rolls=[...$('res').querySelectorAll('.rolls span')].map(e=>Number(e.textContent));
+    const threshold=rolls[8];
+    $('remaining-hp').value=threshold;
+    calc();
+    const rate=$('res').querySelector('p b').textContent;
+    $('d-abi').value='ms';calc();
+    const injured=+$('res').querySelector('.rolls span').textContent;
+    $('remaining-hp').value='';calc();
+    return {rolls,rate,threshold,injured,full:+$('res').querySelector('.rolls span').textContent};
+  });
+  assert.equal(result.rolls.length,16);
+  assert.equal(result.rate,(result.rolls.filter(x=>x>=result.threshold).length*6.25).toLocaleString('es-ES')+' %');
+  assert.equal(result.injured,result.rolls[0]);
+  assert.ok(result.full<result.injured);
+});

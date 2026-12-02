@@ -1571,7 +1571,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
     </div>
   </details><details><summary>Condiciones del combate</summary>
     <div class="row">
-      <label>PS actuales del defensor<input id="remaining-hp" type="number" min="1" placeholder="Todos" oninput="calc()"></label><label>Clima<select id="wx"><option value="none">Ninguno</option><option value="sun">Sol</option><option value="rain">Lluvia</option></select></label>
+      <label>PS actuales del defensor<input id="remaining-hp" type="number" min="1" placeholder="Todos"></label><label>Clima<select id="wx"><option value="none">Ninguno</option><option value="sun">Sol</option><option value="rain">Lluvia</option></select></label>
       <label>Golpe crítico<select id="crit"><option value="1">No</option><option value="1.5">Sí (x1.5)</option></select></label>
       <label>Atacante quemado<select id="burn"><option value="no">No</option><option value="yes">Sí</option></select></label>
     </div>
@@ -2203,9 +2203,11 @@ function setSide(s,id){$(s+'-name').value=monName(id,'');pickMon(s,id)}
 
 /* ---------- Calculadora ---------- */
 const S={a:null,d:null,move:null};
+const pickRevision={a:0,d:0};
 async function pickMon(s,id){
+  const revision=++pickRevision[s];
   try{
-    const m=await getMon(id);S[s]=m;
+    const m=await getMon(id);if(revision!==pickRevision[s])return;S[s]=m;
     const habitat=habitats[m.types[0]?.type.name]||'pradera';
     const scene=new URL('assets/marea/'+habitat+'.webp',document.baseURI);
     $(s+'-pick').style.setProperty('--campo','url("'+scene.href+'")');
@@ -3851,14 +3853,15 @@ function sortList(){
 }
 {const ss=$('sortSel');if(ss){ss.value=PREF.sort||'id';ss.onchange=()=>{PREF.sort=ss.value;savePrefs();applyFilter()}}}
 function calcSwap(){
+  ++pickRevision.a;++pickRevision.d;
   const A=S.a,D=S.d,sw=(x,y)=>{const t=$(x).value;$(x).value=$(y).value;$(y).value=t};
   $('remaining-hp').value='';
-  sw('a-name','d-name');sw('a-lv','d-lv');sw('a-ev','d-ev');
+  sw('a-stat','d-stat');sw('a-name','d-name');sw('a-lv','d-lv');sw('a-ev','d-ev');
   S.a=null;S.d=null;
   const ph=(s,t)=>{$(s+'-pick').style.removeProperty('--campo');$(s+'-pick').innerHTML='<span class="ph">'+t+'</span>'};
   if(D)pickMon('a',D.id);else ph('a','Aún no has elegido atacante');
   if(A)pickMon('d',A.id);else ph('d','Aún no has elegido defensor');
-  toast('Atacante y defensor intercambiados');
+  calc();toast('Atacante y defensor intercambiados');
 }
 function teamExport(){
   const t='# '+TEAM.name+'\n\n'+TEAM.m.filter(Boolean).map(s=>all[s.id-1].es+'\n'+s.mv.map(m=>'- '+m.n).join('\n')).join('\n\n');
