@@ -55,6 +55,7 @@ Rama: `feature/trainer-update` · Base: `main` (`d1b884f`)
 - El token vive únicamente en el cierre de memoria del cliente; las peticiones omiten cookies y no usan `localStorage` ni `sessionStorage`. Al recargar se requiere iniciar sesión otra vez.
 - El perfil muestra solo identidad y fecha devueltas por `/auth/me`; progreso, favoritos, historial, logros, avatar editable y equipos quedan como no disponibles hasta que exista la API de perfil. No se fabrican valores.
 - `node --test tests/trainer-ui.cjs`: 3/3 aprobadas; los datos simulados solo existen en pruebas. La interfaz quedó publicada en la PR #20, aún en borrador.
+- Se denegó inspeccionar `lan/assets.cjs`: `LAN asset inspection is outside the trainer UI scope.` No se repitió ni se modificó ese archivo; el cliente se integró en línea en `index.html`.
 
 ## Configuración externa pendiente
 
