@@ -34,7 +34,7 @@ dialog::backdrop{background:#151525aa}
 @media(prefers-reduced-motion:no-preference){.card:hover img{transform:translateY(-3px)}.card img{transition:transform 150ms ease-out}dialog[open]{animation:reveal 180ms ease-out}@keyframes reveal{from{transform:translateY(6px);opacity:.7}}}
 
 /* Marea. Dos alas de plástico pigmentado, unidas por el eje del lomo. */
-.marea{--text:#202e40;--paper:#edf5ed;--focus:#1167a7;--dialog-edge:#942b44;--scene:url(arte/costa.webp);
+.marea{--text:#202e40;--paper:#edf5ed;--focus:#1167a7;--dialog-edge:#942b44;--scene:url(../../assets/marea/costa.webp);
 background-color:#e4efea;background-image:radial-gradient(#91bdb366 1px,transparent 1.4px),repeating-linear-gradient(-32deg,transparent 0 105px,#adccc661 106px 107px,transparent 108px 149px);background-size:9px 9px,auto}
 .marea .mast{color:#345652;border-bottom:1px solid #82a199}
 .machine{position:relative;isolation:isolate;width:min(1160px,calc(100% - 64px));margin:46px auto 68px;color:#242b3d;background:linear-gradient(125deg,#fb6672,#e84c63 41%,#bc3455 86%);border:4px solid #652e46;border-radius:34px 34px 40px 42px;box-shadow:inset 4px 4px #ff9a94,inset -5px -7px #ae2e4f,0 8px 0 #642d45,0 18px 0 -3px #a5bdb4,0 34px 54px -21px #486b61}
@@ -62,7 +62,7 @@ background-color:#e4efea;background-image:radial-gradient(#91bdb366 1px,transpar
 .marea .window{width:56px;height:42px;border-radius:3px 10px 3px 3px;background:repeating-linear-gradient(135deg,transparent 0 5px,#ffffff40 5px 8px),var(--wash)}
 .marea .window img{height:37px}.marea .card[aria-pressed=true]{border:2px solid #714156;background:#ffdd8d;padding:2px 8px 2px 4px}.marea .card[aria-pressed=true]::after{content:"";margin-left:auto;border-block:5px solid transparent;border-left:7px solid #693b47}
 /* Herbario. Cubierta de tela, dos pliegos y una lámina sujeta con cinta. */
-.herbario{--text:#344134;--paper:#fbf4df;--focus:#904326;--dialog-edge:#535e40;--scene:url(arte/pradera.webp);
+.herbario{--text:#344134;--paper:#fbf4df;--focus:#904326;--dialog-edge:#535e40;--scene:url(../../assets/marea/pradera.webp);
 background:linear-gradient(0deg,#455849db,#334b3aed),var(--scene) center/cover fixed}
 .herbario .mast{color:#fbefd0;border-bottom:1px solid #e6e9c355}
 .book{width:min(1110px,calc(100% - 74px));margin:45px auto 68px;position:relative;background:repeating-linear-gradient(45deg,#475e48 0 2px,#4c684c 2px 4px);border:2px solid #293d32;border-radius:8px 18px 14px 6px;padding:12px 14px 14px;box-shadow:0 6px 0 #283e2e,0 24px 56px #17291a88}
@@ -72,7 +72,7 @@ background:linear-gradient(0deg,#455849db,#334b3aed),var(--scene) center/cover f
 .folio{position:relative;padding:30px clamp(24px,3.8vw,60px) 25px;min-width:0}
 .first{border-right:1px solid #b6a780;box-shadow:inset -22px 0 25px -20px #786c4d}
 .second{box-shadow:inset 20px 0 21px -21px #776742;display:flex;flex-direction:column;overflow:hidden}
-.second::before{content:"";position:absolute;right:-15px;bottom:2px;width:135px;height:190px;background:url(arte/helecho.svg) right bottom/contain no-repeat;opacity:.49;pointer-events:none}
+.second::before{content:"";position:absolute;right:-15px;bottom:2px;width:135px;height:190px;background:url(../../assets/marea/helecho.svg) right bottom/contain no-repeat;opacity:.49;pointer-events:none}
 .page-head{display:flex;align-items:center;gap:9px;color:#516448;border-bottom:1px solid #aeb391;padding-bottom:8px;font:italic 1rem Georgia,serif}
 .second .page-head{justify-content:space-between}
 .herbario h1,.herbario .species-name{font-family:Georgia,serif;font-weight:600;line-height:.93;letter-spacing:-.043em}
@@ -99,7 +99,7 @@ background:linear-gradient(0deg,#455849db,#334b3aed),var(--scene) center/cover f
 .herbario .card[aria-pressed=true]{border:2px solid #597447;padding:3px 3px 7px;background:#dce4c5}.herbario .card[aria-pressed=true]::after{content:"";position:absolute;right:7px;top:-2px;background:#537044;width:12px;height:22px;clip-path:polygon(0 0,100% 0,100% 100%,50% 73%,0 100%)}
 
 /* Onda. El escenario es la emisión y la colección se sintoniza desde el dial. */
-.onda{--text:#fff3d4;--paper:#322746;--focus:#ffe890;--dialog-edge:#edaa96;--scene:url(arte/ciudad.webp);background:#241b35;background-image:repeating-linear-gradient(135deg,#33233c 0 1px,transparent 1px 9px)}
+.onda{--text:#fff3d4;--paper:#322746;--focus:#ffe890;--dialog-edge:#edaa96;--scene:url(../../assets/marea/ciudad.webp);background:#241b35;background-image:repeating-linear-gradient(135deg,#33233c 0 1px,transparent 1px 9px)}
 .onda .mast{color:#f7d8bd;border-bottom:1px solid #98758e}.onda .brand svg{color:#78ecd2}
 .radio{width:min(1240px,calc(100% - 64px));margin:28px auto 68px;filter:drop-shadow(0 18px 23px #17112599)}
 .transmission{position:relative;isolation:isolate;min-height:390px;display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:10px;padding:32px 5%;border-top:5px solid #efb4a0;border-bottom:5px solid #1b1429;border-radius:28px 8px 0 0;overflow:hidden;background:#4b305a}
