@@ -3958,9 +3958,9 @@ if(typeof document!=='undefined') {
   }
   async function submit(form,fields,kind) {
     const error=$('trainer-'+kind+'-error'),button=form.querySelector('button[type=submit]');
+    const values=new FormData(form);
     error.textContent='';fields.disabled=true;button.textContent=kind==='login'?'Conectando…':'Creando cuenta…';
     try {
-      const values=new FormData(form);
       const identity=kind==='login'
         ? await client.login(values.get('username').trim(),values.get('password'))
         : await client.register(values.get('username').trim(),values.get('password'));

@@ -18,7 +18,7 @@ test('Cosmos store reads configured resources without creating Azure resources',
         container(name) {
           calls.push(['container',name]);
           return {
-            read:async()=>calls.push(['container.read']),
+            read:async()=>{calls.push(['container.read']);return {resource:{partitionKey:{paths:['/pk']}}}},
             item:(id,pk)=>({
               read:async()=>({resource:{id,pk}}),
               delete:async()=>calls.push(['delete',id,pk])

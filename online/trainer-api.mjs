@@ -39,7 +39,7 @@ function bearer(req) {
 }
 
 export function createTrainerApi({
-  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true
+  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,ready
 }={}) {
   const attempts=new Map();
   function rateLimited(req,scope) {
@@ -76,6 +76,9 @@ export function createTrainerApi({
         'Vary':'Origin'
       });
       return res.end();
+    }
+    if(ready) {
+      try {await ready()} catch {return json(res,503,{error:'El almacén de cuentas no está disponible.'})}
     }
     try {
       const path=new URL(req.url,'https://api.invalid').pathname;

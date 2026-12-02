@@ -21,7 +21,9 @@ export function createCosmosStore({
         const client=createClient(key?{endpoint,key}:{endpoint,aadCredentials:new DefaultAzureCredential()});
         const db=client.database(database),container=db.container(containerName);
         await db.read();
-        await container.read();
+        const {resource}=await container.read();
+        const paths=resource?.partitionKey?.paths;
+        if(paths?.length!==1||paths[0]!=='/pk') throw unavailable();
         return {client,container};
       })().catch(error=>{containerPromise=undefined;throw error});
     }

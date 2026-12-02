@@ -198,3 +198,22 @@ test('HTTP account API rejects insecure requests and throttles repeated logins',
   const limited=await fetch(root+'/api/trainer/auth/login',{method:'POST',headers,body:'{"username":"bad","password":"bad"}'});
   assert.equal(limited.status,429);
 });
+
+test('online server gates trainer routes on configuration and store readiness',async t=>{
+  const {createOnlineServer}=await import('../online/server.mjs');
+  const store=new MemoryStore();
+  for(const enabled of [false,true]) {
+    const server=createOnlineServer({trainerEnabled:enabled,trainerStore:store}).listen(0,'127.0.0.1');
+    t.after(()=>server.close());
+    await once(server,'listening');
+    const base='http://127.0.0.1:'+server.address().port;
+    const headers={'X-Forwarded-Proto':'https',Origin:'https://neggy.dev'};
+    const status=()=>fetch(base+'/api/trainer/auth/status',{headers});
+    assert.equal((await fetch(base+'/health')).status,200);
+    if(!enabled){assert.equal((await status()).status,404);continue}
+    store.ready=async()=>{throw Error('offline')};
+    assert.equal((await status()).status,503);
+    store.ready=async()=>true;
+    assert.deepEqual(await (await status()).json(),{available:true,registrationEnabled:false});
+  }
+});
