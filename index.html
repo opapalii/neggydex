@@ -3481,7 +3481,7 @@ function applyAppearance(){
 }
 function appearancePref(key,value){PREF[key]=value;savePrefs();applyAppearance()}
 $('theme-choice').onchange=e=>appearancePref('appearance',e.target.value);
-$('appearance').onclick=()=>{const keys=Object.keys(modes);appearancePref('appearance',keys[(keys.indexOf($('theme-choice').value)+1)%keys.length])};
+$('appearance').onclick=()=>{const keys=systemDark.matches?['auto','light','dark']:['auto','dark','light'];appearancePref('appearance',keys[(keys.indexOf($('theme-choice').value)+1)%keys.length])};
 $('fold').onclick=()=>appearancePref('folded',!PREF.folded);
 $('s-fold').onchange=e=>appearancePref('folded',e.target.checked);
 $('s-sound').onchange=e=>{appearancePref('sound',e.target.checked);if(!PREF.sound)XG.audio?.pause()};
