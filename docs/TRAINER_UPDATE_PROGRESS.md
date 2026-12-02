@@ -39,6 +39,13 @@ Rama: `feature/trainer-update` · Base: `main` (`d1b884f`)
 - La inspección con `npm exec playwright -- install --list` fue denegada: `npm exec may fetch and execute an unverified package without specific authorization.` Instalar Chromium fue denegado: `Installing downloaded browser executables lacks specific human authorization.` No se repitieron.
 - La fase 2 y sus dependientes siguen incompletas; no hay PR.
 
+## Reanudación de fase 2
+
+- Se conservan los commits `474436a`, `78466e9` y `3c7845c`; rama `feature/trainer-update` limpia, con 9 archivos respecto a `main`.
+- No se repitieron las operaciones denegadas ni se tocó la persistencia o autenticación ya implementadas. No se avanza a la fase 3.
+- La integración pendiente deberá mantener toda la API sin rutas activas por defecto y habilitarla solo tras validar conexión/base/contenedor Cosmos existentes, `TRAINER_API_ENABLED=true` y `TRAINER_SECURITY_REVIEWED=true`. El registro requerirá además `TRAINER_ALLOW_REGISTRATION=true`.
+- Estado: la capa HTTP de cuentas tiene pruebas directas, pero falta montarla en `online/server.mjs` con la compuerta de configuración anterior. La PR en borrador conservará y documentará este bloqueo.
+
 ## Configuración externa pendiente
 
 Definir `COSMOS_ENDPOINT`, `COSMOS_DATABASE`, `COSMOS_CONTAINER`; asignar al App Service una identidad con permisos de datos sobre la base y el contenedor existentes, o configurar `COSMOS_KEY` como secreto de App Service. El contenedor debe usar `/pk` como clave de partición.
