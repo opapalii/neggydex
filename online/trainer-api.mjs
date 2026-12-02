@@ -101,7 +101,7 @@ export function createTrainerApi({
         const {account,profile,stats}=identity;
         return json(res,200,{
           username:account.username,createdAt:account.createdAt,
-          card:{displayName:profile?.displayName??account.username,avatarPokemon:profile?.avatarPokemon??25,cardTheme:profile?.cardTheme??'mar'},
+          card:{displayName:profile?.displayName??account.username,avatarPokemon:profile?.avatarPokemon??25,cardTheme:profile?.cardTheme??'mar',region:profile?.region},
           stats:stats?{level:stats.level,experience:stats.experience,matches:stats.matches,wins:stats.wins}:null
         });
       }

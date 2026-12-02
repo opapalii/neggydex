@@ -1473,7 +1473,8 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <form class="trainer-form" id="trainer-card-form">
         <fieldset><legend>Personalizar tarjeta</legend>
           <label>Nombre en la tarjeta<input name="displayName" maxlength="24" required></label>
-          <label>Pokémon de la tarjeta · Nº de Pokédex<input name="avatarPokemon" type="number" min="1" max="1025" required></label>
+          <label for="avatar-search">Pokémon de la tarjeta</label><input id="avatar-search" placeholder="Buscar por nombre o número" autocomplete="off"><input type="hidden" name="avatarPokemon">
+          <label>Diseño regional<select name="region"><option>Kanto</option><option>Johto</option><option>Hoenn</option><option>Sinnoh</option><option>Teselia</option><option>Kalos</option><option>Alola</option><option>Galar</option><option>Paldea</option></select></label>
           <div class="trainer-color"><label for="trainer-theme">Color</label><select id="trainer-theme" name="cardTheme"><option value="mar">Azul mar</option><option value="coral">Coral</option><option value="noche">Violeta noche</option></select></div>
           <button class="btn" type="submit">Guardar tarjeta</button>
         </fieldset>
@@ -4035,20 +4036,30 @@ if(typeof document!=='undefined') {
     registerTab.setAttribute('aria-selected',String(!login));
   }
   const cardForm=$('trainer-card-form');
-  function showCard(card) {
-    $('trainer-name').textContent=card.displayName;
-    $('trainer-sprite').src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+card.avatarPokemon+'.png';
-    $('trainer-sprite').alt='Pokémon nº '+card.avatarPokemon;
-    const region=GENS.find(([, ,first,last])=>card.avatarPokemon>=first && card.avatarPokemon<=last)?.[1]||'';
-    $('trainer-card').dataset.region=region;
-    $('trainer-card').querySelector('.trainer-identity-copy small').textContent='Tarjeta de entrenador · '+region;
-    $('trainer-card').dataset.theme=card.cardTheme;
-    for(const key of ['displayName','avatarPokemon','cardTheme'])cardForm.elements[key].value=card[key];
+  const fields=cardForm.elements;
+  function previewCard(){
+    const id=Number(fields.avatarPokemon.value);
+    $('trainer-name').textContent=fields.displayName.value;
+    if($('trainer-sprite').getAttribute('src')!==mini(id))$('trainer-sprite').src=mini(id);
+    $('trainer-sprite').alt=all[id-1]?.es||'Pokémon nº '+id;
+    $('trainer-card').dataset.region=fields.region.value;
+    $('trainer-card').querySelector('.trainer-identity-copy small').textContent='Tarjeta de entrenador · '+fields.region.value;
+    $('trainer-card').dataset.theme=fields.cardTheme.value;
   }
+  function showCard(card){
+    for(const key of ['displayName','avatarPokemon','cardTheme'])fields[key].value=card[key];
+    fields.region.value=card.region||GENS.find(([, ,first,last])=>card.avatarPokemon>=first&&card.avatarPokemon<=last)?.[1]||'Kanto';
+    $('avatar-search').value=all[card.avatarPokemon-1]?.es||String(card.avatarPokemon);
+    previewCard();
+  }
+  attach($('avatar-search'),q=>/^\d+$/.test(q)?all.filter(p=>p.id===Number(q)):rank(all,q,40),monRow,p=>p.es,p=>{
+    fields.avatarPokemon.value=p.id;$('avatar-search').value=p.es;previewCard();
+  });
+  cardForm.addEventListener('input',event=>{if(event.target!==$('avatar-search'))previewCard()});
   cardForm.addEventListener('submit',async event=>{
     event.preventDefault();
     const fields=cardForm.elements,notice=$('trainer-card-status');
-    const card={displayName:fields.displayName.value,avatarPokemon:fields.avatarPokemon.valueAsNumber,cardTheme:fields.cardTheme.value};
+    const card={displayName:fields.displayName.value,avatarPokemon:Number(fields.avatarPokemon.value),cardTheme:fields.cardTheme.value,region:fields.region.value};
     cardForm.querySelector('fieldset').disabled=true;
     $('trainer-logout').disabled=true;
     notice.textContent='Guardando…';

@@ -45,7 +45,7 @@ test('cached data is usable during refresh; filters, favorites and detail retry 
     await page.goto(`http://127.0.0.1:${server.address().port}`,{waitUntil:'domcontentloaded'});
     await page.waitForSelector('.card');assert.match(await page.locator('#dex-status').innerText(),/buscando actualizaciones/);
     await page.locator('#q').fill('bulbasaur');await page.waitForTimeout(250);assert.equal(await page.locator('.card').count(),1);
-    await page.locator('.card .fav').click();await page.locator('#gens .fchip').click();assert.equal(await page.locator('.card').count(),1);
+    await page.locator('.card .fav').click();await page.locator('.dex-filters summary').click();await page.locator('#gens .fchip').click();assert.equal(await page.locator('.card').count(),1);
     await page.locator('#chips .chip').filter({hasText:'Fuego'}).click();assert.equal(await page.locator('.card').count(),0);
     await page.locator('#chips .chip').filter({hasText:'Fuego'}).click();await page.locator('.card').first().click();
     await page.getByRole('button',{name:'Reintentar ficha'}).waitFor();detailsAvailable=true;await page.getByRole('button',{name:'Reintentar ficha'}).click();await page.getByRole('tab',{name:'Estadísticas'}).click();await page.waitForSelector('#mstats .stat');

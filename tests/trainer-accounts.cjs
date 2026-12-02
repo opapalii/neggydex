@@ -263,6 +263,9 @@ test('trainer can sign in, customize the card and reopen it in a new session',as
   await login();
   await page.getByLabel('Nombre en la tarjeta').fill('Marea');
   await page.getByLabel(/Pokémon de la tarjeta/).fill('7');
+  await page.getByLabel(/Pokémon de la tarjeta/).press('Enter');
+  await page.getByLabel('Diseño regional').selectOption('Sinnoh');
+  assert.equal(await page.locator('#trainer-card').getAttribute('data-region'),'Sinnoh');
   await page.getByLabel('Color',{exact:true}).selectOption('coral');
   await page.getByRole('button',{name:'Guardar tarjeta'}).click();
   await page.getByText('Tarjeta guardada.').waitFor();
@@ -270,5 +273,6 @@ test('trainer can sign in, customize the card and reopen it in a new session',as
   await login();
   assert.equal(await page.locator('#trainer-name').textContent(),'Marea');
   assert.equal(await page.locator('#trainer-card').getAttribute('data-theme'),'coral');
+  assert.equal(await page.locator('#trainer-card').getAttribute('data-region'),'Sinnoh');
   assert.match(await page.locator('#trainer-sprite').getAttribute('src'),/\/7\.png$/);
 });
