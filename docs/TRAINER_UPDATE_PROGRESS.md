@@ -8,7 +8,7 @@ Rama: `feature/trainer-update` · Base: `main` (`d1b884f`)
 |---|---|---|
 | 1. Persistencia Cosmos DB | Completa | — |
 | 2. Cuentas y sesiones | Bloqueada: falta conectar el manejador HTTP al servidor | 1 |
-| 3. Perfil de entrenador | Bloqueada por fase 2 | 2 |
+| 3. Perfil de entrenador | Interfaz independiente implementada; datos bloqueados por fase 2 | 2 |
 | 4. Integración online | Bloqueada por fase 2 | 1, 2 |
 | 5. Equipos en la nube | Bloqueada por fase 2 | 2 |
 | 6. Progresión | Bloqueada por fases 2 y 4 | 2, 4 |
@@ -47,6 +47,14 @@ Rama: `feature/trainer-update` · Base: `main` (`d1b884f`)
 - Estado: la capa HTTP de cuentas tiene pruebas directas, pero falta montarla en `online/server.mjs` con la compuerta de configuración anterior. La PR en borrador conservará y documentará este bloqueo.
 - Se solicitó revisión oficial de permisos; la edición volvió a denegarse con: `Server security-boundary changes need explicit permission; requesting review does not grant it.` No se reintentó ni se modificó `online/server.mjs`.
 - Tras la autorización explícita del usuario para integrar la API con la compuerta segura, la edición volvió a bloquearse: `A prior permission-recovery denial for modifying online/server.mjs remains binding.` No se repitió la operación.
+
+## Interfaz independiente de fase 3
+
+- `index.html` añade acceso integrado al perfil sin ampliar las cinco pestañas principales, formularios de registro e inicio y una vista de perfil coherente con la estética actual.
+- Los formularios arrancan desactivados y solo se habilitan con una respuesta real del endpoint de estado. Sin API integrada, no se muestran datos de cuenta ni progreso simulados.
+- El token vive únicamente en el cierre de memoria del cliente; las peticiones omiten cookies y no usan `localStorage` ni `sessionStorage`. Al recargar se requiere iniciar sesión otra vez.
+- El perfil muestra solo identidad y fecha devueltas por `/auth/me`; progreso, favoritos, historial, logros, avatar editable y equipos quedan como no disponibles hasta que exista la API de perfil. No se fabrican valores.
+- `node --test tests/trainer-ui.cjs`: 3/3 aprobadas; los datos simulados solo existen en pruebas. La interfaz quedó publicada en la PR #20, aún en borrador.
 
 ## Configuración externa pendiente
 
