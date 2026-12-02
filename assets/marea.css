@@ -132,3 +132,8 @@ html[data-theme=light] #v-trainer .trainer-error{color:#9e2537}
 #ar .bsp::after{z-index:-1}
 @media(min-width:1101px){#hd .hacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#hd .hacts .ib{width:100%;min-width:0}.folded #hd .hacts{grid-template-columns:1fr}}
 @media(max-width:430px){#hd .bar{padding-inline:8px;gap:4px}#hd .logo{min-width:0}#hd .hacts{margin-left:auto}}
+#v-dex .card .fav,#md .mh :is(.x,.fvb,.shb,.mnav),#md .seg button:not(.on){background:#2b4051;color:#f5f0db;border-color:#839b9f}
+#v-dex .card .fav.on,#md .mh .fvb.on{background:#ffde83;color:#4e352f}
+#v-calc .side h3{display:inline-block;background:#223342;padding:3px 7px;border-radius:4px}
+#v-games .gbar h3{color:var(--reading-ink)}
+#v-games .memory-panel .memory-status{color:#f9eddb}
