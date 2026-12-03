@@ -1,5 +1,5 @@
 import {CosmosClient} from '@azure/cosmos';
-import {DefaultAzureCredential} from '@azure/identity';
+import {ManagedIdentityCredential} from '@azure/identity';
 
 const unavailable=()=>Object.assign(Error('Cosmos DB no está configurado.'),{statusCode:503});
 const missing=error=>error.statusCode===404||error.code===404;
@@ -8,7 +8,6 @@ export function createCosmosStore({
   endpoint=process.env.COSMOS_ENDPOINT,
   database=process.env.COSMOS_DATABASE,
   containerName=process.env.COSMOS_CONTAINER,
-  key=process.env.COSMOS_KEY,
   createClient=options=>new CosmosClient(options)
 }={}) {
   const enabled=!!(endpoint&&database&&containerName);
@@ -18,9 +17,8 @@ export function createCosmosStore({
     if(!enabled) throw unavailable();
     if(!containerPromise) {
       containerPromise=(async()=>{
-        const client=createClient(key?{endpoint,key}:{endpoint,aadCredentials:new DefaultAzureCredential()});
+        const client=createClient({endpoint,aadCredentials:new ManagedIdentityCredential()});
         const db=client.database(database),container=db.container(containerName);
-        await db.read();
         const {resource}=await container.read();
         const paths=resource?.partitionKey?.paths;
         if(paths?.length!==1||paths[0]!=='/pk') throw unavailable();

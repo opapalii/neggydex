@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import {LIBRARY_LIMIT,readLibrary} from './trainer-library.mjs';
 import {TrainerError} from './trainer-errors.mjs';
 
 const BODY_LIMIT=16*1024;
@@ -12,7 +14,8 @@ const json=(res,status,body)=>{
   res.end(JSON.stringify(body));
 };
 
-async function readJson(req) {
+async function readJson(req,limit=BODY_LIMIT) {
+  if(Number(req.headers['content-length'])>limit)throw new TrainerError(413,'La solicitud supera el tamaño permitido.');
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||'')) {
     throw new TrainerError(415,'Se esperaba contenido JSON.');
   }
@@ -20,7 +23,7 @@ async function readJson(req) {
   let length=0;
   for await(const chunk of req) {
     length+=chunk.length;
-    if(length>BODY_LIMIT) throw new TrainerError(413,'La solicitud supera el tamaño permitido.');
+    if(length>limit) throw new TrainerError(413,'La solicitud supera el tamaño permitido.');
     chunks.push(chunk);
   }
   try {
@@ -42,19 +45,26 @@ export function createTrainerApi({
   accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,ready
 }={}) {
   const attempts=new Map();
-  function rateLimited(req,scope) {
-    const key=scope+':'+(req.socket?.remoteAddress||'unknown');
+  let passwordJobs=0;
+  async function passwordWork(action){
+    if(passwordJobs>=3)throw new TrainerError(429,'El servicio está ocupado. Inténtalo más tarde.');
+    passwordJobs++;
+    try{return await action()}finally{passwordJobs--}
+  }
+  function rateLimited(req,scope,max=MAX_ATTEMPTS,window=WINDOW_MS) {
+    const key=scope+':'+(req?.socket?.remoteAddress||'global');
     const entry=attempts.get(key);
     const time=now();
-    if(!entry||time-entry.start>=WINDOW_MS) {
-      attempts.set(key,{start:time,count:1});
+    if(!entry||time>=entry.expiresAt) {
+      attempts.set(key,{expiresAt:time+window,count:1});
       if(attempts.size>10000) {
-        for(const [id,item] of attempts) if(time-item.start>=WINDOW_MS) attempts.delete(id);
+        for(const [id,item] of attempts) if(time>=item.expiresAt) attempts.delete(id);
+        if(attempts.size>10000){attempts.delete(key);return true}
       }
       return false;
     }
     entry.count++;
-    return entry.count>MAX_ATTEMPTS;
+    return entry.count>max;
   }
   return async(req,res)=>{
     const origin=req.headers.origin;
@@ -65,6 +75,7 @@ export function createTrainerApi({
     if(origin===allowedOrigin) {
       res.setHeader('Access-Control-Allow-Origin',allowedOrigin);
       res.setHeader('Vary','Origin');
+      res.setHeader('Access-Control-Expose-Headers','Retry-After');
     }
     if(req.method==='OPTIONS') {
       if(origin!==allowedOrigin) return json(res,403,{error:'Origen no permitido.'});
@@ -87,12 +98,17 @@ export function createTrainerApi({
       }
       if(path==='/api/trainer/auth/register'&&req.method==='POST') {
         if(rateLimited(req,'register')) return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
-        const body=await readJson(req),result=await accounts.register(body.username,body.password);
+        const body=await readJson(req),result=await passwordWork(()=>accounts.register(body.username,body.password));
         return json(res,201,{token:result.session.token,expiresAt:result.session.expiresAt});
       }
       if(path==='/api/trainer/auth/login'&&req.method==='POST') {
         if(rateLimited(req,'login')) return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
-        const body=await readJson(req),result=await accounts.login(body.username,body.password);
+        const body=await readJson(req);
+        if(typeof body.username==='string'&&/^[a-zA-Z0-9_-]{3,24}$/.test(body.username)&&
+          rateLimited(null,'login:'+body.username.toLowerCase(),20)){
+          return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
+        }
+        const result=await passwordWork(()=>accounts.login(body.username,body.password));
         return json(res,200,{token:result.session.token,expiresAt:result.session.expiresAt});
       }
       const token=bearer(req);
@@ -100,6 +116,7 @@ export function createTrainerApi({
         const identity=await accounts.authenticate(token);
         const {account,profile,stats}=identity;
         return json(res,200,{
+          library:readLibrary(account,profile),
           username:account.username,createdAt:account.createdAt,
           card:{displayName:profile?.displayName??account.username,avatarPokemon:profile?.avatarPokemon??25,cardTheme:profile?.cardTheme??'mar',region:profile?.region},
           stats:stats?{level:stats.level,experience:stats.experience,matches:stats.matches,wins:stats.wins}:null
@@ -109,6 +126,15 @@ export function createTrainerApi({
         if(!token) throw new TrainerError(401,'Inicia sesión para editar la tarjeta.');
         return json(res,200,await accounts.saveCard(token,await readJson(req)));
       }
+      if(path==='/api/trainer/library'&&['GET','POST'].includes(req.method)) {
+        if(!token) throw new TrainerError(401,'Inicia sesión para acceder a tu colección.');
+        const digest=createHash('sha256').update(token).digest('hex');
+        if(rateLimited(req,'library',240,60000)||rateLimited(req,'library:'+digest,60,60000)){
+          res.setHeader('Retry-After','60');
+          return json(res,429,{error:'Demasiadas consultas. Reintenta en un minuto.'});
+        }
+        return json(res,200,await accounts.library(token,req.method==='POST'?await readJson(req,LIBRARY_LIMIT+2048):undefined));
+      }
       if(path==='/api/trainer/auth/logout'&&req.method==='POST') {
         if(!token) throw new TrainerError(401,'La sesión no es válida o ha caducado.');
         await accounts.logout(token);
@@ -116,7 +142,8 @@ export function createTrainerApi({
       }
       if(path==='/api/trainer/auth/password'&&req.method==='POST') {
         if(!token) throw new TrainerError(401,'La sesión no es válida o ha caducado.');
-        const body=await readJson(req),result=await accounts.changePassword(token,body.currentPassword,body.newPassword);
+        if(rateLimited(req,'password'))return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
+        const body=await readJson(req),result=await passwordWork(()=>accounts.changePassword(token,body.currentPassword,body.newPassword));
         return json(res,200,{token:result.session.token,expiresAt:result.session.expiresAt});
       }
       if(path==='/api/trainer/auth/account'&&req.method==='DELETE') {
@@ -127,8 +154,12 @@ export function createTrainerApi({
       return json(res,404,{error:'Ruta no encontrada.'});
     } catch(cause) {
       if(cause instanceof TrainerError) {
+        if(cause.statusCode===429)res.setHeader('Retry-After','5');
         return json(res,cause.statusCode,{error:cause.message});
       }
+      const status=Number(cause.statusCode??cause.code);
+      if(status===429){res.setHeader('Retry-After','5');return json(res,429,{error:'El almacén está ocupado. Los cambios se pueden reintentar.'})}
+      if([401,403,408,410,500,502,503,504].includes(status)||cause.name==='RestError')return json(res,503,{error:'El almacén de cuentas no está disponible.'});
       console.error('Error interno en la API de cuentas:',cause?.name||'Error');
       return json(res,500,{error:'No se pudo completar la solicitud.'});
     }

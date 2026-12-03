@@ -34,7 +34,7 @@ test('Cosmos store reads configured resources without creating Azure resources',
     }
   };
   const store=createCosmosStore({
-    endpoint:'https://example.documents.azure.com',database:'trainer',containerName:'records',key:'test-only',
+    endpoint:'https://example.documents.azure.com',database:'trainer',containerName:'records',
     createClient:options=>{calls.push(['client',options]);return client}
   });
   assert.equal(await store.ready(),true);
@@ -43,6 +43,7 @@ test('Cosmos store reads configured resources without creating Azure resources',
   assert.deepEqual(await store.query('SELECT * FROM c','u'),[{partitionKey:'u'}]);
   assert.equal((await store.batch('u',[])).pk,'u');
   await store.delete('u','u');
-  assert.deepEqual(calls.slice(0,4).map(call=>call[0]),['client','database','container','database.read']);
+  assert.deepEqual(calls.slice(0,4).map(call=>call[0]),['client','database','container','container.read']);
+  assert.equal(calls[0][1].aadCredentials.constructor.name,'ManagedIdentityCredential');
   assert.equal(calls.some(([name])=>name.includes('createIfNotExists')),false);
 });
