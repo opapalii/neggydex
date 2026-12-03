@@ -488,11 +488,11 @@ test('registration admission has an instance budget and disabled registration sk
   assert.equal(await submit('peer'),403);
   assert.equal(calls,0);
   accounts.registrationEnabled=true;
-  for(let i=0;i<30;i++)assert.equal(await submit('peer-'+i),201);
-  assert.equal(await submit('another'),429);
+  for(let i=0;i<30;i++)assert.equal(await submit('192.0.2.'+(i+1)),201);
+  assert.equal(await submit('192.0.2.31'),429);
   assert.equal(calls,30);
   time+=15*60*1000;
-  assert.equal(await submit('another'),201);
+  assert.equal(await submit('192.0.2.31'),201);
 });
 
 test('an untrusted HTTP transport cannot assert TLS',async t=>{
@@ -504,4 +504,31 @@ test('an untrusted HTTP transport cannot assert TLS',async t=>{
     headers:{'X-Forwarded-Proto':'https'}
   });
   assert.equal(result.status,426);
+});
+
+test('request limits use the socket by default and only accept Azure Client-IP with explicit trust',async()=>{
+  const {createTrainerApi}=await import('../online/trainer-api.mjs');
+  const {Readable}=require('node:stream');
+  const handler=trustAzureClientIp=>createTrainerApi({
+    accounts:{registrationEnabled:true,async register(){return {session:{}}}},
+    requireHttps:false,trustAzureClientIp
+  });
+  const submit=async(api,peer,clientIp)=>{
+    const req=Readable.from([Buffer.from('{}')]);
+    Object.assign(req,{method:'POST',url:'/api/trainer/auth/register',socket:{remoteAddress:peer},
+      headers:{'content-type':'application/json','client-ip':clientIp,'x-forwarded-for':clientIp,'x-client-ip':clientIp}});
+    let status;
+    await api(req,{writeHead(code){status=code},end(){},setHeader(){}});
+    return status;
+  };
+  const direct=handler(false),azure=handler(true),unknown=handler(true);
+  for(let i=1;i<=10;i++){
+    assert.equal(await submit(direct,'192.0.2.1','198.51.100.'+i),201);
+    assert.equal(await submit(azure,'10.0.0.'+i,i%2?'2001:db8::1':'2001:0db8:0:0:0:0:0:1'),201);
+    assert.equal(await submit(unknown,'10.0.0.'+i,'198.51.100.2, 198.51.100.3'),201);
+  }
+  assert.equal(await submit(direct,'::ffff:192.0.2.1','198.51.100.11'),429);
+  assert.equal(await submit(azure,'10.0.0.12','2001:db8::1'),429);
+  assert.equal(await submit(azure,'10.0.0.12','2001:db8::2'),201);
+  assert.equal(await submit(unknown,'10.0.0.12',undefined),429);
 });
