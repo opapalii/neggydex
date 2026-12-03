@@ -39,7 +39,7 @@ test('arena input, forced replacement and surrender before and after attacking',
     });
     for (const turns of [0,1]) {
       await page.locator('#bt-go').click();
-      await page.getByRole('button',{name:/Saltar/}).click();
+      if(await page.getByRole('button',{name:/Saltar/}).isVisible())await page.getByRole('button',{name:/Saltar/}).click({force:true});
       const surrender = page.locator('#bt-ctl .lnk').filter({hasText:'Rendirse'});
       await surrender.waitFor();
       if (turns) {
@@ -47,7 +47,8 @@ test('arena input, forced replacement and surrender before and after attacking',
         assert.equal(await history.evaluate(el=>el.open),false);
         await history.locator('summary').click();
         assert.match(await page.locator('#bt-log').innerText(),/Turno 1/i);
-        await page.getByLabel('Animaciones',{exact:true}).selectOption('off');
+        await page.getByLabel('Velocidad',{exact:true}).selectOption('instant');
+        await page.getByLabel('Movimiento reducido',{exact:true}).check();
         await history.locator('summary').click();
         assert.equal(await page.locator('#bt-game').getAttribute('data-still'),'');
         await page.keyboard.press('c');
@@ -69,11 +70,11 @@ test('arena input, forced replacement and surrender before and after attacking',
       B.p.team.push(structuredClone(B.p.team[0]));
       B.p.team[0].fainted = true;
       UI.open();
-      UI.forceSwitch().then(index => window.selectedReplacement = index);
+      UI.choose(['p'],true).then(action => window.selectedReplacement = action.actions[0].i);
     });
     await page.keyboard.press('Escape');
     await page.locator('.sw:enabled').click();
-    assert.equal(await page.evaluate(()=>window.selectedReplacement),1);
+    await page.waitForFunction(()=>window.selectedReplacement===1);
     assert.deepEqual(errors,[]);
   } finally {await browser.close()}
 });

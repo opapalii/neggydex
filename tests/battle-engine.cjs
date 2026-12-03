@@ -234,3 +234,15 @@ test('entry abilities and field durations are public and speed order honors Tric
   for(let i=0;i<4;i++)await BE.endTurn();
   assert.deepEqual(B.field,{});
 });
+
+test('client metadata cannot set the order of voluntary switches',async()=>{
+  const {BE,B,p,a,events,random}=battle();
+  random(.6);
+  p.st.spe=200;a.st.spe=30;
+  B.p.team.push({...structuredClone(p),name:'Reserva rápida'});
+  B.a.team.push({...structuredClone(a),name:'Reserva lenta'});
+  await BE.turn({...swap('p',1),pr:-100},{...swap('a',1),pr:999});
+  assert.match(events.find(([kind])=>kind==='say')[1],/Jugador se retiró/);
+  assert.equal(B.p.i,1);
+  assert.equal(B.a.i,1);
+});

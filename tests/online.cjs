@@ -34,7 +34,7 @@ async function setup(t,opts={}) {
   await once(server,'listening');
   return '127.0.0.1:'+server.address().port;
 }
-async function trainer(t,host,name) {
+async function trainer(t,host,name,resume=false) {
   const ws=new WebSocket('ws://'+host+'/ws',{origin});
   t.after(()=>ws.terminate());
   const inbox=[];
@@ -49,7 +49,7 @@ async function trainer(t,host,name) {
     assert.fail(name+' esperaba '+type+' · '+inbox.map(m=>m.type+(m.type==='error'?' '+m.message:'')).join(', '));
   }
   const send=(type,fields={})=>ws.send(JSON.stringify({type,...fields}));
-  if(name) {send('hello',{name});await take('directory')}
+  if(name) {send('hello',{name,resume});await take('directory')}
   return {ws,send,take};
 }
 async function startRoom(host,guest,left,right) {
@@ -77,7 +77,14 @@ async function turn(host,guest,room,match,turn,duplicate=false) {
   guest.send('action',action);
   const a=await host.take('state',s=>s.match?.state.turn===turn+1);
   const b=await guest.take('state',s=>s.match?.state.turn===turn+1);
-  assert.deepEqual(a.match.state,b.match.state);
+  assert.equal(a.match.state.over,b.match.state.over);
+  for(const [owner,rival,side] of [[a,b,'p'],[b,a,'a']]){
+    const own=owner.match.state[side],visible=rival.match.state[side];
+    assert.equal(visible.team[own.i].hp,Math.ceil(own.team[own.i].hp/own.team[own.i].maxHp*100));
+    assert.deepEqual(visible.team[own.i].mv,[]);
+    assert.equal(visible.team[own.i].item,undefined);
+    assert.equal(visible.team[own.i].st,undefined);
+  }
   return a.match;
 }
 async function denied(host,requestOrigin) {
@@ -168,11 +175,44 @@ test('matchmaking, expiry, invalid teams and rate limits',async t=>{
   await a.take('left');
 });
 
+test('online resume retains pending actions, rejects tokens of connected players and resolves only once',async t=>{
+  const host=await setup(t,{reconnectTTL:3000});
+  const red=await trainer(t,host,'Rojo',true),blue=await trainer(t,host,'Azul',true);
+  red.send('queue');await red.take('directory',m=>m.queued);
+  blue.send('queue');
+  const first=await red.take('state'),second=await blue.take('state');
+  const {room,match}=await startRoom(red,blue,first,second);
+  const fields={room,match:match.id,turn:0,revision:0,kind:'move',index:0};
+  red.send('action',fields);
+  await red.take('state',s=>s.match?.submitted);
+  red.send('action',{...fields,kind:'cancel'});
+  await red.take('state',s=>s.match?.submitted===false);
+  red.send('action',fields);
+  await red.take('state',s=>s.match?.submitted);
+  const intruder=await trainer(t,host);
+  intruder.send('resume',{token:second.resume});
+  assert.match((await intruder.take('error')).message,/caducado/);
+  const closed=once(blue.ws,'close');blue.ws.terminate();await closed;
+  await red.take('state',s=>s.disconnected===true);
+  const replacement=await trainer(t,host);
+  replacement.send('resume',{token:second.resume});
+  const resumed=await replacement.take('state',s=>s.match?.id===match.id);
+  assert.equal(resumed.id,second.id);
+  assert.equal(resumed.match.revision,0);
+  assert.equal(resumed.match.submitted,false);
+  assert.equal(resumed.disconnected,false);
+  assert.equal((await red.take('state',s=>!s.disconnected)).match.submitted,true);
+  replacement.send('action',fields);
+  assert.equal((await replacement.take('state',s=>s.match?.revision===1)).match.state.turn,1);
+  replacement.send('action',fields);
+  assert.match((await replacement.take('error')).message,/turno/);
+});
+
 test('two browsers open Online PvP and play in the existing arena over real HTTP and WebSocket',async t=>{
-  const host=await setup(t,{serve,origin:req=>'http://'+req.headers.host});
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
-  t.after(()=>browser.close());
-  const pages=await Promise.all([browser.newPage({reducedMotion:'reduce'}),browser.newPage({reducedMotion:'reduce'})]);
+  const host=await setup(t,{serve,origin:req=>'http://'+req.headers.host,reconnectTTL:6500});
+  const browsers=await Promise.all([1,2].map(()=>chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']})));
+  t.after(()=>Promise.all(browsers.map(browser=>browser.close())));
+  const pages=await Promise.all(browsers.map(browser=>browser.newPage({reducedMotion:'reduce'})));
   const errors=[];
   for(const [i,page] of pages.entries()) {
     page.setDefaultTimeout(10000);
@@ -196,12 +236,18 @@ test('two browsers open Online PvP and play in the existing arena over real HTTP
     assert.equal(await page.locator('#bt-slots .slot').count(),6);
   }
   const [a,b]=pages;
+  await Promise.all(pages.map(page=>page.route('https://**/*',route=>route.abort())));
   await a.getByRole('button',{name:'Crear sala privada'}).click();
   await a.locator('#lan-wait-note').filter({hasText:/\d{6}/}).waitFor();
   await b.getByLabel('Código de sala').fill((await a.locator('#lan-wait-note').textContent()).match(/\d{6}/)[0]);
   await b.getByRole('button',{name:'Entrar en sala'}).click();
   for(const page of pages) await page.getByRole('button',{name:'Marcar equipo como preparado'}).click();
   await a.getByRole('button',{name:'Iniciar partida'}).click();
+  await b.getByLabel('Velocidad',{exact:true}).selectOption('instant');
+  await a.getByLabel('Velocidad',{exact:true}).selectOption('fast');
+  await b.reload({waitUntil:'domcontentloaded'});
+  await b.locator('#bt-ctl .mc').first().waitFor();
+  assert.equal(await b.getByLabel('Velocidad',{exact:true}).inputValue(),'instant');
   for(let i=0;i<2;i++) {
     for(const [j,page] of pages.entries()) {
       await page.getByRole('button',{name:/Ataques/}).click();
@@ -212,7 +258,7 @@ test('two browsers open Online PvP and play in the existing arena over real HTTP
   await b.getByRole('heading',{name:'DERROTA',exact:true}).waitFor();
   await b.getByRole('button',{name:'Volver al lobby',exact:true}).click();
   await a.getByRole('button',{name:'Marcar equipo como preparado'}).waitFor();
-  await b.close();
+  await b.getByRole('button',{name:'Salir de la sesión'}).click();
   await a.getByRole('heading',{name:'Jugadores disponibles'}).waitFor();
   assert.deepEqual(errors,[]);
 });

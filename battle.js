@@ -9,7 +9,7 @@ const STN={atk:'Ataque',def:'Defensa',spa:'Ataque Esp.',spd:'Defensa Esp.',spe:'
 const STM={brn:'se quemó',par:'está paralizado: le costará moverse',psn:'fue envenenado',tox:'fue gravemente envenenado',slp:'se durmió',frz:'se congeló'};
 const STL={brn:'QUE',par:'PAR',psn:'ENV',tox:'TOX',slp:'DOR',frz:'CON'};
 const zeroStages=()=>({atk:0,def:0,spa:0,spd:0,spe:0,acc:0,eva:0});
-const STRUGGLE={slug:'struggle',n:'Forcejeo',t:'normal',c:'physical',p:50,a:null,pp:1,pr:0,nt:1,rec:25,ail:'none',ailC:0,crit:0,drain:0,heal:0,flinch:0,minH:1,maxH:1,sc:0,st:[],tg:'selected-pokemon'};
+const STRUGGLE={slug:'struggle',n:'Forcejeo',t:'normal',c:'physical',p:50,a:null,pp:1,pr:0,nt:1,rec:25,ail:'none',ailC:0,crit:0,drain:0,heal:0,flinch:0,minH:1,maxH:1,sc:0,st:[],tg:'random-opponent'};
 
 const teamOf=slot=>slot[0];
 const activeIndex=(B,slot)=>slot.length===1?B[slot].i:B[teamOf(slot)].j;
@@ -25,6 +25,7 @@ const ABILITY_NAMES={drizzle:'Llovizna',drought:'Sequía','sand-stream':'Chorro 
 const grounded=m=>!m.types.includes('flying')&&m.ability!=='levitate';
 const PIVOTS=new Set(['u-turn','volt-switch','flip-turn','parting-shot','teleport']);
 const PHAZE=new Set(['roar','whirlwind','dragon-tail','circle-throw']);
+const POWDER=new Set(['spore','poison-powder','sleep-powder','stun-spore']);
 
 const battleRandom=()=>crypto.getRandomValues(new Uint32Array(1))[0]/2**32;
 function createBattleEngine(B,UI,rng=()=>Math.random()){
@@ -48,8 +49,9 @@ const BE={
     return v;
   },
   canSelect(m,i){return m.mv[i]?.pp>0&&(m.lock==null||m.lock===i)&&(m.item?.k!=='assaultvest'||m.mv[i].c!=='status')},
+  canChoose(s,i){const mon=BE.act(s);return BE.canSelect(mon,i)&&BE.targets(s,mon.mv[i]).length>0},
   accuracy(att,def,mv){
-    if(mv.a==null)return 100;
+    if(mv.a==null||mv.slug==='toxic'&&att.types.includes('poison'))return 100;
     const evasion=mv.tg==='user'?0:def.stg.eva??0;
     const stage=Math.max(-6,Math.min(6,(att.stg.acc??0)-evasion));
     return Math.min(100,mv.a*(3+Math.max(0,stage))/(3+Math.max(0,-stage)));
@@ -81,7 +83,7 @@ const BE={
         if(ac.mega||ac.target!=null||!BE.bench(s).includes(ac.i)||indices.has(ac.i))return false;
         indices.add(ac.i);return true;
       }
-      if(forced||ac.t!=='move'||(ac.i===-1?m.mv.some((_,i)=>BE.canSelect(m,i)):!BE.canSelect(m,ac.i)))return false;
+      if(forced||ac.t!=='move'||(ac.i===-1?m.mv.some((_,i)=>BE.canChoose(s,i)):!BE.canChoose(s,ac.i)))return false;
       if(ac.mega&&(!m.mega||m.megaOn||guards(s).megaUsed||actions.filter(x=>x?.mega).length!==1))return false;
       const mv=BE.moveOf(s,ac.i),targets=BE.targets(s,mv);
       return BE.autoTarget(mv)?ac.target==null:ac.target==null?(targets.length===1):targets.includes(ac.target);
@@ -109,7 +111,7 @@ const BE={
     const m=BE.act(s),n=BE.nm(m,s);
     if(m.flinch){m.flinch=false;await UI.say(`${n} no pudo moverse por el retroceso.`);return false}
     if(m.status==='slp'){
-      if(m.sl-->0){await UI.pop(s,'Zzz','st-slp');await UI.say(`${n} está profundamente dormido.`);return false}
+      if(m.sl-- > 0){await UI.pop(s,'Zzz','st-slp');await UI.say(`${n} está profundamente dormido.`);return false}
       m.status=null;UI.hud(s);await UI.say(`¡${n} se despertó!`);
     }
     if(m.status==='frz'){
@@ -154,7 +156,12 @@ const BE={
     if(PHAZE.has(mv.slug)){await BE.drag(o);return}
     if(AIL[mv.ail]){did=await BE.inflict(o,mv.slug==='toxic'?'tox':AIL[mv.ail],true)||did;if(!did)return}
     if(mv.st.length){const self=/user/.test(mv.tg);did=(await BE.stages(self?s:o,mv.st))||did}
-    if(mv.heal>0){const r=await BE.heal(s,mv.heal);if(!r)await UI.say(`¡Los PS de ${BE.nm(att,s)} ya están al máximo!`);did=true}
+    if(mv.heal>0){
+      const weather=B.field?.weather?.slug;
+      const pct=['synthesis','moonlight','morning-sun'].includes(mv.slug)&&weather?(weather==='sunny-day'?200/3:25):mv.heal;
+      if(!await BE.heal(s,pct))await UI.say(`¡Los PS de ${BE.nm(att,s)} ya están al máximo!`);
+      did=true;
+    }
     if(did&&PIVOTS.has(mv.slug))await BE.pivot(s);
     if(!did)await UI.say('Pero no tuvo efecto...');
   },
@@ -207,7 +214,7 @@ const BE={
       await UI.say(`¡${BE.nm(def,o)} bloqueó el movimiento!`);return 0;
     }
     if(mv.slug==='feint')def.protected=false;
-    if(mv.slug==='thunder-wave'&&def.types.includes('ground')){
+    if(mv.slug==='thunder-wave'&&def.types.includes('ground')||POWDER.has(mv.slug)&&def.types.includes('grass')){
       await UI.say(`¡No afecta a ${BE.nm(def,o)}!`);return 0;
     }
     if(mv.a!=null&&rng()*100>=BE.accuracy(att,def,mv)){await UI.miss(s,o);await UI.say('¡El ataque falló!');return 0}
@@ -286,7 +293,7 @@ const BE={
     BE.outcome();
   },
   order(actions,trickRoom=false){
-    return actions.map(ac=>({...ac,speed:BE.eff(BE.act(ac.s),'spe'),tie:rng()}))
+    return actions.map(ac=>({...ac,speed:Math.floor(BE.eff(BE.act(ac.s),'spe')),tie:rng()}))
       .sort((a,b)=>(b.pr??0)-(a.pr??0)||(trickRoom?a.speed-b.speed:b.speed-a.speed)||b.tie-a.tie);
   },
   async setField(slug,fromAbility=false){
@@ -372,7 +379,7 @@ const BE={
         const mon=BE.act(s);
         if(mon){mon.flinch=false;mon.protected=false}
       }
-      const actions=[...pa,...aa].map(ac=>({...ac,s:ac.slot,mon:BE.act(ac.slot)}));
+      const actions=[...pa,...aa].map(({slot:s,t,i,mega,target})=>({s,t,i,mega,target,mon:BE.act(s)}));
       for(const {s,i} of BE.order(actions.filter(ac=>ac.t==='switch')))await BE.switchTo(s,i);
       const moves=actions.filter(ac=>ac.t==='move');
       for(const {s,mega} of BE.order(moves))if(mega)await BE.mega(s);

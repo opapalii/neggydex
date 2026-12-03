@@ -1277,9 +1277,19 @@ main:has(.bintro:not([hidden])){z-index:100}
   #ar .hud{width:45%;padding:6px 8px}
   #ar .hen{top:12%;left:3%}
   #ar .hme{bottom:7%;right:3%}
-  #ar[data-doubles] .hen{top:13%}
+  #ar[data-doubles]{min-height:385px}
+  #ar[data-doubles] .hen{top:10%}
+  #ar[data-doubles] .hud{padding:5px 6px}
+  #ar[data-doubles] .hud-side{display:none}
+  #ar[data-doubles] .htp{gap:3px}
+  #ar[data-doubles] .ht{font-size:.62rem;white-space:nowrap}
+  #ar[data-doubles] .hpt{gap:3px}
+  #ar[data-doubles] .pips{gap:2px}
+  #ar[data-doubles] .pips i{width:5px;height:5px}
   #ar[data-doubles] .bsp.e{top:59%}
   #ar[data-doubles] .bsp.e.second-slot{top:63%}
+  #ar[data-doubles] .bsp.p{top:70%}
+  #ar[data-doubles] .bsp.p.second-slot{top:75%}
   #ar .hh .nm{font-size:.84rem}
   #ar .hh .lv{font-size:.68rem;white-space:normal}
   #ar .hpb{height:7px}
@@ -2640,8 +2650,8 @@ const BAI={
     return (Math.log2(Math.max(off,.25))-Math.log2(Math.max(df,.25)))*.5+(m.hp/m.maxHp-.5)*.6+sp;
   },
   wantSwitch(diff,ai,foe,alive){
-    if(!alive.length||B.a.lastSw>=B.turn-2)return false;
-    const best=Math.max(...ai.mv.map(m=>BAI.evaluateMove(ai,foe,m,diff)));
+    if(!alive.length||B.aiLastSwitch>=B.turn-2)return false;
+    const best=Math.max(...ai.mv.flatMap((m,i)=>BE.canSelect(ai,i)?[BAI.evaluateMove(ai,foe,m,diff)]:[]));
     const threat=Math.max(...foe.types.map(t=>typeEff(t,ai.types)));
     const cur=BAI.evaluatePokemon(ai,foe),bench=Math.max(...alive.map(i=>BAI.evaluatePokemon(B.a.team[i],foe)));
     return (best<18||threat>=2)&&bench>cur+(diff==='hard'?.35:.7)&&battleRandom()<(diff==='hard'?.7:.35);
@@ -2672,10 +2682,10 @@ const BAI={
       if(forced || (bench>=0&&diff!=='easy'&&BAI.wantSwitch(diff,ai,target,available))){
         choices.push({slot,t:'switch',i:bench});
         available.splice(available.indexOf(bench),1);
-        if(!forced)B.a.lastSw=B.turn+1;
+        if(!forced)B.aiLastSwitch=B.turn+1;
         continue;
       }
-      const usable=ai.mv.flatMap((m,i)=>BE.canSelect(ai,i)?[[i,m]]:[]);
+      const usable=ai.mv.flatMap((m,i)=>BE.canChoose(slot,i)?[[i,m]]:[]);
       const options=(usable.length?usable:[[-1,STRUGGLE]]).flatMap(([i,m])=>{
         const legal=BE.targets(slot,m);
         const opponents=legal.filter(s=>teamOf(s)==='p');
@@ -2983,7 +2993,7 @@ const UI={
       if(!valid())return;
       if(type==='turn'){UI.turnHeader(who);continue}
       if(type==='say'){await UI.say(who);continue}
-      if(type==='field'){UI.field(who);continue}
+      if(type==='field'){UI.field(who);if(!$('b-field').hidden)await UI.anim($('b-field'),[{opacity:.4},{opacity:1}],{duration:280});continue}
       const s=relative(who), mon=BE.act(s);
       switch(type){
         case 'switchIn': {
@@ -3051,10 +3061,11 @@ const UI={
     const tabs=`<div class="menu"><button class="bm" onclick="UI.view('moves')" aria-pressed="${k!=='switch'}">Ataques <em class="kb">A</em></button><button class="bm" onclick="UI.view('switch')" aria-pressed="${k==='switch'}" ${available.length?'':'disabled'}>Cambiar <em class="kb">C</em></button></div>`;
     const resign=`<button class="lnk" onclick="if(confirm('¿Rendirte?'))UI.pick({t:'resign'})">🏳️ Rendirse</button>`;
     if(k==='main'||k==='moves'){
-      const usable=me.mv.some((_,i)=>BE.canSelect(me,i));
+      $('bt-feed').textContent='¿Qué hará '+me.name+'?';
+      const usable=me.mv.some((_,i)=>BE.canChoose(slot,i));
       const cards=usable?me.mv.map((m,i)=>{
         const ef=m.c==='status'||B.format==='doubles'?null:typeEff(m.t,foe.types),chip=ef===null||ef===1?'':`<i class="ef ${ef>1?'good':ef===0?'no':'bad'}">×${ef===.5?'½':ef===.25?'¼':ef}</i>`;
-        return `<button class="mc" style="--t:${tc(m.t)}" onclick="UI.selectMove(${i})" title="${esc(m.desc||'')}" ${BE.canSelect(me,i)?'':'disabled'}><span class="mico2">${EMO[m.t]||'⚪'}</span><span><b><em class="kb">${i+1}</em>${esc(m.n)}</b><small>${CAT[m.c]} · ${tn(m.t)}</small></span>${chip}<span class="mm">${m.slug==='protect'?'Bloquea ataques este turno':m.c==='status'?'Estado':'Pot. '+m.p} · Prec. ${m.a==null?'—':Math.round(BE.accuracy(me,foe,m))+' %'} · PP ${m.pp}/${m.max}${!m.pp?' · Sin PP':!BE.canSelect(me,i)?' · Bloqueado por el objeto':''}</span></button>`}).join('')
+        return `<button class="mc" style="--t:${tc(m.t)}" onclick="UI.selectMove(${i})" title="${esc(m.desc||'')}" ${BE.canChoose(slot,i)?'':'disabled'}><span class="mico2">${EMO[m.t]||'⚪'}</span><span><b><em class="kb">${i+1}</em>${esc(m.n)}</b><small>${CAT[m.c]} · ${tn(m.t)}</small></span>${chip}<span class="mm">${m.slug==='protect'?'Bloquea ataques este turno':m.c==='status'?'Estado':'Pot. '+m.p} · Prec. ${m.a==null?'—':Math.round(BE.accuracy(me,foe,m))+' %'} · PP ${m.pp}/${m.max}${!m.pp?' · Sin PP':!BE.canSelect(me,i)?' · Bloqueado por el objeto':!BE.canChoose(slot,i)?' · Sin objetivo':''}</span></button>`}).join('')
         :`<button class="mc" style="--t:#A8A878" onclick="UI.selectMove(-1)"><span class="mico2">💢</span><span><b>Forcejeo</b><small>Sin PP en los movimientos disponibles</small></span><span class="mm">Pot. 50 · retroceso del 25 % de tus PS máximos</span></button>`;
       const mb=me.mega&&!me.megaOn&&!B.p.megaUsed&&!UI.choices?.some(a=>a.mega)?`<button class="megab ${UI.megaSel?'on':''}" onclick="UI.megaSel=!UI.megaSel;UI.view('moves')">${/eternamax/.test(me.mega.form)?'🌌 Eternamax':'💎 Megaevolucionar'} · ${esc(me.mega.label)} ${UI.megaSel?'✔':''}</button>`:'';
       c.innerHTML=`${tabs}${mb}<div class="mvg">${cards}</div><details class="battle-move-help"><summary>Descripción de movimientos</summary>${me.mv.map(m=>`<p><b>${esc(m.n)}</b> · ${esc(m.desc||CAT[m.c])}</p>`).join('')}</details>${resign}${undo}`;
@@ -3181,8 +3192,9 @@ async function btStart(){
   const go=$('bt-go');$('bt-modes').inert=true;go.disabled=true;go.textContent='Preparando combate…';$('bt-err').textContent='';
   try{
     const [pt,plan]=await Promise.all([Promise.all(team.map(s=>BD.mon(s.id,s.mv.map(m=>m.slug),s.item))),BD.plan(BT.diff)]);
-    const at=await Promise.all(plan.map(x=>BD.mon(x.id,x.slugs,x.item)));
-    B.trainer=newTrainer();B.diff=BT.diff;B.p={team:pt,i:0,megaUsed:false};B.a={team:at,i:0,lastSw:-9,megaUsed:false};B.turn=0;B.over=null;B.busy=false;B.resigned=false;B.field={};B.format=format;
+    const at=await Promise.all(plan.filter(x=>x.slugs.length).map(x=>BD.mon(x.id,x.slugs,x.item)));
+    if(at.length<(format==='doubles'?2:1))throw Error('No hay suficientes Pokémon para el equipo rival.');
+    B.trainer=newTrainer();B.diff=BT.diff;B.p={team:pt,i:0,megaUsed:false};B.a={team:at,i:0,megaUsed:false};B.aiLastSwitch=-9;B.turn=0;B.over=null;B.busy=false;B.resigned=false;B.field={};B.format=format;
     if(format==='doubles'){B.p.j=1;B.a.j=1}
     $('bt-modes').inert=false;go.disabled=false;go.textContent='⚔️ Comenzar combate';
     await btLoop();return;

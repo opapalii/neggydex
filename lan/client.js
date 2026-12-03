@@ -387,7 +387,7 @@ changeTransport();
 function onlineLeft(message,closed=false) {
   const wasInArena=!$('bt-game').hidden;
   state=null;shownMatch=null;shownRevision=null;chosenRevision=null;pending=null;
-  UI._res=null;UI.lock();
+  UI.pick({t:'abort'});UI.lock();
   el('room').hidden=true;
   if(closed) {
     reset(message);el('panel').hidden=false;sync();
