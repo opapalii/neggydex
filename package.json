@@ -3,14 +3,17 @@
   "private": true,
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/*.cjs",
-    "start": "node online/server.mjs"
+    "start": "node online/server.mjs",
+    "build:sim": "node scripts/build-simulator.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "playwright": "^1.62.1"
   },
   "dependencies": {
     "@azure/cosmos": "^4.10.2",
     "@azure/identity": "^4.14.1",
+    "@pkmn/sim": "0.11.0",
     "ws": "^8.23.1"
   },
   "engines": {
