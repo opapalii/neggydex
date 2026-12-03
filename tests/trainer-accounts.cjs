@@ -15,9 +15,12 @@ class MemoryStore {
     this.documents.set(key,structuredClone(document));
     return structuredClone(document);
   }
-  async replace(document) {
+  async replace(document,options) {
     const key=this.key(document.id,document.pk);
-    if(!this.documents.has(key)) throw Object.assign(Error('missing'),{statusCode:404});
+    const current=this.documents.get(key);
+    if(!current) throw Object.assign(Error('missing'),{statusCode:404});
+    if(options?.accessCondition&&options.accessCondition.condition!==current._etag)throw Object.assign(Error('modified'),{statusCode:412});
+    document={...document,_etag:String(Number(current._etag||0)+1)};
     this.documents.set(key,structuredClone(document));
     return structuredClone(document);
   }
@@ -34,7 +37,7 @@ class MemoryStore {
     const changed=new Map(this.documents);
     for(const operation of operations) {
       if(operation.operationType==='Create') {
-        const doc=operation.resourceBody,key=this.key(doc.id,doc.pk);
+        const doc={...operation.resourceBody,_etag:'0'},key=this.key(doc.id,doc.pk);
         if(doc.pk!==pk||changed.has(key)) throw Object.assign(Error('conflict'),{statusCode:409});
         changed.set(key,structuredClone(doc));
       } else if(operation.operationType==='Delete') {
@@ -275,4 +278,126 @@ test('trainer can sign in, customize the card and reopen it in a new session',as
   assert.equal(await page.locator('#trainer-card').getAttribute('data-theme'),'coral');
   assert.equal(await page.locator('#trainer-card').getAttribute('data-region'),'Sinnoh');
   assert.match(await page.locator('#trainer-sprite').getAttribute('src'),/\/7\.png$/);
+});
+
+test('cloud library validates data, isolates accounts, survives restart and rejects concurrent writes',async()=>{
+  const {createTrainerAccounts}=await import('../online/accounts.mjs');
+  const {accounts,store}=await setup();
+  const first=(await accounts.register('CloudOne',password)).session.token;
+  const second=(await accounts.register('CloudTwo',password)).session.token;
+  const teammate={id:25,mv:[{slug:'thunderbolt',n:'Rayo',t:'electric',c:'special'}],
+    form:'cosplay',ability:'static',item:'lightball',nature:'timid',evs:{speed:252},ivs:{speed:31},level:50,tera:'electric'};
+  const team={id:'team-1',name:'Mar',m:[teammate,null,null,null,null,null]};
+  await assert.rejects(accounts.library(null),{statusCode:401});
+  await assert.rejects(accounts.library(first,{version:0,favorites:[1026],teams:[]}),{statusCode:400});
+  await assert.rejects(accounts.library(first,{version:0,favorites:[],teams:[{...team,id:"'"}]}),{statusCode:400});
+  const writes=await Promise.allSettled([accounts.library(first,{version:0,favorites:[25,25],teams:[team]}),
+    accounts.library(first,{version:0,favorites:[7],teams:[]})]);
+  assert.equal(writes[0].status,'fulfilled');
+  assert.equal(writes[1].reason.statusCode,409);
+  assert.deepEqual(await accounts.library(second),{version:0,favorites:[],teams:[]});
+  const restored=new MemoryStore();
+  restored.documents=new Map(JSON.parse(JSON.stringify([...store.documents])));
+  const restarted=createTrainerAccounts({store:restored});
+  const newDevice=(await restarted.login('CloudOne',password)).session.token;
+  assert.deepEqual(await restarted.library(newDevice),{version:1,favorites:[25],teams:[team]});
+  await restarted.library(newDevice,{version:1,favorites:[],teams:[{...team,name:'Isla'}]});
+  assert.equal((await restarted.library(first)).teams[0].name,'Isla');
+  await restarted.library(first,{version:2,favorites:[],teams:[]});
+  assert.deepEqual(await restarted.library(newDevice),{version:3,favorites:[],teams:[]});
+  await restarted.library(first,{version:3,favorites:[7],teams:[team]});
+  await restarted.deleteAccount(newDevice);
+  await assert.rejects(restarted.library(first),{statusCode:401});
+  assert.equal([...restored.documents.values()].some(doc=>doc.library),false);
+});
+
+test('two browsers import guest data and recover pending favorites without leaking to guests',async t=>{
+  const {chromium}=require('playwright');
+  const {createOnlineServer}=await import('../online/server.mjs');
+  const {store,accounts}=await setup();
+  await accounts.register('Isla',password);
+  const api=createOnlineServer({trainerEnabled:true,trainerStore:store,serve:require('../lan/assets.cjs')});
+  api.listen(0,'127.0.0.1');
+  t.after(()=>api.close());
+  await once(api,'listening');
+  const base='http://127.0.0.1:'+api.address().port;
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
+  t.after(()=>browser.close());
+  let interrupted=false;
+  async function device(width,guest){
+    const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+    page.on('dialog',dialog=>dialog.accept());
+    await page.route('https://**/*',async route=>{
+      const path=new URL(route.request().url()).pathname;
+      if(!path.startsWith('/api/trainer/')||(interrupted&&guest&&path.endsWith('/library')))return route.abort();
+      const response=await route.fetch({url:base+path,headers:{...route.request().headers(),Origin:'https://neggy.dev','X-Forwarded-Proto':'https'}});
+      await route.fulfill({response,headers:{...response.headers(),'Access-Control-Allow-Origin':base}});
+    });
+    await page.addInitScript(guest=>{
+      localStorage.setItem('neggydex_base_v1',JSON.stringify({t:Date.now(),n:Array(1025).fill('pikachu'),ty:Array(1025).fill(['electric'])}));
+      if(guest){
+        localStorage.setItem('neggydex_fav_v1','[7]');
+        localStorage.setItem('neggydex_teams_v1',JSON.stringify({teams:[{id:'t-local',name:'Costa',m:[{id:7,mv:[]},null,null,null,null,null]}]}));
+      }
+    },guest);
+    await page.goto(base);
+    await page.locator('#b-trainer').click();
+    await page.locator('#trainer-login-name').fill('Isla');
+    await page.locator('#trainer-login-password').fill(password);
+    await page.locator('#trainer-login-form button').click();
+    await page.locator('#trainer-profile').waitFor();
+    return page;
+  }
+  const mobile=await device(390,true);
+  const desktop=await device(1440,false);
+  await mobile.locator('#trainer-import').click();
+  await mobile.getByText('Sincronizado',{exact:true}).waitFor();
+  await mobile.locator('#trainer-import').click();
+  await mobile.getByText('Los datos de invitado ya están en esta cuenta.').waitFor();
+  assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await desktop.locator('#cloud-sync').click();
+  await desktop.waitForFunction(()=>FAV.has(7));
+  await desktop.locator('#t-team').click();
+  await desktop.locator('#saved').getByText('Costa').click();
+  await desktop.locator('#t-name').fill('Costa nueva');
+  await desktop.evaluate(()=>saveTeam(false));
+  await desktop.getByText('Sincronizado',{exact:true}).waitFor();
+  interrupted=true;
+  await mobile.evaluate(()=>favToggle(25));
+  await mobile.getByText(/Cambios pendientes.*No se pudo conectar/).waitFor();
+  interrupted=false;
+  await mobile.locator('#cloud-sync').click();
+  await mobile.getByText('Sincronizado',{exact:true}).waitFor();
+  assert.deepEqual(await mobile.evaluate(()=>[FAV.has(7),FAV.has(25),TEAMS.map(team=>team.name)]),[true,true,['Costa nueva']]);
+  await desktop.locator('#cloud-sync').click();
+  await desktop.waitForFunction(()=>FAV.has(25));
+  await desktop.locator('#t-name').fill('Costa desde escritorio');
+  await desktop.evaluate(()=>saveTeam(false));
+  await desktop.getByText('Sincronizado',{exact:true}).waitFor();
+  await mobile.locator('#t-team').click();
+  await mobile.locator('#saved').getByText('Costa nueva').click();
+  await mobile.locator('#t-name').fill('Costa desde móvil');
+  await mobile.evaluate(()=>saveTeam(false));
+  await mobile.getByText(/El mismo equipo cambió/).waitFor();
+  assert.equal(await mobile.locator('#t-name').inputValue(),'Costa desde móvil');
+  await mobile.locator('#cloud-reload').click();
+  await mobile.locator('#saved').getByText('Costa desde escritorio').waitFor();
+  await mobile.locator('#b-trainer').click();
+  await mobile.locator('#trainer-logout').click();
+  await mobile.locator('#trainer-login-form').waitFor();
+  assert.deepEqual(await mobile.evaluate(()=>[[...FAV],TEAMS.map(team=>team.name),JSON.parse(localStorage.getItem('neggydex_fav_v1'))]),[[7],['Costa'],[7]]);
+  await mobile.locator('#trainer-login-name').fill('Isla');
+  await mobile.locator('#trainer-login-password').fill(password);
+  await mobile.locator('#trainer-login-form button').click();
+  await mobile.locator('#trainer-profile summary').click();
+  await mobile.getByLabel('Contraseña actual').fill(password);
+  await mobile.getByLabel('Contraseña nueva').fill('nueva-isla-segura-2026');
+  await mobile.getByRole('button',{name:'Cambiar contraseña'}).click();
+  await mobile.locator('#trainer-security-status').getByText('Cambios guardados.').waitFor();
+  await desktop.locator('#cloud-sync').click();
+  await desktop.getByText('La sesión no es válida o ha caducado.').waitFor();
+  await mobile.locator('#trainer-delete').click();
+  await mobile.getByText('Cuenta eliminada.',{exact:true}).waitFor();
+  assert.equal(await accounts.isUsernameReserved('Isla'),false);
+
 });

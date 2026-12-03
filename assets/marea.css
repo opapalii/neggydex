@@ -137,3 +137,16 @@ html[data-theme=light] #v-trainer .trainer-error{color:#9e2537}
 #v-calc .side h3{display:inline-block;background:#223342;padding:3px 7px;border-radius:4px}
 #v-games .gbar h3{color:var(--reading-ink)}
 #v-games .memory-panel .memory-status{color:#f9eddb}
+
+#cloud-bar:not([hidden]){
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:12px;
+  font-size:.875rem;
+  color:var(--text);
+}
+#cloud-bar .btn{min-height:36px;padding:4px 10px}
+#trainer-profile .trainer-section{grid-column:1/-1}
+#trainer-profile summary{cursor:pointer;margin-block:12px}

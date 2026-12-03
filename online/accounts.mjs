@@ -1,5 +1,6 @@
 import {createHash,randomBytes,randomUUID,scrypt as scryptCallback,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
+import {readLibrary,writeLibrary} from './trainer-library.mjs';
 import {TrainerError} from './trainer-errors.mjs';
 
 const scrypt=promisify(scryptCallback);
@@ -130,6 +131,14 @@ export function createTrainerAccounts({
       if(!store.enabled) throw error(503,'Las cuentas no están configuradas.');
       return current(token);
     },
+    async library(token,changes) {
+      const identity=await readSession(token);
+      if(!identity) throw error(401,'La sesión no es válida o ha caducado.');
+      const {account}=identity;
+      if(changes) return writeLibrary(store,account,changes);
+      const profile=account.library?null:await store.get('profile',account.userId);
+      return readLibrary(account,profile);
+    },
     async saveCard(token,{displayName,avatarPokemon,cardTheme,region}) {
       const identity=await current(token);
       const name=typeof displayName==='string' ? displayName.trim() : '';
@@ -158,7 +167,7 @@ export function createTrainerAccounts({
       if(!store.enabled) throw error(503,'Las cuentas no están configuradas.');
       validateNewPassword(newPassword);
       const identity=await current(token),account=identity.account;
-      const actual=await passwordHash(typeof currentPassword==='string'?currentPassword:'\0',Buffer.from(account.passwordSalt,'hex'));
+      const actual=await passwordHash(typeof currentPassword==='string'&&Buffer.byteLength(currentPassword)<=128?currentPassword:'\0',Buffer.from(account.passwordSalt,'hex'));
       const expected=Buffer.from(account.passwordHash,'hex');
       if(actual.length!==expected.length||!timingSafeEqual(actual,expected)) {
         throw error(401,'La contraseña actual no es correcta.');
@@ -168,7 +177,8 @@ export function createTrainerAccounts({
       account.passwordHash=digest.toString('hex');
       account.passwordUpdatedAt=now();
       account.credentialVersion++;
-      await store.replace(account);
+      try {await store.replace(account,account._etag?{accessCondition:{type:'IfMatch',condition:account._etag}}:undefined)}
+      catch(cause){if(Number(cause.statusCode??cause.code)===412)throw error(409,'La cuenta cambió. Vuelve a intentarlo.');throw cause}
       const session=await createSession(account);
       return {session,account,profile:identity.profile,stats:identity.stats};
     },
@@ -177,11 +187,15 @@ export function createTrainerAccounts({
       if(typeof token!=='string'||token.length!==43) throw error(401,'La sesión no es válida o ha caducado.');
       const digest=hash(token),session=await store.get(digest,'session:'+digest);
       if(!session||session.expiresAt<=now()) throw error(401,'La sesión no es válida o ha caducado.');
-      let account=await store.get('account',session.userId);
+      const account=await store.get('account',session.userId);
       if(account&&account.status==='active') {
         if(account.credentialVersion!==session.version) throw error(401,'La sesión no es válida o ha caducado.');
         account.status='deleting';
-        await store.replace(account);
+        account.deletionSession=digest;
+        try {await store.replace(account,account._etag?{accessCondition:{type:'IfMatch',condition:account._etag}}:undefined)}
+        catch(cause){if(Number(cause.statusCode??cause.code)===412)throw error(409,'La cuenta cambió. Vuelve a intentarlo.');throw cause}
+      } else if(account?.deletionSession&&account.deletionSession!==digest) {
+        throw error(401,'La sesión no es válida o ha caducado.');
       }
       const sessions=await store.query({
         query:'SELECT c.id, c.pk FROM c WHERE c.type = @type AND c.userId = @userId',
@@ -197,12 +211,16 @@ export function createTrainerAccounts({
         await store.batch(session.userId,accountDocs.slice(offset,offset+100).map(record=>({operationType:'Delete',id:record.id})));
       }
       if(account) await store.delete('account',session.userId);
-      await store.delete('claim',session.claimPk);
+      const claim=await store.get('claim',session.claimPk);
+      if(claim?.userId===session.userId){
+        await store.delete('claim',session.claimPk,claim._etag?{accessCondition:{type:'IfMatch',condition:claim._etag}}:undefined);
+      }
       const remaining=await store.query({
         query:'SELECT c.id, c.pk FROM c WHERE c.type = @type AND c.userId = @userId',
         parameters:[{name:'@type',value:'session'},{name:'@userId',value:session.userId}]
       });
-      for(const saved of remaining) await store.delete(saved.id,saved.pk);
+      for(const saved of remaining) if(saved.id!==digest) await store.delete(saved.id,saved.pk);
+      await store.delete(digest,session.pk);
       return true;
     },
     async isUsernameReserved(username) {
