@@ -1421,6 +1421,11 @@ input::placeholder{color:#a7b6ce;opacity:1}
 
 
 <main>
+<div id="cloud-bar" hidden>
+  <span id="cloud-status" role="status"></span>
+  <button class="btn alt" id="cloud-sync" type="button">Sincronizar</button>
+  <button class="btn alt" id="cloud-reload" type="button" hidden>Descartar cambios y recargar</button>
+</div>
 <section class="view" id="v-trainer" aria-labelledby="trainer-title">
   <div class="trainer-page">
     <header class="trainer-hero">
@@ -1480,6 +1485,20 @@ input::placeholder{color:#a7b6ce;opacity:1}
         </fieldset>
         <p class="trainer-note" role="status" id="trainer-card-status"></p>
       </form>
+      <div class="trainer-section">
+        <h3>Favoritos y equipos</h3>
+        <p>Hasta 20 equipos por cuenta. Los datos del modo invitado se conservan en este navegador.</p>
+        <button class="btn alt" id="trainer-import" type="button">Importar datos de invitado</button>
+        <details><summary>Seguridad de la cuenta</summary>
+          <form id="trainer-password-form" class="trainer-form"><fieldset>
+            <label>Contraseña actual<input name="currentPassword" type="password" maxlength="128" autocomplete="current-password" required></label>
+            <label>Contraseña nueva<input name="newPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+            <button class="btn" type="submit">Cambiar contraseña</button>
+          </fieldset></form>
+          <button class="btn alt danger" id="trainer-delete" type="button">Eliminar cuenta</button>
+          <p id="trainer-security-status" role="status"></p>
+        </details>
+      </div>
       <button class="btn alt" id="trainer-logout" type="button">Cerrar sesión</button>
     </section>
   </div>
@@ -2350,7 +2369,9 @@ async function loadEvo(id){
 
 /* ---------- Constructor de equipos ---------- */
 const LSK='neggydex_teams_v1',DK='neggydex_draft_v1';
-let TEAMS=[],TEAM={id:null,name:'Mi equipo',m:Array(6).fill(null)},rtok=0;
+const emptyTeam=()=>({id:null,name:'Mi equipo',m:Array(6).fill(null)});
+let TEAMS=[],TEAM=emptyTeam(),rtok=0;
+let trainerCloud=null;
 const AB_IMM={levitate:'ground','flash-fire':'fire','water-absorb':'water','dry-skin':'water','storm-drain':'water','volt-absorb':'electric','lightning-rod':'electric','motor-drive':'electric','sap-sipper':'grass','earth-eater':'ground','well-baked-body':'fire'};
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const monRow=m=>`<img src="${mini(m.id)}" alt="" loading="lazy"><span class="on">${m.es}</span><span class="oid">#${String(m.id).padStart(4,'0')}</span>`;
@@ -2360,24 +2381,30 @@ function loadTeams(){
   try{TEAMS=(JSON.parse(localStorage.getItem(LSK)||'{}').teams)||[]}catch(e){TEAMS=[]}
   try{const d=JSON.parse(localStorage.getItem(DK)||'null');if(d&&Array.isArray(d.m)&&d.m.length===6)TEAM=d}catch(e){}
 }
-function persist(){try{localStorage.setItem(LSK,JSON.stringify({teams:TEAMS}));return true}catch(e){toast('El navegador no permite guardar aquí.');return false}}
+function persist(){if(trainerCloud){trainerCloud.changed();return false}try{localStorage.setItem(LSK,JSON.stringify({teams:TEAMS}));return true}catch(e){toast('El navegador no permite guardar aquí.');return false}}
 $('t-name').addEventListener('input',event=>{
   TEAM.name=event.target.value;
-  try{localStorage.setItem(DK,JSON.stringify(TEAM))}catch(e){}
+  if(!trainerCloud)try{localStorage.setItem(DK,JSON.stringify(TEAM))}catch(e){}
 });
+function newTeamId(){
+  return Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
+}
 function saveTeam(asNew){
   TEAM.name=$('t-name').value.trim()||'Equipo sin nombre';
-  const snap=JSON.parse(JSON.stringify(TEAM.m));
+  const snap=structuredClone(TEAM.m);
   let t=!asNew&&TEAMS.find(x=>x.id===TEAM.id);
-  if(t){t.name=TEAM.name;t.m=snap}else{t={id:'t'+Date.now(),name:TEAM.name,m:snap};TEAMS.push(t);TEAM.id=t.id}
+  if(trainerCloud&&(!t&&TEAMS.length>=20||TEAM.name.length>80)){
+    toast('La cuenta admite 20 equipos y nombres de hasta 80 caracteres.');return;
+  }
+  if(t){t.name=TEAM.name;t.m=snap}else{t={id:'t-'+newTeamId(),name:TEAM.name,m:snap};TEAMS.push(t);TEAM.id=t.id}
   if(persist())toast('Equipo guardado');
-  renderSaved();
+  renderSaved();refreshBattleImports();
 }
 function newTeam(){TEAM={id:null,name:'Mi equipo',m:Array(6).fill(null)};renderTeam()}
 function loadTeam(id){const t=TEAMS.find(x=>x.id===id);if(!t)return;TEAM={id:t.id,name:t.name,m:JSON.parse(JSON.stringify(t.m))};renderTeam();window.scrollTo({top:0,behavior:'smooth'})}
 function delTeam(id){
   const t=TEAMS.find(x=>x.id===id);if(!t||!confirm('¿Eliminar el equipo «'+t.name+'»?'))return;
-  TEAMS=TEAMS.filter(x=>x.id!==id);if(TEAM.id===id)TEAM.id=null;persist();renderSaved();
+  TEAMS=TEAMS.filter(x=>x.id!==id);if(TEAM.id===id)TEAM.id=null;persist();renderSaved();refreshBattleImports();
 }
 function addFromDex(id){
   const slot=TEAM.m.findIndex(member=>!member);
@@ -2441,7 +2468,7 @@ async function renderTeam(){
   const missing=TEAM.m.some(s=>s&&!cache[s.id]);
   paintSlots();
   renderSaved();
-  try{localStorage.setItem(DK,JSON.stringify(TEAM))}catch(e){}
+  if(!trainerCloud)try{localStorage.setItem(DK,JSON.stringify(TEAM))}catch(e){}
   $('analysis').innerHTML=TEAM.m.some(Boolean)?'<div class="none">Calculando análisis…</div>':'';
   try{await Promise.all(TEAM.m.filter(Boolean).map(s=>getMon(s.id)))}catch(e){}
   if(tok!==rtok)return;
@@ -2939,6 +2966,9 @@ function btMode(mode){
   btRender();
   $('bt-mode-'+mode).focus();
 }
+function refreshBattleImports(){
+  $('bt-imp').innerHTML='<option value="">Importar de Equipos…</option>'+(TEAM.m.some(Boolean)?'<option value="cur">Equipo en edición</option>':'')+TEAMS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+}
 function btRender(){
   if(!$('bt-slots'))return;
   const pvp=BT.mode==='pvp';
@@ -2949,7 +2979,7 @@ function btRender(){
   battlePvp?.sync();
   $('bt-diffs').innerHTML=BDIFF.map(d=>`<button class="dc ${BT.diff===d.id?'on':''}" onclick="BT.diff='${d.id}';btRender()"><span>${d.icon}</span><b>${d.name}</b><small>${d.desc}</small></button>`).join('');
   $('bt-slots').innerHTML=BT.team.map(btSlot).join('');
-  $('bt-imp').innerHTML='<option value="">Importar de Equipos…</option>'+(TEAM.m.some(Boolean)?'<option value="cur">Equipo en edición</option>':'')+TEAMS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  refreshBattleImports();
   BT.team.forEach((s,i)=>{
     if(!$('bp'+i))return;
     attach($('bp'+i),q=>rank(all,q,60),monRow,m=>m.es,async m=>{try{await getMon(m.id);const mv=(await BD.pickMoves(m.id)).map(x=>BD.brief(x));if(!$('bt-team').inert){BT.team[i]={id:m.id,mv};btRender()}}catch(e){toast('No se pudo cargar ese Pokémon.')}});
@@ -3458,7 +3488,7 @@ function sceneURL(p){const habitat=habitats[p.types[0]];if(habitat)return 'asset
    ========================================================================== */
 const PREF_K='neggydex_prefs_v1',FAV_K='neggydex_fav_v1';
 const PREF=(()=>{try{return JSON.parse(localStorage.getItem(PREF_K)||'{}')}catch(e){return{}}})();
-const FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem(FAV_K)||'[]')}catch(e){return[]}})());
+let FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem(FAV_K)||'[]')}catch(e){return[]}})());
 let favOnly=false;
 const savePrefs=()=>{try{localStorage.setItem(PREF_K,JSON.stringify(PREF))}catch(e){}};
 function mixHex(a,b,f){const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*f).toString(16).padStart(2,'0')).join('')}
@@ -3506,7 +3536,8 @@ document.addEventListener('click',e=>{const p=$('setp');if(p&&!p.hidden&&e.targe
 
 function favToggle(id,btn){
   const on=!FAV.has(id);on?FAV.add(id):FAV.delete(id);
-  try{localStorage.setItem(FAV_K,JSON.stringify([...FAV]))}catch(e){}
+  if(trainerCloud)trainerCloud.changed();
+  else try{localStorage.setItem(FAV_K,JSON.stringify([...FAV]))}catch(e){}
   document.querySelectorAll('.fav[data-fav="'+id+'"]').forEach(b=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
   if(btn){btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on))}
   toast(on?'⭐ Añadido a favoritos':'Quitado de favoritos');
@@ -3976,7 +4007,7 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
     let response;
     try {
       response=await fetchImpl(baseUrl+'/api/trainer/'+path,{
-        method,headers,cache:'no-store',credentials:'omit',
+        method,headers,cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000),
         ...(body!==undefined?{body:JSON.stringify(body)}:{})
       });
     } catch {
@@ -3987,7 +4018,7 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
     if(text) {
       try {data=JSON.parse(text)} catch {if(response.ok)throw Error('Respuesta inválida del servicio de cuentas.')}
     }
-    if(!response.ok)throw Error(typeof data?.error==='string'?data.error:'El servicio de cuentas no está disponible.');
+    if(!response.ok)throw Object.assign(Error(typeof data?.error==='string'?data.error:'El servicio de cuentas no está disponible.'),{status:response.status,retryAfter:Number(response.headers?.get('Retry-After'))||0});
     if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Respuesta inválida del servicio de cuentas.');
     return data;
   }
@@ -4019,6 +4050,16 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
     login:(username,password)=>authenticate('login',username,password),
     register:(username,password)=>authenticate('register',username,password),
     me,
+    library:()=>request('library'),
+    saveLibrary:body=>request('library',{method:'POST',body}),
+    async changePassword(body){
+      const result=await request('auth/password',{method:'POST',body});
+      token=result.token;
+    },
+    async deleteAccount(){
+      await request('auth/account',{method:'DELETE'});
+      token=null;
+    },
     saveCard:card=>request('profile/card',{method:'POST',body:card}),
     async logout() {
       if(!token)return;
@@ -4089,6 +4130,159 @@ if(typeof document!=='undefined') {
     auth.hidden=true;profile.hidden=false;
     service.textContent='Sesión activa en este navegador. Al recargar, tendrás que iniciar sesión de nuevo.';
   }
+  const snapshot=()=>({favorites:[...FAV].sort((a,b)=>a-b),teams:structuredClone(TEAMS)});
+  const same=(left,right)=>JSON.stringify(left)===JSON.stringify(right);
+  function mergeLists(base,local,remote,key){
+    const map=items=>new Map(items.map(item=>[key(item),item]));
+    const before=map(base),mine=map(local),merged=map(remote);
+    for(const id of new Set([...before.keys(),...mine.keys()])){
+      const old=before.get(id),next=mine.get(id),theirs=merged.get(id);
+      if(same(old,next))continue;
+      if(!same(old,theirs)&&!same(next,theirs))throw Error('El mismo equipo cambió en otro dispositivo.');
+      if(next===undefined)merged.delete(id);else merged.set(id,next);
+    }
+    return [...merged.values()];
+  }
+  let guest;
+  function showLibrary(data){
+    FAV=new Set(data.favorites);
+    const previous=TEAMS.find(team=>team.id===TEAM.id);
+    TEAMS=structuredClone(data.teams);
+    if(TEAM.id&&!same(previous,TEAMS.find(team=>team.id===TEAM.id)))TEAM.id=null;
+    renderSaved();refreshBattleImports();applyFilter();
+    if(modalId){
+      const star=$('md').querySelector('.fvb');
+      if(star){star.classList.toggle('on',FAV.has(modalId));star.setAttribute('aria-pressed',String(FAV.has(modalId)))}
+    }
+  }
+  function stopCloud(){
+    if(!trainerCloud)return;
+    trainerCloud.stop();
+    trainerCloud=null;
+    showLibrary(guest);
+    TEAM=guest.draft;
+    guest=null;
+    $('cloud-bar').hidden=true;
+    renderTeam();
+  }
+  function startCloud(initial){
+    if(!initial)return;
+    guest={...snapshot(),draft:structuredClone(TEAM)};
+    let base=initial,timer,busy=false,dirty=false,blocked=false,retries=0;
+    const message=text=>{$('cloud-status').textContent=text};
+    function schedule(delay){
+      clearTimeout(timer);
+      timer=setTimeout(()=>sync(),delay);
+    }
+    function changed(){
+      dirty=true;
+      message(blocked?'Conflicto de equipos. Tus cambios siguen pendientes.':'Cambios pendientes');
+      if(!blocked)schedule(600);
+    }
+    async function sync(discard=false){
+      if(busy||blocked&&!discard)return;
+      clearTimeout(timer);busy=true;
+      $('cloud-sync').disabled=true;
+      message(dirty&&!discard?'Guardando…':'Sincronizando…');
+      try{
+        if(discard||!dirty){
+          const before=discard?snapshot():null;
+          const remote=await client.library();
+          if(discard&&!same(before,snapshot()))throw Error('Hubo cambios mientras se recargaba. Revisa antes de descartar.');
+          if(discard||!dirty){
+            base=remote;dirty=false;blocked=false;showLibrary(remote);
+          }
+        }else{
+          const data=snapshot();
+          try{
+            base=await client.saveLibrary({...data,version:base.version});
+            dirty=!same(data,snapshot());
+          }catch(cause){
+            if(cause.status!==409)throw cause;
+            const remote=await client.library(),local=snapshot();
+            let merged;
+            try{
+              merged={
+                favorites:mergeLists(base.favorites,local.favorites,remote.favorites,id=>id).sort((a,b)=>a-b),
+                teams:mergeLists(base.teams,local.teams,remote.teams,team=>team.id)
+              };
+            }catch(conflict){blocked=true;throw conflict}
+            if(merged.teams.length>20){blocked=true;throw Error('La combinación supera el límite de 20 equipos.')}
+            base=remote;
+            dirty=!same(merged,{favorites:remote.favorites,teams:remote.teams});
+            showLibrary(merged);
+          }
+        }
+        retries=0;
+        message(dirty?'Cambios pendientes':'Sincronizado');
+        if(dirty)schedule(600);
+      }catch(cause){
+        message((dirty?'Cambios pendientes. ':'')+cause.message);
+        if(cause.status===429&&retries<2){retries++;schedule(Math.max(5000*retries,cause.retryAfter*1000))}
+      }finally{
+        busy=false;
+        $('cloud-sync').disabled=false;
+        $('cloud-reload').hidden=!blocked;
+      }
+    }
+    trainerCloud={changed,pending:()=>dirty,busy:()=>busy,stop:()=>clearTimeout(timer)};
+    TEAM=emptyTeam();
+    showLibrary(initial);renderTeam();
+    $('cloud-bar').hidden=false;
+    $('cloud-reload').hidden=true;
+    message('Sincronizado');
+    $('cloud-sync').onclick=()=>sync();
+    $('cloud-reload').onclick=()=>{if(confirm('¿Descartar cambios pendientes y cargar la versión de la nube?'))sync(true)};
+    $('trainer-import').onclick=async()=>{
+      if(!confirm('¿Copiar los favoritos y equipos guardados como invitado a esta cuenta?'))return;
+      const active=trainerCloud,guestTeams=guest.teams,guestFavorites=guest.favorites;
+      const seen=new Set(TEAMS.map(team=>JSON.stringify([team.name,team.m])));
+      const additions=[];
+      for(const team of guestTeams){
+        const signature=JSON.stringify([team.name,team.m]);
+        if(seen.has(signature))continue;
+        seen.add(signature);
+        const digest=await crypto.subtle?.digest('SHA-256',new TextEncoder().encode(signature));
+        const id=digest?'i-'+Array.from(new Uint8Array(digest).slice(0,20),byte=>byte.toString(16).padStart(2,'0')).join(''):'t-'+newTeamId();
+        additions.push({...structuredClone(team),id});
+
+      }
+      if(trainerCloud!==active)return;
+      const currentIds=new Set(TEAMS.map(team=>team.id));
+      const imported=additions.filter(team=>!currentIds.has(team.id));
+      if(TEAMS.length+imported.length>20){message('No se importó nada. La combinación supera los 20 equipos.');return}
+      const favorites=[...new Set([...FAV,...guestFavorites])].sort((a,b)=>a-b);
+      if(!imported.length&&favorites.length===FAV.size){message('Los datos de invitado ya están en esta cuenta.');return}
+      showLibrary({favorites,teams:[...TEAMS,...imported]});
+      changed();
+    };
+  }
+  window.addEventListener('online',()=>{if(trainerCloud?.pending())$('cloud-sync').click()});
+  window.addEventListener('beforeunload',event=>{if(trainerCloud?.pending()){event.preventDefault();event.returnValue=''}});
+  let securityBusy=false;
+  async function accountAction(action){
+    if(securityBusy||trainerCloud?.busy())return;
+    securityBusy=true;
+    const notice=$('trainer-security-status');
+    notice.textContent='Procesando…';
+    try{await action();notice.textContent='Cambios guardados.'}
+    catch(cause){notice.textContent=cause.message}
+    finally{securityBusy=false}
+  }
+  $('trainer-password-form').onsubmit=event=>{
+    event.preventDefault();
+    const form=event.currentTarget;
+    const body=Object.fromEntries(new FormData(form));
+    accountAction(async()=>{await client.changePassword(body);form.reset()});
+  };
+  $('trainer-delete').onclick=()=>{
+    if(!confirm('¿Eliminar permanentemente la cuenta, la tarjeta, los favoritos y los equipos guardados en la nube?'))return;
+    accountAction(async()=>{
+      await client.deleteAccount();stopCloud();
+      profile.hidden=true;auth.hidden=false;showMode('login');await refreshStatus();
+      service.textContent='Cuenta eliminada.';
+    });
+  };
   async function refreshStatus() {
     loginFields.disabled=true;registerFields.disabled=true;
     try {
@@ -4115,7 +4309,7 @@ if(typeof document!=='undefined') {
       const identity=kind==='login'
         ? await client.login(values.get('username').trim(),values.get('password'))
         : await client.register(values.get('username').trim(),values.get('password'));
-      form.reset();showProfile(identity);
+      form.reset();showProfile(identity);startCloud(identity.library);
     } catch(cause) {
       error.textContent=cause.message||'No se pudo completar la solicitud.';
     } finally {
@@ -4129,7 +4323,10 @@ if(typeof document!=='undefined') {
   registerForm.addEventListener('submit',event=>{event.preventDefault();submit(registerForm,registerFields,'register')});
   $('trainer-logout').addEventListener('click',async event=>{
     const button=event.currentTarget;
+    if(trainerCloud?.pending()&&!confirm('Hay cambios de la nube pendientes. ¿Salir y descartar los cambios que aún no se hayan guardado?'))return;
+    if(securityBusy||trainerCloud?.busy())return;
     button.disabled=true;
+    stopCloud();
     try {await client.logout();service.textContent='Sesión cerrada.'}
     catch {service.textContent='Se cerró la sesión local, pero no se pudo confirmar su revocación en el servidor.'}
     finally {
