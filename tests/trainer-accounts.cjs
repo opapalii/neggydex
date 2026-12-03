@@ -506,80 +506,35 @@ test('an untrusted HTTP transport cannot assert TLS',async t=>{
   assert.equal(result.status,426);
 });
 
-test('request limits use the socket by default and only accept Azure Client-IP with explicit trust',async()=>{
+test('Azure Client-IP rate limits normalize ports and ignore untrusted headers',async()=>{
   const {createTrainerApi}=await import('../online/trainer-api.mjs');
   const {Readable}=require('node:stream');
   const handler=trustAzureClientIp=>createTrainerApi({
     accounts:{registrationEnabled:true,async register(){return {session:{}}}},
     requireHttps:false,trustAzureClientIp
   });
-  const submit=async(api,peer,clientIp)=>{
+  const submit=async(api,peer,clientIp,forwardedIp=clientIp)=>{
     const req=Readable.from([Buffer.from('{}')]);
     Object.assign(req,{method:'POST',url:'/api/trainer/auth/register',socket:{remoteAddress:peer},
-      headers:{'content-type':'application/json','client-ip':clientIp,'x-forwarded-for':clientIp,'x-client-ip':clientIp}});
+      headers:{'content-type':'application/json','client-ip':clientIp,'x-forwarded-for':forwardedIp,
+        'x-client-ip':forwardedIp,'x-original-client-ip':forwardedIp,forwarded:'for='+forwardedIp}});
     let status;
     await api(req,{writeHead(code){status=code},end(){},setHeader(){}});
     return status;
   };
-  const direct=handler(false),azure=handler(true),unknown=handler(true);
+  const direct=handler(false),azure=handler(true),azureV4=handler(true),unknown=handler(true);
+  const invalid=['198.51.100.2, 198.51.100.3','198.51.100.2:65536','[198.51.100.2]:443',
+    '198.51.100.2:0','198.51.100.2:abc','[fe80::1%eth0]:443','[2001:db8::1]',undefined,''];
   for(let i=1;i<=10;i++){
     assert.equal(await submit(direct,'192.0.2.1','198.51.100.'+i),201);
-    assert.equal(await submit(azure,'10.0.0.'+i,i%2?'2001:db8::1':'2001:0db8:0:0:0:0:0:1'),201);
-    assert.equal(await submit(unknown,'10.0.0.'+i,'198.51.100.2, 198.51.100.3'),201);
+    assert.equal(await submit(azure,'10.0.0.'+i,i%2?'2001:db8::1':'[2001:0db8:0:0:0:0:0:1]:'+(1000+i)),201);
+    assert.equal(await submit(azureV4,'10.0.0.'+i,i%2?'198.51.100.2':'198.51.100.2:'+(1000+i),'203.0.113.'+i),201);
+    assert.equal(await submit(unknown,'10.0.0.'+i,invalid[i%invalid.length],'203.0.113.'+i),201);
   }
   assert.equal(await submit(direct,'::ffff:192.0.2.1','198.51.100.11'),429);
   assert.equal(await submit(azure,'10.0.0.12','2001:db8::1'),429);
   assert.equal(await submit(azure,'10.0.0.12','2001:db8::2'),201);
-  assert.equal(await submit(unknown,'10.0.0.12',undefined),429);
-});
-
-test('temporary proxy probe requires opt-in, expires and only logs redacted data',async t=>{
-  const {createTrainerApi}=await import('../online/trainer-api.mjs');
-  const {Readable}=require('node:stream');
-  const {EventEmitter}=require('node:events');
-  const key='TRAINER_RATE_PROBE',previous=process.env[key],marker='a'.repeat(32);
-  t.after(()=>{if(previous===undefined)delete process.env[key];else process.env[key]=previous});
-  let time=1_800_000_000_000;
-  t.mock.method(Date,'now',()=>time);
-  const logs=[];
-  t.mock.method(console,'info',line=>logs.push(line));
-  const handler=(registrationEnabled=false)=>createTrainerApi({
-    accounts:{registrationEnabled},requireHttps:false,trustAzureClientIp:true
-  });
-  async function send(api,label,ip='192.0.2.1'){
-    const req=Readable.from([Buffer.from('{')]);
-    Object.assign(req,{method:'POST',url:'/api/trainer/auth/login',socket:{remoteAddress:'10.0.0.8'},
-      headers:{'content-type':'application/json','x-neggy-probe':label&&marker+'.'+label,
-        'x-client-ip':ip,authorization:'Bearer private-test-value',cookie:'private-cookie'}});
-    const res=new EventEmitter();
-    Object.assign(res,{writeHead(code){this.statusCode=code},end(){this.emit('finish')},setHeader(){}});
-    await api(req,res);
-    assert.equal(res.statusCode,400);
-  }
-  delete process.env[key];
-  await send(handler(),'a');
-  process.env[key]=marker+':'+(time+600_001);
-  await send(handler(),'a');
-  process.env[key]=marker+':'+(time+600_000);
-  await send(handler(true),'a');
-  const api=handler();
-  await send(api,null);
-  assert.equal(logs.length,0);
-  await send(api,'a');
-  await send(api,'b','192.0.2.2');
-  const events=logs.map(JSON.parse);
-  const counters=events.filter(e=>e.limite==='login');
-  const requests=events.filter(e=>e.evento==='trainer-rate-probe');
-  assert.equal(counters.length,2);
-  assert.equal(counters[0].origen,'compartido');
-  assert.equal(counters[0].clave,counters[1].clave);
-  assert.notEqual(requests[0].cabeceras['x-client-ip'].huella,requests[1].cabeceras['x-client-ip'].huella);
-  for(const secret of [marker,'192.0.2.1','192.0.2.2','10.0.0.8','private-test-value','private-cookie']) {
-    assert.ok(!logs.join('').includes(secret));
-  }
-  time+=600_000;
-  await send(api,'a');
-  assert.equal(logs.length,6);
-  await send(handler(),'a');
-  assert.equal(logs.length,6);
+  assert.equal(await submit(azureV4,'10.0.0.12','[::ffff:198.51.100.2]:2000'),429);
+  assert.equal(await submit(azureV4,'10.0.0.12','198.51.100.3:2000'),201);
+  assert.equal(await submit(unknown,'10.0.0.12',undefined,'203.0.113.12'),429);
 });

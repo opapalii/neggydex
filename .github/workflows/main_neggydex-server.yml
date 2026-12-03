@@ -7,6 +7,9 @@ on:
   push:
     branches:
       - 'main'
+  pull_request:
+    branches:
+      - 'main'
   workflow_dispatch:
 
 jobs:
@@ -22,6 +25,15 @@ jobs:
         uses: actions/setup-node@v3
         with:
           node-version: '22.x'
+      - name: Verify trainer rate limits and probe removal
+        run: |
+          test ! -e docs/AZURE_RATE_PROBE.md
+          if git grep -nE 'TRAINER_RATE_PROBE|trainer-rate-(probe|counter)|x-neggy-probe' -- online tests docs; then
+            exit 1
+          fi
+          test_name='Azure Client-IP rate limits normalize ports and ignore untrusted headers'
+          git grep -Fq "$test_name" -- tests/trainer-accounts.cjs
+          node --test --test-name-pattern="$test_name" tests/trainer-accounts.cjs
       - name: Install production dependencies
         run: npm ci --omit=dev
 
@@ -32,8 +44,10 @@ jobs:
           path: .
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     needs: build
+    concurrency: neggydex-server-production
     permissions:
       id-token: write #This is required for requesting the JWT
       contents: read #This is required for actions/checkout
@@ -43,6 +57,11 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: node-app
+
+      - name: Require the current main revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
       
       - name: Login to Azure
         uses: azure/login@v2
