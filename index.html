@@ -4327,11 +4327,13 @@ if(typeof document!=='undefined') {
     if(securityBusy||trainerCloud?.busy())return;
     button.disabled=true;
     stopCloud();
-    try {await client.logout();service.textContent='Sesión cerrada.'}
-    catch {service.textContent='Se cerró la sesión local, pero no se pudo confirmar su revocación en el servidor.'}
+    let message='Sesión cerrada.';
+    try {await client.logout()}
+    catch {message='Se cerró la sesión local. El servidor no confirmó la revocación.'}
     finally {
       profile.hidden=true;auth.hidden=false;loginForm.reset();registerForm.reset();
       button.disabled=false;showMode('login');await refreshStatus();
+      service.textContent=message+' '+service.textContent;
     }
   });
   refreshStatus();

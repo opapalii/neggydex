@@ -386,4 +386,18 @@ test('two browsers import guest data and recover pending favorites without leaki
   await mobile.locator('#trainer-logout').click();
   await mobile.locator('#trainer-login-form').waitFor();
   assert.deepEqual(await mobile.evaluate(()=>[[...FAV],TEAMS.map(team=>team.name),JSON.parse(localStorage.getItem('neggydex_fav_v1'))]),[[7],['Costa'],[7]]);
+  await mobile.locator('#trainer-login-name').fill('Isla');
+  await mobile.locator('#trainer-login-password').fill(password);
+  await mobile.locator('#trainer-login-form button').click();
+  await mobile.locator('#trainer-profile summary').click();
+  await mobile.getByLabel('Contraseña actual').fill(password);
+  await mobile.getByLabel('Contraseña nueva').fill('nueva-isla-segura-2026');
+  await mobile.getByRole('button',{name:'Cambiar contraseña'}).click();
+  await mobile.locator('#trainer-security-status').getByText('Cambios guardados.').waitFor();
+  await desktop.locator('#cloud-sync').click();
+  await desktop.getByText('La sesión no es válida o ha caducado.').waitFor();
+  await mobile.locator('#trainer-delete').click();
+  await mobile.getByText('Cuenta eliminada.',{exact:true}).waitFor();
+  assert.equal(await accounts.isUsernameReserved('Isla'),false);
+
 });
