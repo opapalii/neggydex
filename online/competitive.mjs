@@ -42,7 +42,7 @@ function numericStats(value,max,name){
 export function rosterSets(sim,slots,format){
   check(Array.isArray(slots)&&slots.length>0&&slots.length<=6,'El equipo debe tener entre uno y seis Pokémon.');
   const dex=format?sim.Dex.forFormat(format):sim.Dex;
-  const byId=new Map(dex.species.all().filter(s=>!s.forme&&s.num>0&&s.num<=1025).map(s=>[s.num,s]));
+  const byId=new Map(dex.species.all().filter(s=>(!s.forme||s.name===s.baseSpecies)&&s.num>0&&s.num<=1025).map(s=>[s.num,s]));
   return slots.map((slot,i)=>{
     const moves=slot?.moves??slot?.mv?.map(m=>m.slug);
     check(slot&&Number.isInteger(slot.id)&&Array.isArray(moves)&&moves.length>=1&&moves.length<=4,'Puesto '+(i+1)+' sin movimientos válidos.');

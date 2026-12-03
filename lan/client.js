@@ -1,7 +1,7 @@
 // Keep this version in sync with the entry URL in index.html.
-import {Session} from './session.mjs?v=4';
-import {LanPeer} from './peer.mjs?v=4';
-import {prepareTeam} from './teams.mjs?v=4';
+import {Session} from './session.mjs?v=5';
+import {LanPeer} from './peer.mjs?v=5';
+import {prepareTeam} from './teams.mjs?v=5';
 
 const el=id=>document.getElementById('lan-'+id);
 const content=el('content');
@@ -19,6 +19,7 @@ function sync() {
   const me=state?.players.find(p=>p.id===state.id);
   const waiting=pending!==null;
   $('bt-team').inert=pvp && (waiting || !!me?.ready);
+  $('bt-format').disabled=pvp&&(waiting||!!me?.ready);
   go.hidden=pvp && !el('panel').hidden && (!state || !!state.match);
   if(pvp) {
     go.disabled=waiting;
@@ -65,7 +66,7 @@ function reject(message) {
   el('error').textContent=message;
   sync();
   if(state?.match && !state.match.state.over) {
-    $('bt-feed').textContent=message;
+    $('bt-choice-error').textContent=message;
     chosenRevision=null;
     if(!UI._res && !state.match.submitted) render();
   }
@@ -201,22 +202,26 @@ function button(label,action,disabled=false,parent=content) {
   b.disabled=disabled;
   b.onclick=action;
 }
-function start() {
+async function start() {
   if(!state) {
     el('panel').hidden=false;
     sync();
     el('name').focus();
     return;
   }
+  const lobby=state;
   const ready=!state.players.find(p=>p.id===state.id).ready;
-  const team=BT.team.filter(s=>s?.mv.length).map(s=>({id:s.id,moves:s.mv.map(m=>m.slug),item:s.item}));
+  const format=$('bt-format').value,competitive=format.startsWith('gen')?format:null;
+  const team=competitive&&ready?(await loadCompetitive()).rosterForBattle(format,BT.team):
+    BT.team.filter(s=>s?.mv.length).map(s=>({id:s.id,moves:s.mv.map(m=>m.slug),item:s.item}));
+  if(!state||state.id!==lobby.id||state.host!==lobby.host||state.room!==lobby.room||state.match)return;
   if(ready && !team.length) {
     $('bt-err').textContent='Añade al menos un Pokémon con un movimiento.';
     return;
   }
   $('bt-err').textContent='';
   pending=ready;sync();
-  send({type:'ready',ready,team});
+  send({type:'ready',ready,team,competitive});
 }
 
 function render() {
@@ -250,13 +255,13 @@ function render() {
   }
 }
 
-function commandFor(match,kind,actions){
-  send({type:'action',kind,actions,turn:match.state.turn,revision:match.revision,match:match.id});
+function commandFor(match,kind,actions,choice){
+  send({type:'action',kind,actions,choice,turn:match.state.turn,revision:match.revision,match:match.id});
 }
 function waitForRival(match,text){
   $('bt-feed').textContent=text;
   UI.lock();
-  if(match.submitted&&!state.disconnected)button('Cancelar selección',()=>{
+  if(match.submitted&&!state.disconnected&&match.canCancel!==false)button('Cancelar selección',()=>{
     chosenRevision=null;UI.lock();commandFor(match,'cancel');
   },false,$('bt-ctl'));
   button('🏳️ Rendirse',()=>{if(confirm('¿Rendirte?'))commandFor(match,'resign')},false,$('bt-ctl'));
@@ -265,6 +270,7 @@ function choose(match,relative){
   UI.choose(match.replacement?match.required.map(relative):undefined,match.replacement).then(({t,actions})=>{
     if(t==='abort'||state?.match?.id!==match.id||state.match.revision!==match.revision)return;
     chosenRevision=match.revision;
+    $('bt-choice-error').textContent='';
     waitForRival(match,'Esperando al rival…');
     commandFor(match,t,actions?.map(ac=>({...ac,slot:relative(ac.slot),target:ac.target&&relative(ac.target)})));
   });
@@ -279,7 +285,7 @@ async function showMatch({id,players,match,disconnected}){
     if(!peer && (!socket || !state.canRematch)) $('bt-res').querySelector('[onclick="btAgain()"]')?.remove();
     return;
   }
-  if(first||changed||next.over||disconnected||match.submitted)UI.pick({t:'abort'});
+  if(first||changed||next.over||disconnected||match.submitted){$('bt-choice-error').textContent='';UI.pick({t:'abort'})}
   if(first){
     shownMatch=match.id;
     chosenRevision=null;
@@ -295,8 +301,9 @@ async function showMatch({id,players,match,disconnected}){
       if(mon&&!mon.fainted)UI.log(BE.nm(mon,slot)+' entra al combate.');
     }
     if(match.revision===0)await UI.replay(match.events.filter(([type])=>type==='say'),relative,valid);
-    UI.turnHeader(Math.max(1,next.turn));
+    if(next.turn||!match.competitive)UI.turnHeader(Math.max(1,next.turn));
   } else if(changed){
+    if(match.competitive&&next.turn&&!B.turn)$('ar').removeAttribute('data-preview');
     if(match.revision===shownRevision+1)await UI.replay(match.events,relative,valid);
     else UI.log('Partida sincronizada tras la reconexión.');
     if(!valid())return;
@@ -314,11 +321,21 @@ async function showMatch({id,players,match,disconnected}){
     UI.lock();
     if(match.notice)await UI.say(match.notice);
     await UI.result(B.over,{message:match.notice|| (B.over==='draw'?'El desafío terminó en empate.':B.over==='p'?'Has ganado el desafío.':'Tu rival ha ganado el desafío.'),againLabel:peer || (socket && state?.canRematch)?'Volver al lobby':null});
-  } else if(disconnected || match.submitted || chosenRevision===match.revision || match.replacement&&!match.required.length) {
+  } else if(disconnected || match.request?.wait || match.submitted || chosenRevision===match.revision || match.replacement&&!match.required.length) {
     waitForRival(match,disconnected?'Esperando la reconexión del rival…':match.replacement&&!match.required.length?'El rival está eligiendo un sustituto…':'Esperando al rival…');
   } else if(!UI._res) {
-    if(!match.replacement)UI.turnHeader(B.turn+1);
-    choose(match,relative);
+    if(match.competitive){
+      const {chooseCompetitive}=await loadCompetitive();
+      void chooseCompetitive(match).then(({t,choice})=>{
+        if(t==='abort'||state?.match?.id!==match.id||state.match.revision!==match.revision)return;
+        chosenRevision=match.revision;
+        waitForRival(match,'Esperando al rival…');
+        commandFor(match,t,undefined,choice);
+      }).catch(e=>reject(e.message));
+    }else{
+      if(!match.replacement)UI.turnHeader(B.turn+1);
+      choose(match,relative);
+    }
   }
 }
 
@@ -354,6 +371,10 @@ function validEvent(e) {
     case 'hit': return hp(arg) && Number.isFinite(data?.eff) && (data.dmg==null||hp(data.dmg));
     case 'hp': return hp(arg);
     case 'megaAnim': return validMon(arg);
+    case 'detail': case 'transform':
+      return arg&&typeof arg==='object'&&!Array.isArray(arg)&&Object.keys(arg).every(key=>
+        ['shownAbility','shownItem','revealedMoves','name','key','types','lv','visualForm','tera','zPower'].includes(key))&&
+        (!arg.types||arg.types.every(t=>Object.hasOwn(TYPES,t)));
     case 'hud': return (arg==null || Object.hasOwn(STL,arg))&&data&&typeof data==='object';
     case 'attack': return slug(arg?.slug)&&Object.hasOwn(TYPES,arg.t)&&Object.hasOwn(CAT,arg.c)&&slot(data);
     case 'miss': return slot(arg);
@@ -368,12 +389,18 @@ function validState(msg,online=false){
   const m=msg.match;
   if(!m)return true;
   const doubles=m.state?.format==='doubles';
-  return typeof m.id==='string' && m.sides?.p===msg.host && m.sides?.a===msg.players.find(p=>p.id!==msg.host)?.id &&
-    typeof m.notice==='string' && typeof m.submitted==='boolean' && hp(m.state?.turn) && hp(m.revision) &&
-    [null,'p','a','draw'].includes(m.state.over) && ['singles','doubles'].includes(m.state.format) &&
-    validSide(m.state.p,doubles,msg.id===msg.host) && validSide(m.state.a,doubles,msg.id!==msg.host) &&
-    typeof m.replacement==='boolean' && Array.isArray(m.required) && m.required.every(slot) &&
-    Array.isArray(m.events) && m.events.every(validEvent);
+  const common=typeof m.id==='string'&&m.sides?.p===msg.host&&m.sides?.a===msg.players.find(p=>p.id!==msg.host)?.id&&
+    typeof m.notice==='string'&&typeof m.submitted==='boolean'&&hp(m.state?.turn)&&hp(m.revision)&&
+    [null,'p','a','draw'].includes(m.state.over)&&['singles','doubles'].includes(m.state.format)&&Array.isArray(m.events)&&m.events.every(validEvent);
+  if(!common)return false;
+  if(m.competitive){
+    const board=s=>Array.isArray(s?.team)&&s.team.length<=2&&s.team.every(x=>x==null||validMon(x))&&hp(s.remaining)&&
+      Array.isArray(s.preview)&&s.preview.length<=6&&s.preview.every(x=>all[x?.id-1]?.id===x.id&&typeof x.name==='string');
+    return /^gen[79][a-z0-9]+$/.test(m.competitive)&&m.state.competitive===true&&board(m.state.p)&&board(m.state.a)&&
+      (m.request===null||typeof m.request==='object'&&typeof m.request.side?.name==='string'&&Array.isArray(m.request.side?.pokemon));
+  }
+  return validSide(m.state.p,doubles,msg.id===msg.host)&&validSide(m.state.a,doubles,msg.id!==msg.host)&&
+    typeof m.replacement==='boolean'&&Array.isArray(m.required)&&m.required.every(slot);
 }
 
 function changeTransport() {
@@ -478,7 +505,7 @@ el('code-form').onsubmit=event=>{
   send({type:'code',code:el('code').value.trim()});
 };
 
-battlePvp={start,sync,reset,rematch:()=>send({type:'lobby'})};
+battlePvp={start:()=>start().catch(e=>reject(e.message)),sync,reset,rematch:()=>send({type:'lobby'})};
 if(sessionStorage.getItem(resumeKey)){
   BT.mode='pvp';el('panel').hidden=false;el('transport').value='online';changeTransport();
   connectOnline('',sessionStorage.getItem(resumeKey));

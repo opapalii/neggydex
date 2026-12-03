@@ -1304,6 +1304,53 @@ main:has(.bintro:not([hidden])){z-index:100}
   #bt-game .mico2{display:none}
   #bt-game .mc .mm{font-size:.71rem}
 }
+#team-competitive{margin:16px 0}
+#team-competitive :is(button,select,textarea){scroll-margin-top:95px;scroll-margin-bottom:75px}
+#team-competitive label{display:block;margin:10px 0 5px}
+#team-showdown{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+#bt-choice-error:empty{display:none}
+#bt-choice-error{color:var(--bad);white-space:pre-line}
+#team-comp-status{white-space:pre-line;margin-top:8px;color:var(--text)}
+#bt-game .battle-info{grid-column:1/-1;padding:8px 14px;border-top:1px solid var(--line);color:var(--text)}
+#bt-inspect-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px}
+#bt-inspect-list section{padding:7px 9px;border:1px solid var(--line);border-radius:6px}
+#ar .hud{width:min(230px,40%);padding:6px 9px;border-radius:8px;background:#1a293a}
+#ar .hud .hh{margin-bottom:3px}
+#ar .hud .hud-side{font-size:.6rem}
+#ar .hud .hpb{height:6px;margin-block:3px}
+#ar .bsp::after{width:110%;height:13%;bottom:-5%;background:#10232faa;filter:blur(3px)}
+#ar .bsp::before{content:"";position:absolute;inset:auto -12% -10%;height:23%;border-radius:50%;z-index:-2;
+  background:repeating-linear-gradient(3deg,#9aa37433 0 3px,#374d3b55 3px 6px),radial-gradient(ellipse,#344c3bb8 20%,#657d6780 55%,transparent 72%)}
+#ar .bsp[data-choosing]::before{background:radial-gradient(ellipse,#f4d27633 32%,#f4d276 55%,transparent 71%)}
+#ar .bsp[data-choosing=target]::before{background:radial-gradient(ellipse,#81e9fc38 32%,#81e9fc 55%,transparent 71%)}
+#ar[data-preview]{height:125px;min-height:0}
+#bt-game .ctl:has(.competitive-preview){grid-template-columns:minmax(0,1fr)}
+#bt-game .ctl:has(.competitive-preview) :is(.battle-history,.battle-info){display:none}
+#bt-game .ctl:has(.competitive-preview) .battle-actions{padding:14px}
+
+.target-marker{position:absolute;z-index:9;left:var(--ax);top:var(--ay);translate:-50% -50%;width:44px;height:44px;border:2px solid #90e9ff;border-radius:50%;background:#102837ad;color:transparent;font-size:0}
+.target-marker::after{content:"+";font:700 1.4rem system-ui;color:#fff}
+.target-marker[data-slot=p]{--ax:26%;--ay:62%}.target-marker[data-slot=p2]{--ax:46%;--ay:70%}
+.target-marker[data-slot=a]{--ax:63%;--ay:49%}.target-marker[data-slot=a2]{--ax:81%;--ay:58%}
+#bt-game .mc{border-inline-start:5px solid var(--t);color:var(--text)}
+#bt-game .mc :is(.mm,small){color:var(--text)}
+.battle-history .ln{padding-inline-start:7px;border-inline-start:2px solid transparent}
+.battle-history .ln:is(.damage,.dmg){border-color:#f38d8d;color:#ffb6b6}
+.battle-history .ln.heal{border-color:#84e6ae;color:#b8f5cd}
+.battle-history .ln.ability{border-color:#a6c5ff;color:#c6d9ff}
+.battle-history .ln.item{border-color:#f5d992;color:#fde6ae}
+.battle-history .ln:is(.status,.stats){border-color:#cea5fa;color:#e3c9ff}
+.competitive-preview{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.competitive-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:6px}
+.competitive-roster .sw,.competitive-roster>span{display:flex;align-items:center;min-height:44px;gap:6px;padding:3px 6px;overflow-wrap:anywhere}
+.competitive-roster img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated}
+.competitive-roster [aria-pressed=true]{border-color:#7dd8ed;box-shadow:inset 0 0 0 2px #7dd8ed}
+@media(max-width:700px){
+  #ar[data-doubles] .hud{width:calc(50% - 1rem);padding:5px 6px}
+  .competitive-roster{grid-template-columns:minmax(0,1fr)}
+  .competitive-roster .sw,.competitive-roster>span{font-size:.8rem}
+  .competitive-roster img{width:27px;height:27px}
+}
 #lan-panel [hidden],#bt-go[hidden]{display:none}
 #lan-panel textarea{width:100%;font:inherit}
 #lan-panel label{display:grid;gap:4px}
@@ -1670,6 +1717,18 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <button class="btn alt" onclick="teamExport()">📤 Exportar</button><button class="btn alt" onclick="teamImport()">📥 Importar</button>
     </div>
   </div>
+  <details class="panel" id="team-competitive" ontoggle="if(this.open)loadCompetitive().then(m=>m.prepareBuilder()).catch(e=>$('team-comp-status').textContent=e.message)">
+    <summary>Formato Showdown y legalidad competitiva</summary>
+    <label>Validar para <select id="team-comp-format"></select></label>
+    <label for="team-showdown">Texto de Showdown</label>
+    <textarea id="team-showdown" rows="8" maxlength="16000" cols="44" placeholder="Pikachu @ Light Ball"></textarea>
+    <div class="acts">
+      <button class="btn alt" id="team-showdown-import">Importar al borrador</button>
+      <button class="btn alt" id="team-showdown-export">Exportar borrador</button>
+      <button class="btn alt" id="team-showdown-check">Validar equipo</button>
+    </div>
+    <p id="team-comp-status" role="status"></p>
+  </details>
   <h3 class="sect">Mis equipos guardados</h3>
   <div class="saved" id="saved"></div>
   <div class="slots" id="slots"></div>
@@ -1677,7 +1736,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 </section>
 <section class="view" id="v-battle">
   <div id="bt-prep">
-    <div class="thead arena-cover"><img class="arena-landscape" src="assets/estadio.png" alt="" width="400" height="178"><div class="arena-cover-copy"><h2>Arena de combate</h2><p class="hint" style="margin:0">Prepara hasta seis Pokémon de nivel 50 y elige rival.</p></div></div>
+    <div class="thead arena-cover"><img class="arena-landscape" src="assets/estadio.png" alt="" width="400" height="178"><div class="arena-cover-copy"><h2>Arena de combate</h2><p class="hint" style="margin:0">Elige formato y prepara hasta seis Pokémon.</p></div></div>
     <div class="modes" id="bt-modes"></div>
     <div class="panel" id="bt-difficulty"><h3>Dificultad</h3><div class="diffs" id="bt-diffs"></div></div>
     <div class="panel">
@@ -1687,7 +1746,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
             <button class="btn alt" onclick="btRandom()">🎲 Aleatorio</button><button class="btn alt danger" onclick="btClear()">Vaciar</button></div></div>
         <div class="slots" id="bt-slots"></div>
       </div>
-      <label class="bopt" for="bt-format">Formato</label> <select id="bt-format"><option value="singles">Individual</option><option value="doubles">Dobles</option></select>
+      <label class="bopt" for="bt-format">Formato</label> <select id="bt-format"><optgroup label="Combate libre personalizado"><option value="singles">Individual libre</option><option value="doubles">Dobles libre</option></optgroup><optgroup label="Competitivo"><option value="gen9ou">Individual 6v6 · OU (SV)</option><option value="gen9bssregi">Individual 3v3 · Reg. I (SV)</option><option value="gen9doublesou">Dobles 6v6 · DUO (SV)</option><option value="gen9vgc2024regg">VGC 4v4 · Regulación G (SV)</option><option value="gen9vgc2025regi">VGC 4v4 · Regulación I (SV)</option><option value="gen7ou">Individual 6v6 · OU (USUM)</option></optgroup></select>
       <button class="go" id="bt-go" onclick="btStart()">⚔️ Comenzar combate</button>
       <div class="berr" id="bt-err"></div>
     </div>
@@ -1744,10 +1803,13 @@ input::placeholder{color:#a7b6ce;opacity:1}
     </div>
     <div class="ctl">
       <p class="battle-feed" id="bt-feed" role="status" aria-atomic="true"></p>
-      <div class="cp battle-actions"><div class="cbox" id="bt-ctl"></div></div>
+      <div class="cp battle-actions"><p id="bt-choice-error" role="alert"></p><div class="cbox" id="bt-ctl"></div></div>
       <details class="cp battle-history" id="bt-history">
         <summary>Registro de combate</summary>
         <div class="blog" id="bt-log" tabindex="0" role="region" aria-label="Historial del combate"></div>
+      </details>
+      <details class="battle-info" id="bt-inspect" hidden>
+        <summary>Información revelada en combate</summary><div id="bt-inspect-list"></div>
       </details>
       <div class="battle-settings">
         <label for="bt-motion">Velocidad</label>
@@ -1784,7 +1846,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <button class="totop" id="top" aria-label="Volver arriba">↑</button>
 <div class="overlay" id="ov"><div class="modal" id="md" role="dialog" aria-modal="true" aria-labelledby="mh-name"></div></div>
 
-<script src="battle.js?v=4"></script>
+<script src="battle.js?v=5"></script>
 <script>
 const $=id=>document.getElementById(id);
 const API='https://pokeapi.co/api/v2/';
@@ -2843,6 +2905,8 @@ const UI={
     const arena=$('ar');
     arena.querySelectorAll('.second-slot').forEach(el=>el.remove());
     arena.toggleAttribute('data-doubles',B.format==='doubles');
+    arena.toggleAttribute('data-preview',B.competitive&&!B.turn);
+    $('bt-inspect').hidden=!B.competitive;$('bt-inspect-list').replaceChildren();
     for(const side of ['p','a']){
       if(B.format==='doubles'){
         const sprite=UI.wr(side).cloneNode(true),hud=UI.hudEl(side).cloneNode(true);
@@ -2855,6 +2919,7 @@ const UI={
       }
     }
     $('bt-intro').hidden=true;
+    $('bt-choice-error').textContent='';
     UI.motion();UI.field({});
     $('bt-history').open=innerWidth>850;
     $('bt-feed').textContent='Preparando el combate…';
@@ -2865,17 +2930,34 @@ const UI={
   /* --- HUD y barras de PS --- */
   hud(s){
     const m=BE.act(s),h=UI.hudEl(s);
-    h.querySelector('.nm').textContent=BE.nm(m,s);h.querySelector('.htp').innerHTML=m.types.map(badge).join('');h.querySelector('.lv').textContent='Nv. '+m.lv+(m.megaOn?' · 💎 Mega':teamOf(s)==='p'&&m.item?' · 🎒 '+m.item.n:'');
+    h.querySelector('.nm').textContent=BE.nm(m,s);h.querySelector('.htp').innerHTML=m.types.map(badge).join('');h.querySelector('.lv').textContent='Nv. '+m.lv+(m.tera?' · Tera '+m.tera:m.megaOn?' · 💎 Mega':teamOf(s)==='p'&&m.item?' · 🎒 '+m.item.n:'');
     const st=h.querySelector('.stx');st.textContent=m.status?STL[m.status]:'';st.className='stx'+(m.status?' st-'+m.status:'');
-    const team=B[teamOf(s)].team;
+    const side=B[teamOf(s)],team=side.team;
+    if(B.competitive){
+      h.querySelector('.pips').textContent=side.remaining+' en pie';
+      h.querySelector('.pips').setAttribute('aria-label',side.remaining+' Pokémon en pie');
+    }else{
     h.querySelector('.pips').setAttribute('aria-label',team.filter(x=>!x.fainted).length+' de '+team.length+' Pokémon en pie');
     h.querySelector('.pips').innerHTML=team.map(x=>`<i class="${x.fainted?'ko':x.hidden?'unknown':'ok'}" title="${esc(x.hidden?'Sin revelar':x.name+(x.fainted?' · Debilitado':''))}"></i>`).join('');
-    const stages=Object.entries(m.stg||{}).filter(([,n])=>n).map(([k,n])=>STN[k]+' '+(n>0?'+':'')+n).join(' · ');
+    }
+    const stages=Object.entries(m.stg||{}).filter(([,n])=>n).map(([k,n])=>(STN[k]||STN[{accuracy:'acc',evasion:'eva'}[k]]||k)+' '+(n>0?'+':'')+n).join(' · ');
     h.tabIndex=0;
-    h.title=[m.name,...m.types.map(tn),m.status?STL[m.status]:'',stages,m.shownAbility].filter(Boolean).join(' · ');
+    h.title=[m.name,...m.types.map(tn),m.status?STL[m.status]:'',stages,m.shownAbility,m.shownItem,...(m.revealedMoves??[])].filter(Boolean).join(' · ');
     h.setAttribute('aria-label',h.title);
     h.querySelector('.htp').insertAdjacentHTML('beforeend',stages?`<small class="battle-stages">${esc(stages)}</small>`:'');
     UI.paintHp(s,UI.shown[s]);
+    if(B.competitive)UI.inspect();
+  },
+  inspect(){
+    const list=$('bt-inspect-list');list.replaceChildren();
+    for(const slot of ['p','a'].flatMap(BE.slots)){
+      const mon=BE.act(slot);
+      if(!mon)continue;
+      const card=document.createElement('section'),title=document.createElement('strong'),info=document.createElement('p');
+      title.textContent=mon.name;
+      info.textContent=[mon.tera?'Tera '+mon.tera:null,mon.shownAbility,mon.shownItem,...(mon.revealedMoves??[])].filter(Boolean).join(' · ')||'Sin acciones reveladas';
+      card.append(title,info);list.append(card);
+    }
   },
   paintHp(s,v){
     const m=BE.act(s),h=UI.hudEl(s),pct=Math.max(0,v/m.maxHp*100),bar=h.querySelector('.hpb i');
@@ -2890,7 +2972,7 @@ const UI={
   },
   /* --- sprites --- */
   sprite(s,m){
-    const el=UI.el(s),p=all[m.id-1],mg=m.megaOn&&m.mega,own=teamOf(s)==='p';
+    const el=UI.el(s),p=all[m.id-1],mg=m.megaOn&&m.mega||m.visualForm&&m,own=teamOf(s)==='p';
     if(s==='a'){
       const habitat=habitats[p.types[0]];
       $('ar').querySelector('.arena-landscape').src=habitat?'assets/marea/'+habitat+'.webp':'assets/estadio.png';
@@ -2981,25 +3063,29 @@ const UI={
     else if(i.eff<1){UI.pop(o,'No muy eficaz…','pop-bad');UI.log('No es muy eficaz...','bad')}
     await sleep(170);await UI.hp(o);
     const damage=teamOf(o)==='p'?i.dmg+' PS':UI.hpDelta(m,i.before);
-    UI.log(`${BE.nm(m,o)} perdió ${damage}.`,'dmg');
+    UI.log(`${BE.nm(m,o)} perdió ${damage}.`,'damage');
   },
   /* --- mensajes y registro --- */
   log(t,c){const l=$('bt-log'),d=document.createElement('div');d.className='ln '+(c||'');d.textContent=t;l.appendChild(d);l.scrollTop=l.scrollHeight},
   turnHeader(n){$('b-turn').textContent='Turno '+n;const l=$('bt-log');if(l.dataset.turn===String(n))return;l.dataset.turn=n;const d=document.createElement('div');d.className='lt';d.textContent='Turno '+n;l.appendChild(d);l.scrollTop=l.scrollHeight},
-  async say(t){UI.log(t);$('bt-feed').textContent=t;await sleep(540)},
-  field(field){
-    const labels=Object.values(field).map(x=>x.label);
+  async say(t,kind){UI.log(t,kind);$('bt-feed').textContent=t;await sleep(540)},
+  field(field,relative=s=>s){
+    const labels=Object.entries(field).map(([key,x])=>{
+      const side=/^[pa]-/.test(key)?(relative(key[0])==='p'?'Tu lado: ':'Rival: '):'';
+      const duration=x.duration?Math.max(1,x.duration-x.elapsed)+' t':x.elapsed>0?x.elapsed+' t activo':'';
+      return side+x.label+(x.layers>1?' ×'+x.layers:'')+(duration?' · '+duration:'');
+    });
     $('b-field').hidden=!labels.length;
     $('b-field').textContent=labels.join(' · ');
-    $('ar').dataset.weather=field.weather?.slug||'';
-    $('ar').dataset.terrain=field.terrain?.slug||'';
+    $('ar').dataset.weather=({raindance:'rain-dance',sunnyday:'sunny-day',snow:'snowscape'})[field.weather?.slug]||field.weather?.slug||'';
+    $('ar').dataset.terrain=field.terrain?.slug||Object.keys(field).find(k=>/terrain$/.test(k))?.replace(/terrain$/,'-terrain')||'';
   },
   async replay(events,relative=s=>s,valid=()=>true){
     for(const [type,who,arg,data] of events){
       if(!valid())return;
       if(type==='turn'){UI.turnHeader(who);continue}
-      if(type==='say'){await UI.say(who);continue}
-      if(type==='field'){UI.field(who);if(!$('b-field').hidden)await UI.anim($('b-field'),[{opacity:.4},{opacity:1}],{duration:280});continue}
+      if(type==='say'){await UI.say(who,arg);continue}
+      if(type==='field'){UI.field(who,relative);if(!$('b-field').hidden)await UI.anim($('b-field'),[{opacity:.4},{opacity:1}],{duration:280});continue}
       const s=relative(who), mon=BE.act(s);
       switch(type){
         case 'switchIn': {
@@ -3007,6 +3093,15 @@ const UI={
           side[s.length===1?'i':'j']=arg;side.team[arg]=structuredClone(data);
           UI.switchIn(s,side.team[arg]);break;
         }
+        case 'detail':if(mon){Object.assign(mon,arg);UI.hud(s)}break;
+        case 'transform':
+          if(mon){
+            Object.assign(mon,arg);
+            if(arg.visualForm)await UI.megaAnim(s,mon);
+            else if(!UI.still()&&!UI.instant())await UI.fx('ring','#b6ecff',s,s);
+            UI.hud(s);
+          }
+          break;
         case 'megaAnim':
           Object.assign(mon,structuredClone(arg));UI.shown[s]=mon.hp;await UI.megaAnim(s,mon);break;
         case 'hit': {
@@ -3016,7 +3111,7 @@ const UI={
           const before=mon.hp,diff=arg-before;mon.hp=arg;
           if(diff>0&&!UI.still()&&!UI.instant())await UI.fx('ring','#78d795',s,s);
           await UI.hp(s);
-          if(diff)UI.log(`${BE.nm(mon,s)} ${diff>0?'recuperó':'perdió'} ${teamOf(s)==='a'?UI.hpDelta(mon,before):Math.abs(diff)+' PS'}.`,'dmg');
+          if(diff)UI.log(`${BE.nm(mon,s)} ${diff>0?'recuperó':'perdió'} ${teamOf(s)==='a'?UI.hpDelta(mon,before):Math.abs(diff)+' PS'}.`,diff>0?'heal':'damage');
           break;
         }
         case 'hud':mon.status=arg;mon.stg=data;UI.hud(s);break;
@@ -3086,7 +3181,7 @@ const UI={
     UI.log(w==='draw'?'Empate.':w==='p'?'Victoria.':'Derrota.');
     await sleep(400);
     const win=w==='p',draw=w==='draw',again=againLabel?'<button class="btn" onclick="btAgain()">'+esc(againLabel)+'</button>':'',menu='<button class="btn alt" onclick="btMenu()">Volver al menú</button>';
-    $('bt-res').innerHTML=`<div class="rc"><div class="big">${draw?'⚖️':win?'🏆':'💀'}</div><h2>${draw?'EMPATE':win?'VICTORIA':'DERROTA'}</h2><p>${esc(message??(draw?'El combate terminó en empate.':win?'Has derrotado a '+BE.tn()+'.':B.resigned?'Te has rendido.':'Todos tus Pokémon se han debilitado.'))}</p><p class="rs">Turnos: ${B.turn} · Pokémon en pie: ${BE.alive('p').length}/${B.p.team.length}</p><div class="row2">${win?menu+again:again+menu}</div></div>`;
+    $('bt-res').innerHTML=`<div class="rc"><div class="big">${draw?'⚖️':win?'🏆':'💀'}</div><h2>${draw?'EMPATE':win?'VICTORIA':'DERROTA'}</h2><p>${esc(message??(draw?'El combate terminó en empate.':win?'Has derrotado a '+BE.tn()+'.':B.resigned?'Te has rendido.':'Todos tus Pokémon se han debilitado.'))}</p><p class="rs">Turnos: ${B.turn} · Pokémon en pie: ${B.competitive?B.p.remaining:BE.alive('p').length}${B.competitive?'':'/'+B.p.team.length}</p><div class="row2">${win?menu+again:again+menu}</div></div>`;
     $('bt-res').hidden=false;
     if(win&&!UI.still()&&!UI.instant())for(let i=0;i<46;i++){const c=document.createElement('i');c.className='cf';
       c.style.cssText='left:'+Math.random()*100+'%;background:'+['#ff7a6b','#f6c76c','#7ddc9a','#8ab4ff','#c9a0ff'][i%5]+';animation-delay:'+(Math.random()*1.2)+'s;animation-duration:'+(2.4+Math.random()*1.8)+'s';$('bt-res').appendChild(c)}
@@ -3096,6 +3191,7 @@ const UI={
 /* ==========================================================================
    COMBATE · pantalla de preparación, equipo del jugador y bucle de partida
    ========================================================================== */
+const loadCompetitive=()=>import('./lan/competitive-ui.mjs?v=14');
 const BMODES=[
   {id:'ai',icon:'🤖',name:'Combate contra IA',desc:'Lucha contra un entrenador controlado por la IA.'},
   {id:'pvp',icon:'🌐',name:'PvP online',desc:'Desafía a otro jugador por LAN o por internet.'}
@@ -3173,7 +3269,7 @@ function btClear(){BT.team=Array(6).fill(null);btRender()}
 async function btImport(v){
   const owner=trainerCloud;
   const src=v==='cur'?TEAM.m:(TEAMS.find(t=>t.id===v)||{}).m;if(!src)return;
-  const team=Array(6).fill(null).map((_,i)=>src[i]?{id:src[i].id,mv:(src[i].mv||[]).filter(m=>!EXCL.has(m.slug)).map(m=>BD.brief(m.slug))}:null);
+  const team=Array(6).fill(null).map((_,i)=>src[i]?{...src[i],mv:(src[i].mv||[]).map(m=>({...BD.brief(m.slug),...m}))}:null);
   try{await Promise.all(team.map(async s=>{if(!s)return;await getMon(s.id);if(!s.mv.length)s.mv=(await BD.pickMoves(s.id)).map(x=>BD.brief(x))}))}catch(e){}
   if(owner===trainerCloud&&!$('bt-team').inert){BT.team=team;btRender()}
 }
@@ -3192,15 +3288,22 @@ async function btStart(){
     else $('bt-err').textContent='No se pudo cargar el modo PvP.';
     return;
   }
-  const team=BT.team.filter(s=>s&&s.mv.length);
+  const team=BT.team.filter(s=>s&&s.mv.some(m=>!EXCL.has(m.slug))).map(s=>({...s,mv:s.mv.filter(m=>!EXCL.has(m.slug))}));
   const format=$('bt-format').value;
+  if(format.startsWith('gen')){
+    const go=$('bt-go'),label=go.textContent;go.disabled=true;go.textContent='Cargando simulador…';$('bt-err').textContent='';
+    try{await (await loadCompetitive()).playCompetitiveOffline(format)}
+    catch(e){btShowPrep();$('bt-err').textContent=e.message}
+    finally{go.disabled=false;go.textContent=label}
+    return;
+  }
   if(team.length<(format==='doubles'?2:1)){$('bt-err').textContent=format==='doubles'?'Añade dos Pokémon con movimientos para jugar en dobles.':'Añade al menos un Pokémon con un movimiento.';return}
   const go=$('bt-go');$('bt-modes').inert=true;go.disabled=true;go.textContent='Preparando combate…';$('bt-err').textContent='';
   try{
     const [pt,plan]=await Promise.all([Promise.all(team.map(s=>BD.mon(s.id,s.mv.map(m=>m.slug),s.item))),BD.plan(BT.diff)]);
     const at=await Promise.all(plan.filter(x=>x.slugs.length).map(x=>BD.mon(x.id,x.slugs,x.item)));
     if(at.length<(format==='doubles'?2:1))throw Error('No hay suficientes Pokémon para el equipo rival.');
-    B.trainer=newTrainer();B.diff=BT.diff;B.p={team:pt,i:0,megaUsed:false};B.a={team:at,i:0,megaUsed:false};B.aiLastSwitch=-9;B.turn=0;B.over=null;B.busy=false;B.resigned=false;B.field={};B.format=format;
+    B.trainer=newTrainer();B.diff=BT.diff;B.p={team:pt,i:0,megaUsed:false};B.a={team:at,i:0,megaUsed:false};B.aiLastSwitch=-9;B.turn=0;B.over=null;B.busy=false;B.resigned=false;B.field={};B.format=format;B.competitive=false;
     if(format==='doubles'){B.p.j=1;B.a.j=1}
     $('bt-modes').inert=false;go.disabled=false;go.textContent='⚔️ Comenzar combate';
     await btLoop();return;
@@ -3211,7 +3314,7 @@ function showBattleState(next,own='p'){
   const rival=own==='p'?'a':'p';
   B.p=structuredClone(next[own]);B.a=structuredClone(next[rival]);
   B.turn=next.turn;B.over=next.over===own?'p':next.over===rival?'a':next.over;
-  B.format=next.format;B.field=next.field;
+  B.format=next.format;B.field=next.field;B.competitive=!!next.competitive;B.fieldOwn=own;
 }
 function paintBattleState(first=false){
   const entering=[];
@@ -3226,7 +3329,8 @@ function paintBattleState(first=false){
     UI.shown[s]=mon.hp;UI.hud(s);
     UI.wr(s).style.opacity=mon.fainted?0:1;
   }
-  UI.field(B.field||{});
+  $('ar').toggleAttribute('data-preview',B.competitive&&!B.turn);
+  UI.field(B.field||{},s=>B.fieldOwn==='a'?BE.other(s):s);
   return Promise.all(entering);
 }
 async function btLoop(){
@@ -4201,7 +4305,7 @@ function fSprite(img,f,shiny){
 })();
 init();
 </script>
-<script type="module" src="lan/client.js?v=4"></script>
+<script type="module" src="lan/client.js?v=5"></script>
 <script type="module" id="trainer-client">
 const TRAINER_API='https://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net';
 
@@ -4370,6 +4474,7 @@ if(typeof document!=='undefined') {
     }
   }
   function stopCloud(){
+    $('team-showdown').value='';$('team-comp-status').textContent='';
     savedCard=null;loginForm.reset();registerForm.reset();cardForm.reset();
     $('trainer-sprite').removeAttribute('src');
     $('trainer-sprite').alt='';
@@ -4397,6 +4502,7 @@ if(typeof document!=='undefined') {
   }
   function startCloud(initial){
     if(!initial)return;
+    $('team-showdown').value='';$('team-comp-status').textContent='';
     guest={...snapshot(),draft:structuredClone(TEAM),battle:structuredClone({team:BT.team,diff:BT.diff})};
     let base=initial,uncertain=null,timer,busy=false,dirty=false,blocked=false,stopped=false,retries=0;
     const message=text=>{$('cloud-status').textContent=text};
