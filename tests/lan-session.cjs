@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {createBattleEngine}=require('../battle.js');
+const {createBattleEngine,battleRecorder}=require('../battle.js');
 
 const species=new Set([25,26,130]);
 const moves={
@@ -22,7 +22,7 @@ const setup=async()=>{
       item:item?{k:item}:null,stg:{atk:0,def:0,spa:0,spd:0,spe:0}
     })
   });
-  return new Session(createBattleEngine,prepare);
+  return new Session(createBattleEngine,prepare,battleRecorder);
 };
 const slot=(id,moves=['tackle'],item)=>({id,moves,item});
 
@@ -63,7 +63,7 @@ test('host authority, teams, hidden choices, stale and duplicate moves, disconne
   assert.equal(s.match,null);
 });
 
-test('a fainted Pokémon is replaced by the next healthy teammate',async()=>{
+test('a fainted Pokémon waits for a valid manual replacement',async()=>{
   const s=await setup();
   for(const [id,type] of [['host','create'],['guest','join']]) {
     await s.receive(id,{type,name:id},id==='host');
@@ -76,6 +76,19 @@ test('a fainted Pokémon is replaced by the next healthy teammate',async()=>{
   await s.receive('host',action);
   await s.receive('guest',action);
   assert.equal(m.state.a.team[0].hp,0);
-  assert.equal(m.state.a.i,1);
+  assert.equal(m.state.a.i,0);
   assert.equal(m.state.over,null);
+  assert.deepEqual(s.snapshot('guest').match.required,['a']);
+  assert.deepEqual(s.snapshot('host').match.required,[]);
+  assert.equal(s.snapshot('host').match.state.a.team[1].hidden,true);
+  const replace={...action,kind:'replace',turn:1,revision:1,actions:[{slot:'a',t:'switch',i:0}]};
+  await assert.rejects(s.receive('guest',replace),/Acción inválida/);
+  await assert.rejects(s.receive('host',replace),/Acción inválida/);
+  await s.receive('guest',{...replace,actions:[{slot:'a',t:'switch',i:1}]});
+  assert.equal(m.state.a.i,1);
+  assert.equal(m.state.turn,1);
+  assert.equal(m.revision,2);
+  assert.equal(s.snapshot('host').match.state.a.team[1].id,26);
+  assert.deepEqual(s.snapshot('host').match.state.a.team[1].mv,[]);
+  await assert.rejects(s.receive('guest',replace),/turno/);
 });

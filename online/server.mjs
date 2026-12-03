@@ -18,6 +18,7 @@ export function createOnlineServer({
   origin=process.env.ONLINE_ORIGIN||'https://neggy.dev',
   limit=Number(process.env.MAX_WS_CONNECTIONS||5),
   roomTTL=5*MINUTE,
+  reconnectTTL=30_000,
   now=Date.now,
   prepareTeam=createTeamLoader(),
   trainerEnabled=process.env.TRAINER_API_ENABLED==='true' && process.env.TRAINER_SECURITY_REVIEWED==='true',
@@ -38,7 +39,7 @@ export function createOnlineServer({
   const wss=new WebSocketServer({noServer:true,maxPayload:8192});
   const players=new Map(), codes=new Map(), challenges=new Map(), rooms=new Set();
   const send=(p,msg)=>{
-    if(p.socket.readyState===WebSocket.OPEN) {
+    if(p.socket?.readyState===WebSocket.OPEN) {
       if(p.socket.bufferedAmount>256*1024) p.socket.terminate();
       else p.socket.send(JSON.stringify(msg));
     }
@@ -68,14 +69,15 @@ export function createOnlineServer({
         const missing=room.people.find(q=>q!==p);
         snapshot.players.push({...entry(missing),ready:false});
       }
-      send(p,{...snapshot,host:room.host.id,room:room.id,canRematch:room.session.players.size===2});
+      send(p,{...snapshot,host:room.host.id,room:room.id,canRematch:room.session.players.size===2,
+        resume:p.resume??null,disconnected:room.people.some(q=>!players.has(q.id))});
     }
   }
   function release(room,message) {
     rooms.delete(room);
     for(const p of room.people) {
       if(p.room!==room) continue;
-      p.room=null;
+      p.room=null;clearTimeout(p.disconnectTimer);p.resume=null;
       send(p,{type:'left',message});
     }
     directory();
@@ -86,9 +88,9 @@ export function createOnlineServer({
     return task;
   }
   function pair(host,guest) {
-    const room={id:randomUUID(),host,people:[host,guest],session:new Session(battle.createBattleEngine,prepareTeam),
+    const room={id:randomUUID(),host,people:[host,guest],session:new Session(battle.createBattleEngine,prepareTeam,battle.battleRecorder,battle.battleRandom),
       queue:Promise.resolve(),expires:now()+roomTTL};
-    for(const p of room.people) {clearSearch(p);p.room=room}
+    for(const p of room.people) {clearSearch(p);p.room=room;p.resume=p.resumable?randomUUID():null}
     rooms.add(room);
     enqueue(room,async()=>{
       await room.session.receive(host.id,{type:'create',name:host.name},true);
@@ -100,7 +102,7 @@ export function createOnlineServer({
     clearSearch(p);
     const room=p.room;
     if(!room) {directory();return}
-    p.room=null;
+    p.room=null;clearTimeout(p.disconnectTimer);p.resume=null;
     enqueue(room,()=>{
       if(!rooms.has(room)) return;
       room.session.leave(p.id);
@@ -108,6 +110,33 @@ export function createOnlineServer({
       else {room.expires=now()+roomTTL;publish(room);directory()}
     });
   }
+  function disconnect(p) {
+    players.delete(p.id);
+    const room=p.room;
+    if(!p.resume||!room){leave(p);return}
+    p.socket=null;
+    p.disconnectTimer=setTimeout(()=>leave(p),reconnectTTL);
+    p.disconnectTimer.unref();
+    enqueue(room,()=>{if(rooms.has(room))publish(room)});
+    directory();
+  }
+
+  async function restore(connection,token) {
+    check(typeof token==='string' && /^[a-f0-9-]{36}$/.test(token),'La reconexión ha caducado.');
+    const room=[...rooms].find(r=>r.expires>now() && r.people.some(q=>q.resume===token && q.room===r && !q.socket));
+    check(room,'La reconexión ha caducado.');
+    return enqueue(room,()=>{
+      const p=room.people.find(q=>q.resume===token && q.room===room && !q.socket);
+      check(p && rooms.has(room) && connection.socket.readyState===WebSocket.OPEN,'La reconexión ha caducado.');
+      clearTimeout(p.disconnectTimer);
+      players.delete(connection.id);
+      Object.assign(p,{socket:connection.socket,alive:true,tokens:connection.tokens,refill:now(),activity:now()});
+      players.set(p.id,p);
+      publish(room);
+      return p;
+    });
+  }
+
   async function handle(p,msg) {
     check(msg && typeof msg==='object' && !Array.isArray(msg) && typeof msg.type==='string','Mensaje inválido.');
     if(!p.name) {
@@ -115,13 +144,18 @@ export function createOnlineServer({
       const name=msg.name.trim().normalize('NFC');
       check(name.length<=24,'El alias puede tener hasta 24 caracteres.');
       check(![...players.values()].some(q=>q.name?.toLowerCase()===name.toLowerCase()),'Ese alias está en uso.');
-      p.name=name;directory();return;
+      p.name=name;p.resumable=msg.resume===true;directory();return;
+    }
+    if(msg.type==='exit'){
+      check(p.room && msg.room===p.room.id,'Esa sala ya no está disponible.');
+      leave(p);return;
     }
     if(matchCommands.has(msg.type)) {
       const room=p.room;
       check(room && msg.room===room.id && room.expires>now(),'Esa sala ya no está disponible.');
       await enqueue(room,async()=>{
         check(rooms.has(room) && p.room===room && room.session.players.size===2,'El rival ha salido de la sala.');
+        check(msg.kind==='resign'||room.people.every(q=>players.has(q.id)),'Esperando la reconexión del rival.');
         await room.session.receive(p.id,msg,p===room.host);
         room.expires=now()+(room.session.match&&!room.session.match.state.over?2*roomTTL:roomTTL);
         publish(room);
@@ -184,7 +218,7 @@ export function createOnlineServer({
     wss.handleUpgrade(req,socket,head,client=>wss.emit('connection',client));
   });
   wss.on('connection',socket=>{
-    const p={id:randomUUID(),socket,name:null,room:null,code:null,queued:false,alive:true,tokens:12,refill:now(),activity:now()};
+    let p={id:randomUUID(),socket,name:null,room:null,code:null,queued:false,alive:true,tokens:12,refill:now(),activity:now()};
     players.set(p.id,p);
     socket.on('error',()=>socket.terminate());
     socket.on('pong',()=>p.alive=true);
@@ -200,11 +234,13 @@ export function createOnlineServer({
         check(!binary,'Se esperaba texto JSON.');
         let msg;
         try {msg=JSON.parse(bytes)} catch {throw Error('Mensaje JSON inválido.')}
-        await handle(p,msg);p.activity=now();
+        if(!p.name && msg?.type==='resume')p=await restore(p,msg.token);
+        else await handle(p,msg);
+        p.activity=now();
       } catch(e) {error(p,e.message)}
       finally {p.pending=false}
     });
-    socket.on('close',()=>{players.delete(p.id);leave(p)});
+    socket.on('close',()=>{if(p.socket===socket)disconnect(p)});
   });
 
   const timer=setInterval(()=>{
@@ -224,6 +260,7 @@ export function createOnlineServer({
   timer.unref();
   server.on('close',()=>{
     clearInterval(timer);
+    for(const room of rooms)for(const p of room.people)clearTimeout(p.disconnectTimer);
     for(const client of wss.clients) client.terminate();
     wss.close();
   });
