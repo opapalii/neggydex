@@ -136,7 +136,7 @@ export async function chooseCompetitive(match){
         b.setAttribute('aria-pressed',String(mechanic===can));
         b.classList.toggle('on',mechanic===can);
       }
-      const grid=typed('div','',control);grid.className='mvg';
+      const grid=typed('div','',control);grid.className='mvg competitive-moves';
       const descriptions=[];
       for(const [i,m] of active.moves.entries()){
         const z=mechanic==='zmove'&&active.canZMove?.[i];
