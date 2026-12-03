@@ -2453,7 +2453,7 @@ function paintSlots(){
   $('slots').innerHTML=TEAM.m.map(slotHTML).join('');
   document.querySelectorAll('#slots .pic img').forEach(im=>animInto(im,+im.dataset.id,false,128));
   TEAM.m.forEach((s,i)=>{
-    attach($('sp'+i),q=>rank(all,q,60),monRow,m=>m.es,m=>{TEAM.m[i]={id:m.id,mv:s&&s.id===m.id?s.mv:[]};renderTeam()});
+    attach($('sp'+i),q=>rank(all,q,60),monRow,m=>m.es,m=>{if(TEAM.m[i]?.id!==m.id)TEAM.m[i]={id:m.id,mv:[]};renderTeam()});
     if(s&&$('sm'+i))attach($('sm'+i),q=>rank(MOVES,q,3000),mvRow,m=>m.n,async m=>{
       if(!m.t){try{const r=await (await fetch(API+'move/'+m.slug)).json();m={...m,t:r.type.name,c:r.damage_class.name}}catch(e){return}}
       if(!TEAM.m.includes(s)||s.mv.length>=4||s.mv.some(x=>x.slug===m.slug))return;
