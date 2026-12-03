@@ -21,13 +21,14 @@ export function createOnlineServer({
   now=Date.now,
   prepareTeam=createTeamLoader(),
   trainerEnabled=process.env.TRAINER_API_ENABLED==='true' && process.env.TRAINER_SECURITY_REVIEWED==='true',
+  trustHttpsProxy=!!process.env.WEBSITE_INSTANCE_ID,
   trainerStore=trainerEnabled ? createCosmosStore() : null,
   serve=empty
 }={}) {
   check(Number.isInteger(limit) && limit>0,'MAX_WS_CONNECTIONS debe ser un entero positivo.');
   const trainer=trainerEnabled && trainerStore?.enabled && createTrainerApi({
     accounts:createTrainerAccounts({store:trainerStore}),
-    ready:()=>trainerStore.ready()
+    ready:()=>trainerStore.ready(),allowedOrigin:origin,trustHttpsProxy
   });
   const server=createServer((req,res)=>{
     if(trainer && req.url.startsWith('/api/trainer/')) return trainer(req,res);

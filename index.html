@@ -1891,6 +1891,7 @@ async function init(){
   attach($('d-name'),q=>rank(all,q),m=>`<img src="${mini(m.id)}" alt="" loading="lazy"><span class="on">${m.es}</span><span class="oid">#${String(m.id).padStart(4,'0')}</span>`,m=>m.es,m=>{$('d-name').value=m.es;pickMon('d',m.id)});
   attach($('mv-name'),q=>rank(MOVESD,q,3000),m=>`<span class="mvn">${m.n}</span>${m.t?badge(m.t):''}<span class="mvc">${m.c?CAT[m.c]:''}${m.c&&m.c!=='status'?' · '+(m.p||'—'):''}</span>`,m=>m.n,m=>{$('mv-name').value=m.n;pickMove(m.slug)});
   loadTeams();
+  loadBattleDraft();
   loadDex();
 }
 
@@ -1909,7 +1910,7 @@ async function loadDex(){
   const showBase=base=>{
     all=base.n.map((name,i)=>({name,id:i+1,key:name.replace(/[^a-z0-9]/g,''),es:pretty(name),types:base.ty[i].slice(),k:name+'|'+(i+1)}));
     applyFilter();dailyCard();
-    if(!dexInitialized){dexInitialized=true;try{routeHash()}catch(e){}renderTeam();btInit();initNames()}
+    if(!dexInitialized){dexInitialized=true;try{routeHash()}catch(e){}renderTeam();btRender();initNames()}
     else if(shown)initNames();
     shown=true;
   };
@@ -2931,7 +2932,7 @@ const BDIFF=[
 ];
 let battlePvp;
 const BT={mode:'ai',diff:'normal',team:Array(6).fill(null)},BK='neggydex_battle_v1';
-function btInit(){try{const d=JSON.parse(localStorage.getItem(BK)||'null');if(d&&d.team&&d.team.length===6){BT.team=d.team;BT.diff=d.diff||'normal'}}catch(e){}btRender()}
+function loadBattleDraft(){try{const d=JSON.parse(localStorage.getItem(BK)||'null');if(d&&d.team&&d.team.length===6){BT.team=d.team;BT.diff=d.diff||'normal'}}catch(e){}}
 function itemOptions(s){
   const cur=s.item||'',o=(k,n)=>`<option value="${k}" ${k===cur?'selected':''}>${n}</option>`;
   let h=o('','— Sin objeto —')+'<optgroup label="Competitivos">'+COMP.map(([k,n])=>o(k,n)).join('')+'</optgroup><optgroup label="Potenciadores de tipo">'+Object.keys(TYPE_ITEMS).map(t=>o('type:'+t,TYPE_ITEMS[t]+' ('+tn(t)+')')).join('')+'</optgroup>';
@@ -2982,21 +2983,23 @@ function btRender(){
   refreshBattleImports();
   BT.team.forEach((s,i)=>{
     if(!$('bp'+i))return;
-    attach($('bp'+i),q=>rank(all,q,60),monRow,m=>m.es,async m=>{try{await getMon(m.id);const mv=(await BD.pickMoves(m.id)).map(x=>BD.brief(x));if(!$('bt-team').inert){BT.team[i]={id:m.id,mv};btRender()}}catch(e){toast('No se pudo cargar ese Pokémon.')}});
+    const owner=trainerCloud;
+    attach($('bp'+i),q=>rank(all,q,60),monRow,m=>m.es,async m=>{try{await getMon(m.id);const mv=(await BD.pickMoves(m.id)).map(x=>BD.brief(x));if(owner===trainerCloud&&!$('bt-team').inert){BT.team[i]={id:m.id,mv};btRender()}}catch(e){toast('No se pudo cargar ese Pokémon.')}});
     if(s&&$('bm'+i))attach($('bm'+i),q=>rank(MOVESB,q,3000),mvRow,m=>m.n,m=>{if(s.mv.length<4&&!s.mv.some(x=>x.slug===m.slug)){s.mv.push(BD.brief(m.slug));btRender()}});
   });
   BT.team.forEach(s=>{if(s&&MGC[s.id]===undefined&&!MGP[s.id]){MGP[s.id]=1;getMegas(s.id).then(r=>{if(r.length)btRender()}).catch(()=>{})}});
   document.querySelectorAll('#bt-slots .pic img').forEach(im=>animInto(im,+im.dataset.id,false,112));
-  try{localStorage.setItem(BK,JSON.stringify({diff:BT.diff,team:BT.team}))}catch(e){}
+  if(!trainerCloud)try{localStorage.setItem(BK,JSON.stringify({diff:BT.diff,team:BT.team}))}catch(e){}
 }
 function btRm(i){BT.team[i]=null;btRender()}
 function btRmMove(i,j){BT.team[i].mv.splice(j,1);btRender()}
 function btClear(){BT.team=Array(6).fill(null);btRender()}
 async function btImport(v){
+  const owner=trainerCloud;
   const src=v==='cur'?TEAM.m:(TEAMS.find(t=>t.id===v)||{}).m;if(!src)return;
   const team=Array(6).fill(null).map((_,i)=>src[i]?{id:src[i].id,mv:(src[i].mv||[]).filter(m=>!EXCL.has(m.slug)).map(m=>BD.brief(m.slug))}:null);
   try{await Promise.all(team.map(async s=>{if(!s)return;await getMon(s.id);if(!s.mv.length)s.mv=(await BD.pickMoves(s.id)).map(x=>BD.brief(x))}))}catch(e){}
-  if(!$('bt-team').inert){BT.team=team;btRender()}
+  if(owner===trainerCloud&&!$('bt-team').inert){BT.team=team;btRender()}
 }
 async function btRandom(){
   $('bt-err').textContent='Creando equipo aleatorio…';
@@ -4096,11 +4099,14 @@ if(typeof document!=='undefined') {
     $('trainer-card').querySelector('.trainer-identity-copy small').textContent='Tarjeta de entrenador · '+fields.region.value;
     $('trainer-card').dataset.theme=fields.cardTheme.value;
   }
+  let cardVersion=0,savedCard;
+  const cardValues=()=>({displayName:fields.displayName.value,avatarPokemon:Number(fields.avatarPokemon.value),cardTheme:fields.cardTheme.value,region:fields.region.value});
   function showCard(card){
+    cardVersion=card.version??0;
     for(const key of ['displayName','avatarPokemon','cardTheme'])fields[key].value=card[key];
     fields.region.value=card.region||GENS.find(([, ,first,last])=>card.avatarPokemon>=first&&card.avatarPokemon<=last)?.[1]||'Kanto';
     $('avatar-search').value=all[card.avatarPokemon-1]?.es||String(card.avatarPokemon);
-    previewCard();
+    savedCard=cardValues();previewCard();
   }
   attach($('avatar-search'),q=>/^\d+$/.test(q)?all.filter(p=>p.id===Number(q)):rank(all,q,40),monRow,p=>p.es,p=>{
     fields.avatarPokemon.value=p.id;$('avatar-search').value=p.es;previewCard();
@@ -4108,13 +4114,17 @@ if(typeof document!=='undefined') {
   cardForm.addEventListener('input',event=>{if(event.target!==$('avatar-search'))previewCard()});
   cardForm.addEventListener('submit',async event=>{
     event.preventDefault();
+    if(securityBusy)return;
+    const owner=trainerCloud;
     const fields=cardForm.elements,notice=$('trainer-card-status');
-    const card={displayName:fields.displayName.value,avatarPokemon:Number(fields.avatarPokemon.value),cardTheme:fields.cardTheme.value,region:fields.region.value};
+    const card={...cardValues(),version:cardVersion};
     cardForm.querySelector('fieldset').disabled=true;
     $('trainer-logout').disabled=true;
     notice.textContent='Guardando…';
-    try {showCard(await client.saveCard(card));notice.textContent='Tarjeta guardada.'}
-    catch(cause){notice.textContent=cause.message}
+    try {
+      const saved=await client.saveCard(card);
+      if(owner===trainerCloud){showCard(saved);notice.textContent='Tarjeta guardada.'}
+    } catch(cause){if(owner===trainerCloud)notice.textContent=cause.message}
     finally{cardForm.querySelector('fieldset').disabled=false;$('trainer-logout').disabled=false}
   });
   function showProfile(identity) {
@@ -4156,19 +4166,35 @@ if(typeof document!=='undefined') {
     }
   }
   function stopCloud(){
+    savedCard=null;loginForm.reset();registerForm.reset();cardForm.reset();
+    $('trainer-sprite').removeAttribute('src');
+    $('trainer-sprite').alt='';
+    for(const id of ['trainer-name','trainer-created','trainer-level','trainer-card-status'])$(id).textContent='';
+    $('trainer-password-form').reset();
+    $('trainer-security-status').textContent='';
     if(!trainerCloud)return;
+    // An active match holds its own copies of the team and pending callbacks.
+    const activeMatch=!$('bt-game').hidden||!$('bt-res').hidden||!$('lan-panel').hidden||$('bt-go').disabled;
+    if(activeMatch){
+      $('v-battle').inert=true;
+      battlePvp?.reset();
+    }
     trainerCloud.stop();
     trainerCloud=null;
     showLibrary(guest);
     TEAM=guest.draft;
+    Object.assign(BT,guest.battle);
     guest=null;
+    $('trainer-import').onclick=$('cloud-sync').onclick=$('cloud-reload').onclick=null;
+    if(dexInitialized)btRender();
     $('cloud-bar').hidden=true;
     renderTeam();
+    return activeMatch;
   }
   function startCloud(initial){
     if(!initial)return;
-    guest={...snapshot(),draft:structuredClone(TEAM)};
-    let base=initial,timer,busy=false,dirty=false,blocked=false,retries=0;
+    guest={...snapshot(),draft:structuredClone(TEAM),battle:structuredClone({team:BT.team,diff:BT.diff})};
+    let base=initial,uncertain=null,timer,busy=false,dirty=false,blocked=false,stopped=false,retries=0;
     const message=text=>{$('cloud-status').textContent=text};
     function schedule(delay){
       clearTimeout(timer);
@@ -4180,7 +4206,7 @@ if(typeof document!=='undefined') {
       if(!blocked)schedule(600);
     }
     async function sync(discard=false){
-      if(busy||blocked&&!discard)return;
+      if(stopped||busy||blocked&&!discard)return;
       clearTimeout(timer);busy=true;
       $('cloud-sync').disabled=true;
       message(dirty&&!discard?'Guardando…':'Sincronizando…');
@@ -4188,28 +4214,50 @@ if(typeof document!=='undefined') {
         if(discard||!dirty){
           const before=discard?snapshot():null;
           const remote=await client.library();
+          if(stopped)return;
           if(discard&&!same(before,snapshot()))throw Error('Hubo cambios mientras se recargaba. Revisa antes de descartar.');
           if(discard||!dirty){
-            base=remote;dirty=false;blocked=false;showLibrary(remote);
+            base=remote;uncertain=null;dirty=false;blocked=false;showLibrary(remote);
           }
         }else{
-          const data=snapshot();
-          try{
-            base=await client.saveLibrary({...data,version:base.version});
-            dirty=!same(data,snapshot());
-          }catch(cause){
-            if(cause.status!==409)throw cause;
-            const remote=await client.library(),local=snapshot();
+          let reconcile=!!uncertain;
+          if(!reconcile){
+            const data=snapshot();
+            try{
+              base=await client.saveLibrary({...data,version:base.version});
+              if(stopped)return;
+              dirty=!same(data,snapshot());
+            }catch(cause){
+              if(stopped)return;
+              if(cause.status!==409){
+                if(!cause.status||cause.status>=500)uncertain=data;
+                throw cause;
+              }
+              reconcile=true;
+            }
+          }
+          if(reconcile){
+            const remote=await client.library();
+            if(stopped)return;
+            let ancestor=base;
+            const saved={favorites:remote.favorites,teams:remote.teams};
+            if(uncertain&&remote.version>base.version){
+              if(remote.version>base.version+1){
+                blocked=true;
+                throw Error('No se pudo confirmar la última escritura y hay cambios en otro dispositivo.');
+              }
+              if(same(uncertain,saved))ancestor=uncertain;
+            }
+            const local=snapshot();
             let merged;
             try{
               merged={
-                favorites:mergeLists(base.favorites,local.favorites,remote.favorites,id=>id).sort((a,b)=>a-b),
-                teams:mergeLists(base.teams,local.teams,remote.teams,team=>team.id)
+                favorites:mergeLists(ancestor.favorites,local.favorites,remote.favorites,id=>id).sort((a,b)=>a-b),
+                teams:mergeLists(ancestor.teams,local.teams,remote.teams,team=>team.id)
               };
             }catch(conflict){blocked=true;throw conflict}
             if(merged.teams.length>20){blocked=true;throw Error('La combinación supera el límite de 20 equipos.')}
-            base=remote;
-            dirty=!same(merged,{favorites:remote.favorites,teams:remote.teams});
+            uncertain=null;base=remote;dirty=!same(merged,saved);
             showLibrary(merged);
           }
         }
@@ -4217,15 +4265,18 @@ if(typeof document!=='undefined') {
         message(dirty?'Cambios pendientes':'Sincronizado');
         if(dirty)schedule(600);
       }catch(cause){
+        if(stopped)return;
         message((dirty?'Cambios pendientes. ':'')+cause.message);
         if(cause.status===429&&retries<2){retries++;schedule(Math.max(5000*retries,cause.retryAfter*1000))}
       }finally{
         busy=false;
-        $('cloud-sync').disabled=false;
-        $('cloud-reload').hidden=!blocked;
+        if(!stopped){$('cloud-sync').disabled=false;$('cloud-reload').hidden=!blocked}
       }
     }
-    trainerCloud={changed,pending:()=>dirty,busy:()=>busy,stop:()=>clearTimeout(timer)};
+    trainerCloud={changed,pending:()=>dirty,busy:()=>busy,stop:()=>{stopped=true;clearTimeout(timer)}};
+    BT.team=Array(6).fill(null);
+    if(dexInitialized)btRender();
+    $('cloud-sync').disabled=false;
     TEAM=emptyTeam();
     showLibrary(initial);renderTeam();
     $('cloud-bar').hidden=false;
@@ -4258,7 +4309,12 @@ if(typeof document!=='undefined') {
     };
   }
   window.addEventListener('online',()=>{if(trainerCloud?.pending())$('cloud-sync').click()});
-  window.addEventListener('beforeunload',event=>{if(trainerCloud?.pending()){event.preventDefault();event.returnValue=''}});
+  function pendingEdits(){
+    if(!trainerCloud)return false;
+    const saved=TEAMS.find(team=>team.id===TEAM.id)??emptyTeam();
+    return trainerCloud.pending()||TEAM.name!==saved.name||!same(TEAM.m,saved.m)||!same(savedCard,cardValues());
+  }
+  window.addEventListener('beforeunload',event=>{if(pendingEdits()){event.preventDefault();event.returnValue=''}});
   let securityBusy=false;
   async function accountAction(action){
     if(securityBusy||trainerCloud?.busy())return;
@@ -4278,7 +4334,8 @@ if(typeof document!=='undefined') {
   $('trainer-delete').onclick=()=>{
     if(!confirm('¿Eliminar permanentemente la cuenta, la tarjeta, los favoritos y los equipos guardados en la nube?'))return;
     accountAction(async()=>{
-      await client.deleteAccount();stopCloud();
+      await client.deleteAccount();
+      if(stopCloud()){location.reload();return}
       profile.hidden=true;auth.hidden=false;showMode('login');await refreshStatus();
       service.textContent='Cuenta eliminada.';
     });
@@ -4301,10 +4358,13 @@ if(typeof document!=='undefined') {
       service.textContent='No se pudo confirmar el servicio. Inicio de sesión y registro permanecen desactivados.';
     }
   }
-  async function submit(form,fields,kind) {
+  let authenticating=false;
+  async function submit(form,kind) {
+    if(authenticating||client.authenticated)return;
+    authenticating=true;
     const error=$('trainer-'+kind+'-error'),button=form.querySelector('button[type=submit]');
     const values=new FormData(form);
-    error.textContent='';fields.disabled=true;button.textContent=kind==='login'?'Conectando…':'Creando cuenta…';
+    error.textContent='';loginFields.disabled=registerFields.disabled=true;button.textContent=kind==='login'?'Conectando…':'Creando cuenta…';
     try {
       const identity=kind==='login'
         ? await client.login(values.get('username').trim(),values.get('password'))
@@ -4314,25 +4374,27 @@ if(typeof document!=='undefined') {
       error.textContent=cause.message||'No se pudo completar la solicitud.';
     } finally {
       button.textContent=kind==='login'?'Entrar en mi cuenta':'Crear cuenta';
-      fields.disabled=kind==='login'?!available:!registrationEnabled;
+      authenticating=false;loginFields.disabled=!available;registerFields.disabled=!registrationEnabled;
     }
   }
   loginTab.addEventListener('click',()=>showMode('login'));
   registerTab.addEventListener('click',()=>showMode('register'));
-  loginForm.addEventListener('submit',event=>{event.preventDefault();submit(loginForm,loginFields,'login')});
-  registerForm.addEventListener('submit',event=>{event.preventDefault();submit(registerForm,registerFields,'register')});
+  loginForm.addEventListener('submit',event=>{event.preventDefault();submit(loginForm,'login')});
+  registerForm.addEventListener('submit',event=>{event.preventDefault();submit(registerForm,'register')});
   $('trainer-logout').addEventListener('click',async event=>{
     const button=event.currentTarget;
-    if(trainerCloud?.pending()&&!confirm('Hay cambios de la nube pendientes. ¿Salir y descartar los cambios que aún no se hayan guardado?'))return;
-    if(securityBusy||trainerCloud?.busy())return;
+    if(securityBusy)return;
+    if(pendingEdits()&&!confirm('Hay cambios de la nube pendientes. ¿Salir y descartar los cambios que aún no se hayan guardado?'))return;
+    securityBusy=true;profile.hidden=true;
     button.disabled=true;
-    stopCloud();
+    const resetMatch=stopCloud();
     let message='Sesión cerrada.';
     try {await client.logout()}
-    catch {message='Se cerró la sesión local. El servidor no confirmó la revocación.'}
+    catch {message='Se cerró la sesión local. El servidor no confirmó la revocación.';if(resetMatch)alert(message)}
     finally {
+      if(resetMatch){location.reload();return}
       profile.hidden=true;auth.hidden=false;loginForm.reset();registerForm.reset();
-      button.disabled=false;showMode('login');await refreshStatus();
+      button.disabled=false;securityBusy=false;showMode('login');await refreshStatus();
       service.textContent=message+' '+service.textContent;
     }
   });

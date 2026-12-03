@@ -47,3 +47,32 @@ test('Cosmos store reads configured resources without creating Azure resources',
   assert.equal(calls[0][1].aadCredentials.constructor.name,'ManagedIdentityCredential');
   assert.equal(calls.some(([name])=>name.includes('createIfNotExists')),false);
 });
+
+test('metadata failures stay unavailable and successive probes share a single attempt',async()=>{
+  let reads=0;
+  const store=createCosmosStore({
+    endpoint:'https://example.documents.azure.com',database:'trainer',containerName:'records',
+    createClient:()=>({database:()=>({container:()=>({read:async()=>{
+      reads++;
+      throw Object.assign(Error('Missing container'),{code:404});
+    }})})})
+  });
+  await assert.rejects(store.get('account','user'),{code:404});
+  await assert.rejects(store.ready(),{statusCode:503});
+  assert.equal(reads,1);
+});
+
+test('rejects default expiration of permanent accounts and reports failed batch operations',async()=>{
+  let ttl=3600;
+  const container={
+    read:async()=>({resource:{partitionKey:{paths:['/pk']},defaultTtl:ttl}}),
+    items:{batch:async()=>({code:207,result:[{statusCode:424},{statusCode:409}]})}
+  };
+  const make=()=>createCosmosStore({
+    endpoint:'https://example.documents.azure.com',database:'trainer',containerName:'records',
+    createClient:()=>({database:()=>({container:()=>container})})
+  });
+  await assert.rejects(make().ready(),{statusCode:503});
+  ttl=-1;
+  await assert.rejects(make().batch('user',[]),{statusCode:409});
+});

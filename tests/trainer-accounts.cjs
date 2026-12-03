@@ -12,8 +12,9 @@ class MemoryStore {
   async create(document) {
     const key=this.key(document.id,document.pk);
     if(this.documents.has(key)) throw Object.assign(Error('conflict'),{statusCode:409});
-    this.documents.set(key,structuredClone(document));
-    return structuredClone(document);
+    const created={...document,_etag:'0'};
+    this.documents.set(key,structuredClone(created));
+    return structuredClone(created);
   }
   async replace(document,options) {
     const key=this.key(document.id,document.pk);
@@ -24,7 +25,11 @@ class MemoryStore {
     this.documents.set(key,structuredClone(document));
     return structuredClone(document);
   }
-  async delete(id,pk) { return this.documents.delete(this.key(id,pk)) }
+  async delete(id,pk,options) {
+    const key=this.key(id,pk),current=this.documents.get(key);
+    if(current&&options?.accessCondition&&current._etag!==options.accessCondition.condition)throw Object.assign(Error('modified'),{statusCode:412});
+    return this.documents.delete(key);
+  }
   async query(spec,pk) {
     const params=Object.fromEntries((spec.parameters||[]).map(item=>[item.name,item.value]));
     let rows=[...this.documents.values()];
@@ -40,6 +45,10 @@ class MemoryStore {
         const doc={...operation.resourceBody,_etag:'0'},key=this.key(doc.id,doc.pk);
         if(doc.pk!==pk||changed.has(key)) throw Object.assign(Error('conflict'),{statusCode:409});
         changed.set(key,structuredClone(doc));
+      } else if(operation.operationType==='Replace') {
+        const key=this.key(operation.id,pk),current=changed.get(key);
+        if(!current||current._etag!==operation.ifMatch)throw Object.assign(Error('modified'),{statusCode:412});
+        changed.set(key,{...structuredClone(operation.resourceBody),_etag:String(Number(current._etag)+1)});
       } else if(operation.operationType==='Delete') {
         changed.delete(this.key(operation.id,pk));
       }
@@ -79,6 +88,7 @@ test('registration, login and opaque persisted sessions use scrypt without enume
   assert.equal(created.session.token.length,43);
   const sessionDocs=[...store.documents.values()].filter(item=>item.type==='session');
   assert.equal(sessionDocs.length,1);
+  assert.equal(sessionDocs[0].ttl,7*24*60*60);
   assert.equal(sessionDocs[0].tokenHash,undefined);
   assert.equal(sessionDocs[0].id.length,64);
   const loggedIn=await accounts.login('ROJO',password);
@@ -187,7 +197,7 @@ test('HTTP account API rejects insecure requests and throttles repeated logins',
     available:true,registrationEnabled:false,
     login:async()=>{throw new TrainerError(401,'Usuario o contraseña incorrectos.')}
   };
-  const server=createServer(createTrainerApi({accounts})).listen(0,'127.0.0.1');
+  const server=createServer(createTrainerApi({accounts,trustHttpsProxy:true})).listen(0,'127.0.0.1');
   t.after(()=>server.close());
   await once(server,'listening');
   const root='http://127.0.0.1:'+server.address().port;
@@ -206,7 +216,7 @@ test('online server gates trainer routes on configuration and store readiness',a
   const {createOnlineServer}=await import('../online/server.mjs');
   const store=new MemoryStore();
   for(const enabled of [false,true]) {
-    const server=createOnlineServer({trainerEnabled:enabled,trainerStore:store}).listen(0,'127.0.0.1');
+    const server=createOnlineServer({trustHttpsProxy:true,trainerEnabled:enabled,trainerStore:store}).listen(0,'127.0.0.1');
     t.after(()=>server.close());
     await once(server,'listening');
     const base='http://127.0.0.1:'+server.address().port;
@@ -225,13 +235,18 @@ test('card appearance survives login and only updates the authenticated profile'
   const {accounts,store}=await setup();
   const first=await accounts.register('Bruma',password),second=await accounts.register('Olas',password);
   const card={displayName:'Mar Azul',avatarPokemon:7,cardTheme:'coral'};
-  await accounts.saveCard(first.session.token,{...card,userId:second.account.userId,experience:999});
+  const saved=await accounts.saveCard(first.session.token,{...card,userId:second.account.userId,experience:999});
+  assert.equal(saved.version,1);
+  await assert.rejects(accounts.saveCard(first.session.token,{...card,version:0,displayName:'Anterior'}),{statusCode:409});
   const fresh=await accounts.login('Bruma',password);
   assert.equal(fresh.profile.displayName,'Mar Azul');
   assert.equal(fresh.profile.avatarPokemon,7);
   assert.equal(fresh.profile.cardTheme,'coral');
   assert.equal(fresh.stats.experience,0);
   assert.equal((await store.get('profile',second.account.userId)).displayName,'olas');
+  await store.delete('profile',second.account.userId);
+  assert.equal((await accounts.saveCard(second.session.token,card)).version,1);
+  assert.equal((await store.get('profile',second.account.userId)).displayName,card.displayName);
   await assert.rejects(accounts.saveCard(null,card),{statusCode:401});
   await assert.rejects(accounts.saveCard(first.session.token,{...card,avatarPokemon:0}),{statusCode:400});
 });
@@ -241,7 +256,7 @@ test('trainer can sign in, customize the card and reopen it in a new session',as
   const {createOnlineServer}=await import('../online/server.mjs');
   const {store,accounts}=await setup();
   await accounts.register('Bruma',password);
-  const server=createOnlineServer({trainerEnabled:true,trainerStore:store,serve:require('../lan/assets.cjs')}).listen(0,'127.0.0.1');
+  const server=createOnlineServer({trustHttpsProxy:true,trainerEnabled:true,trainerStore:store,serve:require('../lan/assets.cjs')}).listen(0,'127.0.0.1');
   t.after(()=>server.close());
   await once(server,'listening');
   const base='http://127.0.0.1:'+server.address().port;
@@ -278,6 +293,12 @@ test('trainer can sign in, customize the card and reopen it in a new session',as
   assert.equal(await page.locator('#trainer-card').getAttribute('data-theme'),'coral');
   assert.equal(await page.locator('#trainer-card').getAttribute('data-region'),'Sinnoh');
   assert.match(await page.locator('#trainer-sprite').getAttribute('src'),/\/7\.png$/);
+  await page.evaluate(()=>{btMode('pvp');btStart()});
+  assert.equal(await page.locator('#lan-panel').evaluate(panel=>panel.hidden),false);
+  await Promise.all([page.waitForNavigation(),page.locator('#trainer-logout').click()]);
+  assert.equal(await page.locator('#lan-panel').evaluate(panel=>panel.hidden),true);
+  assert.equal(await page.locator('#trainer-profile').evaluate(panel=>panel.hidden),true);
+
 });
 
 test('cloud library validates data, isolates accounts, survives restart and rejects concurrent writes',async()=>{
@@ -316,14 +337,14 @@ test('two browsers import guest data and recover pending favorites without leaki
   const {createOnlineServer}=await import('../online/server.mjs');
   const {store,accounts}=await setup();
   await accounts.register('Isla',password);
-  const api=createOnlineServer({trainerEnabled:true,trainerStore:store,serve:require('../lan/assets.cjs')});
+  const api=createOnlineServer({trustHttpsProxy:true,trainerEnabled:true,trainerStore:store,serve:require('../lan/assets.cjs')});
   api.listen(0,'127.0.0.1');
   t.after(()=>api.close());
   await once(api,'listening');
   const base='http://127.0.0.1:'+api.address().port;
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
   t.after(()=>browser.close());
-  let interrupted=false;
+  let interrupted=false,loseReply=false,delayRead;
   async function device(width,guest){
     const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
     page.on('dialog',dialog=>dialog.accept());
@@ -331,6 +352,8 @@ test('two browsers import guest data and recover pending favorites without leaki
       const path=new URL(route.request().url()).pathname;
       if(!path.startsWith('/api/trainer/')||(interrupted&&guest&&path.endsWith('/library')))return route.abort();
       const response=await route.fetch({url:base+path,headers:{...route.request().headers(),Origin:'https://neggy.dev','X-Forwarded-Proto':'https'}});
+      if(guest&&delayRead&&path.endsWith('/library')&&route.request().method()==='GET')await delayRead();
+      if(loseReply&&path.endsWith('/library')&&route.request().method()==='POST'){loseReply=false;return route.abort()}
       await route.fulfill({response,headers:{...response.headers(),'Access-Control-Allow-Origin':base}});
     });
     await page.addInitScript(guest=>{
@@ -382,9 +405,46 @@ test('two browsers import guest data and recover pending favorites without leaki
   assert.equal(await mobile.locator('#t-name').inputValue(),'Costa desde móvil');
   await mobile.locator('#cloud-reload').click();
   await mobile.locator('#saved').getByText('Costa desde escritorio').waitFor();
+  loseReply=true;
+  await mobile.evaluate(()=>favToggle(4));
+  await mobile.getByText(/Cambios pendientes.*No se pudo conectar/).waitFor();
+  await mobile.evaluate(()=>favToggle(4));
+  await mobile.getByText('Sincronizado',{exact:true}).waitFor();
+  assert.equal(await mobile.evaluate(()=>FAV.has(4)),false);
+  await desktop.locator('#cloud-sync').click();
+  await desktop.getByText('Sincronizado',{exact:true}).waitFor();
+  assert.equal(await desktop.evaluate(()=>FAV.has(4)),false);
+  const oldBattle=await mobile.evaluate(()=>localStorage.getItem(BK));
+  await mobile.evaluate(()=>btImport(TEAMS[0].id));
+  assert.equal(await mobile.evaluate(()=>BT.team[0]?.id),7);
+  assert.equal(await mobile.evaluate(()=>localStorage.getItem(BK)),oldBattle);
   await mobile.locator('#b-trainer').click();
+  await mobile.locator('#trainer-profile summary').click();
+  await mobile.getByLabel('Contraseña actual').fill('sin-enviar');
+  interrupted=true;
+  await mobile.evaluate(()=>favToggle(1));
+  await mobile.getByText(/Cambios pendientes.*No se pudo conectar/).waitFor();
+  mobile.removeAllListeners('dialog');
+  mobile.once('dialog',dialog=>dialog.dismiss());
+  await mobile.locator('#trainer-logout').click();
+  assert.equal(await mobile.evaluate(()=>FAV.has(1)),true);
+  mobile.on('dialog',dialog=>dialog.accept());
+  interrupted=false;
+  let releaseRead;
+  const started=new Promise(resolve=>{
+    delayRead=()=>new Promise(release=>{releaseRead=release;resolve()});
+  });
+  await mobile.locator('#cloud-sync').click();
+  await started;
+  await mobile.locator('#trainer-profile summary').click();
   await mobile.locator('#trainer-logout').click();
   await mobile.locator('#trainer-login-form').waitFor();
+  delayRead=null;
+  const finished=mobile.waitForEvent('requestfinished',req=>new URL(req.url()).pathname.endsWith('/library'));
+  releaseRead();
+  await finished;
+  assert.equal(await mobile.evaluate(()=>BT.team.some(Boolean)),false);
+  assert.equal(await mobile.locator('#trainer-password-form input[type=password]').first().inputValue(),'');
   assert.deepEqual(await mobile.evaluate(()=>[[...FAV],TEAMS.map(team=>team.name),JSON.parse(localStorage.getItem('neggydex_fav_v1'))]),[[7],['Costa'],[7]]);
   await mobile.locator('#trainer-login-name').fill('Isla');
   await mobile.locator('#trainer-login-password').fill(password);
@@ -400,4 +460,48 @@ test('two browsers import guest data and recover pending favorites without leaki
   await mobile.getByText('Cuenta eliminada.',{exact:true}).waitFor();
   assert.equal(await accounts.isUsernameReserved('Isla'),false);
 
+});
+
+test('registration retains the username when Cosmos commits before the response is lost',async()=>{
+  const {accounts,store}=await setup();
+  const batch=store.batch.bind(store);
+  store.batch=async(...args)=>{await batch(...args);throw Error('response lost')};
+  const created=await accounts.register('Luna',password);
+  const reopened=await accounts.login('luna',password);
+  assert.equal(created.account.userId,reopened.account.userId);
+  await assert.rejects(accounts.register('Luna',password),{statusCode:409});
+});
+
+test('registration admission has an instance budget and disabled registration skips password work',async()=>{
+  const {createTrainerApi}=await import('../online/trainer-api.mjs');
+  const {Readable}=require('node:stream');
+  let calls=0,time=0;
+  const accounts={registrationEnabled:false,async register(){calls++;return {session:{}}}};
+  const api=createTrainerApi({accounts,now:()=>time,requireHttps:false});
+  async function submit(peer){
+    const req=Readable.from([Buffer.from('{}')]);
+    Object.assign(req,{method:'POST',url:'/api/trainer/auth/register',headers:{'content-type':'application/json'},socket:{remoteAddress:peer}});
+    let status;
+    await api(req,{writeHead(code){status=code},end(){},setHeader(){}});
+    return status;
+  }
+  assert.equal(await submit('peer'),403);
+  assert.equal(calls,0);
+  accounts.registrationEnabled=true;
+  for(let i=0;i<30;i++)assert.equal(await submit('peer-'+i),201);
+  assert.equal(await submit('another'),429);
+  assert.equal(calls,30);
+  time+=15*60*1000;
+  assert.equal(await submit('another'),201);
+});
+
+test('an untrusted HTTP transport cannot assert TLS',async t=>{
+  const {createTrainerApi}=await import('../online/trainer-api.mjs');
+  const server=createServer(createTrainerApi({accounts:{}})).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const result=await fetch('http://127.0.0.1:'+server.address().port+'/api/trainer/auth/status',{
+    headers:{'X-Forwarded-Proto':'https'}
+  });
+  assert.equal(result.status,426);
 });
