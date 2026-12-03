@@ -532,3 +532,54 @@ test('request limits use the socket by default and only accept Azure Client-IP w
   assert.equal(await submit(azure,'10.0.0.12','2001:db8::2'),201);
   assert.equal(await submit(unknown,'10.0.0.12',undefined),429);
 });
+
+test('temporary proxy probe requires opt-in, expires and only logs redacted data',async t=>{
+  const {createTrainerApi}=await import('../online/trainer-api.mjs');
+  const {Readable}=require('node:stream');
+  const {EventEmitter}=require('node:events');
+  const key='TRAINER_RATE_PROBE',previous=process.env[key],marker='a'.repeat(32);
+  t.after(()=>{if(previous===undefined)delete process.env[key];else process.env[key]=previous});
+  let time=1_800_000_000_000;
+  t.mock.method(Date,'now',()=>time);
+  const logs=[];
+  t.mock.method(console,'info',line=>logs.push(line));
+  const handler=(registrationEnabled=false)=>createTrainerApi({
+    accounts:{registrationEnabled},requireHttps:false,trustAzureClientIp:true
+  });
+  async function send(api,label,ip='192.0.2.1'){
+    const req=Readable.from([Buffer.from('{')]);
+    Object.assign(req,{method:'POST',url:'/api/trainer/auth/login',socket:{remoteAddress:'10.0.0.8'},
+      headers:{'content-type':'application/json','x-neggy-probe':label&&marker+'.'+label,
+        'x-client-ip':ip,authorization:'Bearer private-test-value',cookie:'private-cookie'}});
+    const res=new EventEmitter();
+    Object.assign(res,{writeHead(code){this.statusCode=code},end(){this.emit('finish')},setHeader(){}});
+    await api(req,res);
+    assert.equal(res.statusCode,400);
+  }
+  delete process.env[key];
+  await send(handler(),'a');
+  process.env[key]=marker+':'+(time+600_001);
+  await send(handler(),'a');
+  process.env[key]=marker+':'+(time+600_000);
+  await send(handler(true),'a');
+  const api=handler();
+  await send(api,null);
+  assert.equal(logs.length,0);
+  await send(api,'a');
+  await send(api,'b','192.0.2.2');
+  const events=logs.map(JSON.parse);
+  const counters=events.filter(e=>e.limite==='login');
+  const requests=events.filter(e=>e.evento==='trainer-rate-probe');
+  assert.equal(counters.length,2);
+  assert.equal(counters[0].origen,'compartido');
+  assert.equal(counters[0].clave,counters[1].clave);
+  assert.notEqual(requests[0].cabeceras['x-client-ip'].huella,requests[1].cabeceras['x-client-ip'].huella);
+  for(const secret of [marker,'192.0.2.1','192.0.2.2','10.0.0.8','private-test-value','private-cookie']) {
+    assert.ok(!logs.join('').includes(secret));
+  }
+  time+=600_000;
+  await send(api,'a');
+  assert.equal(logs.length,6);
+  await send(handler(),'a');
+  assert.equal(logs.length,6);
+});
