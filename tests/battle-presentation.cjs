@@ -79,7 +79,7 @@ test('Offline doubles play in order, lock input during effects and respect local
     const controls=page.locator('#bt-ctl'),move=name=>controls.locator('.mc').filter({hasText:name});
     const save=async(name,area=page.locator('#bt-game'))=>{
       if(!capture)return;
-      await area.screenshot({path:join(capture,`${width}-${theme}-${name}.jpg`),type:'jpeg',quality:84});
+      await area.screenshot({path:join(capture,`${width}-${theme}-${name}.jpg`),type:'jpeg',quality:84,animations:name==='ataque'?'allow':'disabled'});
     };
     await move('Lanzallamas').waitFor();
     assert.equal(await controls.locator('.mc').count(),4);

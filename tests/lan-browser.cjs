@@ -49,7 +49,7 @@ function fixture(route) {
   return route.fulfill({json:{id,name,height:10,weight:100,stats,types:types.map(name=>({type:{name}})),moves:learnset.map(name=>({move:{name}})),abilities:[]}});
 }
 const click=(page,name)=>page.getByRole('button',{name,exact:true}).click();
-const clickAttack=(page,name)=>page.locator('#bt-ctl .mc').filter({hasText:name}).click();
+const clickAttack=(page,name)=>page.locator('#bt-ctl .mc').filter({hasText:name}).press('Enter');
 
 test('shared battle screen completes a custom WebRTC match and handles disconnects and AI',async()=>{
   const launch=()=>process.env.FIREFOX_PATH
@@ -176,12 +176,14 @@ test('shared battle screen completes a custom WebRTC match and handles disconnec
     });
     assert.match(await guest.locator('#b-he .nm').textContent(),/^raichu rival$/i);
     await attack(host,'Thunderbolt');
+    await host.getByRole('button',{name:'Cancelar selección',exact:true}).waitFor();
     await attack(guest,'Tackle');
     await guest.getByText('Elige un sustituto para', {exact:false}).waitFor();
     await guest.locator('#bt-ctl .sw:enabled').filter({hasText:'Charizard'}).click();
     await guest.locator('#b-turn').filter({hasText:'Turno 4'}).waitFor();
     assert.match(await guest.locator('#b-hp .nm').textContent(),/^charizard$/i);
     await attack(host,'Thunderbolt');
+    await host.getByRole('button',{name:'Cancelar selección',exact:true}).waitFor();
     await guest.getByRole('button',{name:/Ataques/}).click();
     await clickAttack(guest,'Tackle');
     await host.getByRole('heading',{name:'VICTORIA',exact:true}).waitFor();
