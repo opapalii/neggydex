@@ -23,6 +23,10 @@ export class Session {
     if(!m)return base;
     const own=m.sides.p===id?'p':m.sides.a===id?'a':null;
     check(own,'No participas en el combate.');
+    if(m.competition){
+      base.match={id:m.id,sides:m.sides,notice:m.notice,...m.competition.snapshot(own)};
+      return base;
+    }
     const rival=m.engine.other(own);
     const hidden=m.state[rival];
     const visible={i:hidden.i,j:hidden.j,team:hidden.team.map((mon,i)=>m.revealed[rival].has(i)?publicMon(mon):{hidden:true})};
@@ -65,14 +69,29 @@ export class Session {
     switch (msg.type) {
       case 'ready':
         check(!m && typeof msg.ready==='boolean','Ahora no puedes cambiar tu equipo.');
-        player.team=msg.ready?await this.prepareTeam(msg.team):[];
+        if(msg.ready&&msg.competitive!=null){
+          const {simulator,validateRoster}=await import('../online/competitive.mjs?v=14');
+          validateRoster(await simulator(),msg.team,msg.competitive);
+          player.team=structuredClone(msg.team);
+          player.competitive=msg.competitive;
+        }else{
+          player.team=msg.ready?await this.prepareTeam(msg.team):[];
+          player.competitive=null;
+        }
         player.ready=msg.ready;
         break;
       case 'start': {
         const rival=this.players.get(msg.rival);
         check(!m && id===this.host && player.ready && rival && rival!==player && rival.ready,'El anfitrión y su rival deben estar preparados.');
         const format=msg.format??'singles';
-        check(format==='singles'||format==='doubles','Formato inválido.');
+        if(player.competitive||rival.competitive||!['singles','doubles'].includes(format)){
+          check(player.competitive===format&&rival.competitive===format,'Ambos deben preparar su equipo para el mismo formato competitivo.');
+          const {simulator,CompetitiveMatch}=await import('../online/competitive.mjs?v=14');
+          const competition=new CompetitiveMatch(await simulator(),format,player.team,rival.team);
+          this.match={id:crypto.randomUUID(),sides:{p:id,a:rival.id},competition,
+            state:competition.snapshot('p').state,notice:''};
+          break;
+        }
         check(format==='singles'||Math.min(player.team.length,rival.team.length)>=2,'Los combates dobles requieren dos Pokémon por equipo.');
         const side=p=>({team:structuredClone(p.team),i:0,...(format==='doubles'?{j:1}:{}),megaUsed:false});
         const state={p:side(player),a:side(rival),turn:0,over:null,format,field:{},labels:{p:player.name,a:rival.name}};
@@ -84,6 +103,13 @@ export class Session {
         break;
       }
       case 'action': {
+        if(m?.competition){
+          const side=id===m.sides.p?'p':id===m.sides.a?'a':null;
+          check(side&&msg.match===m.id&&msg.revision===m.competition.revision,'La fase ya no está disponible.');
+          m.competition.act(side,msg.kind,msg.choice);
+          if(msg.kind==='resign')m.notice='Un jugador se ha rendido.';
+          break;
+        }
         check(m && !m.state.over && !m.state.busy && msg.match===m.id && msg.turn===m.state.turn &&
           (msg.revision===m.revision || msg.revision===undefined && m.revision===m.state.turn && m.state.format==='singles'),'El turno ya no está disponible.');
         const side=id===m.sides.p?'p':id===m.sides.a?'a':null;
@@ -131,7 +157,8 @@ export class Session {
     if (!this.players.delete(id)) return;
     const m=this.match;
     if (m && !m.state.over && (id===m.sides.p || id===m.sides.a)) {
-      m.state.over=id===m.sides.p?'a':'p';
+      if(m.competition)m.competition.disconnect(id===m.sides.p?'p':'a');
+      else m.state.over=id===m.sides.p?'a':'p';
       m.notice='El rival se ha desconectado.';
     }
     if (this.host===id) this.host=null;
