@@ -1,7 +1,7 @@
 // Keep this version in sync with the entry URL in index.html.
-import {Session} from './session.mjs?v=3';
-import {LanPeer} from './peer.mjs?v=3';
-import {prepareTeam} from './teams.mjs?v=3';
+import {Session} from './session.mjs?v=4';
+import {LanPeer} from './peer.mjs?v=4';
+import {prepareTeam} from './teams.mjs?v=4';
 
 const el=id=>document.getElementById('lan-'+id);
 const content=el('content');
@@ -11,7 +11,8 @@ const onlineEndpoint=()=>['localhost','127.0.0.1'].includes(location.hostname)
   ? (location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws' : ONLINE_URL;
 let socket=null;
 let peer=null, role=null, session=null, state=null, queue=Promise.resolve(), painting=Promise.resolve();
-let ownId, guestId, name, shownMatch, chosenTurn, pending=null;
+let ownId, guestId, name, shownMatch, shownRevision, chosenRevision, pending=null, retry;
+const resumeKey='neggydex_battle_resume';
 
 function sync() {
   const pvp=BT.mode==='pvp';
@@ -25,10 +26,12 @@ function sync() {
   }
 }
 function reset(status='Sin conexión') {
-  peer?.close();
-  const connection=socket;socket=null;connection?.close();
+  peer?.close();clearTimeout(retry);sessionStorage.removeItem(resumeKey);UI.pick({t:'abort'});
+  const connection=socket;
+  if(connection?.readyState===WebSocket.OPEN&&state?.room)send({type:'exit'});
+  socket=null;connection?.close();
   peer=null;role=null;session=null;state=null;queue=Promise.resolve();
-  shownMatch=null;chosenTurn=null;pending=null;
+  shownMatch=null;shownRevision=null;chosenRevision=null;pending=null;
   el('panel').hidden=true;
   el('connect').hidden=false;
   for(const id of ['signal','room','leave','outbox','inbox','copy','apply','directory']) el(id).hidden=true;
@@ -63,8 +66,8 @@ function reject(message) {
   sync();
   if(state?.match && !state.match.state.over) {
     $('bt-feed').textContent=message;
-    chosenTurn=null;
-    if(!UI._res && !state.match.submitted) choose(state.match);
+    chosenRevision=null;
+    if(!UI._res && !state.match.submitted) render();
   }
 }
 function buildTeam(team) {
@@ -141,7 +144,7 @@ function begin(as) {
     input('Código de oferta','Generar respuesta');return;
   }
   ownId=crypto.randomUUID();guestId=crypto.randomUUID();
-  session=new Session(createBattleEngine,buildTeam);
+  session=new Session(createBattleEngine,buildTeam,battleRecorder,battleRandom);
   let current;
   try {current=createPeer()} catch {lost('Este navegador no pudo abrir una conexión WebRTC.');return}
   command(ownId,{type:'create',name});
@@ -183,7 +186,7 @@ el('copy').onclick=async()=>{
 el('create').onclick=()=>begin('host');
 el('join').onclick=()=>begin('guest');
 el('leave').onclick=()=>{reset();go.focus()};
-window.addEventListener('pagehide',()=>reset());
+window.addEventListener('pagehide',()=>{if(!socket)reset()});
 
 
 function add(tag,text,parent=content) {
@@ -235,7 +238,7 @@ function render() {
   shownMatch=null;
   const {id,host,players}=current;
   el('signal').hidden=el('connect').hidden=true;
-  el('room').hidden=false;
+  el('room').hidden=false;el('leave').hidden=false;
   el('status').textContent=(socket?'Online':'Conectado')+' · '+(id===host?'Anfitrión':'Invitado');
   content.replaceChildren();
   add('h3','Lobby');
@@ -243,135 +246,134 @@ function render() {
   for(const p of players) add('li',p.name+(p.id===host?' · Anfitrión':'')+(p.ready?' · Preparado':' · Eligiendo equipo'),list);
   if(id===host) {
     const rival=players.find(p=>p.id!==id);
-    button('Iniciar partida',()=>send({type:'start',rival:rival.id}),!me.ready || !rival?.ready);
+    button('Iniciar partida',()=>send({type:'start',rival:rival.id,format:$('bt-format').value}),!me.ready || !rival?.ready);
   }
 }
 
-function choose(match) {
-  UI.choose().then(({t,i,mega})=>{
-    chosenTurn=match.state.turn;
-    send({type:'action',kind:t,index:i,mega,turn:chosenTurn,match:match.id});
+function commandFor(match,kind,actions){
+  send({type:'action',kind,actions,turn:match.state.turn,revision:match.revision,match:match.id});
+}
+function waitForRival(match,text){
+  $('bt-feed').textContent=text;
+  UI.lock();
+  if(match.submitted&&!state.disconnected)button('Cancelar selección',()=>{
+    chosenRevision=null;UI.lock();commandFor(match,'cancel');
+  },false,$('bt-ctl'));
+  button('🏳️ Rendirse',()=>{if(confirm('¿Rendirte?'))commandFor(match,'resign')},false,$('bt-ctl'));
+}
+function choose(match,relative){
+  UI.choose(match.replacement?match.required.map(relative):undefined,match.replacement).then(({t,actions})=>{
+    if(t==='abort'||state?.match?.id!==match.id||state.match.revision!==match.revision)return;
+    chosenRevision=match.revision;
+    waitForRival(match,'Esperando al rival…');
+    commandFor(match,t,actions?.map(ac=>({...ac,slot:relative(ac.slot),target:ac.target&&relative(ac.target)})));
   });
 }
-async function replay(list,relative,next,matchId) {
-  for(const [type,who,arg,data] of list) {
-    if(state?.match?.id!==matchId) return;
-    if(type==='say') {await UI.say(who);continue}
-    const s=relative(who), mon=BE.act(s);
-    switch(type) {
-      case 'switchIn':
-        B[s].i=arg;UI.switchIn(s,BE.act(s));break;
-      case 'megaAnim': {
-        const evolved=next[who].team[B[s].i];
-        Object.assign(mon,{name:evolved.name,types:evolved.types,megaOn:true,maxHp:evolved.maxHp,hp:arg});
-        UI.shown[s]=arg;
-        await UI.megaAnim(s,mon);
-        break;
-      }
-      case 'hit':
-        mon.hp=arg;await UI.hit(s,data);break;
-      case 'hp':
-        mon.hp=arg;await UI.hp(s);break;
-      case 'hud':
-        mon.status=arg;UI.hud(s);break;
-      case 'faint':
-        mon.hp=0;mon.fainted=true;await UI.faint(s);break;
-      case 'attack': {
-        const move=arg==='struggle'?STRUGGLE:mon.mv.find(m=>m.slug===arg);
-        if(move) await UI.attack(s,move);
-        break;
-      }
-      case 'pop':
-        await UI.pop(s,arg,data);break;
-      case 'miss':
-      case 'leave':
-      case 'enter':
-        await UI[type](s);break;
-    }
-  }
-}
 
-async function showMatch({id,players,match}) {
-  const next=match.state, own=match.sides.p===id?'p':'a';
-  const relative=s=>s===own?'p':'a';
-  const first=shownMatch!==match.id;
+async function showMatch({id,players,match,disconnected}){
+  const next=match.state,own=match.sides.p===id?'p':'a';
+  const relative=s=>own==='p'?s:(s[0]==='p'?'a':'p')+s.slice(1);
+  const first=shownMatch!==match.id, changed=shownRevision!==match.revision;
+  const valid=()=>state?.match?.id===match.id;
   if(!first && B.over) {
     if(!peer && (!socket || !state.canRematch)) $('bt-res').querySelector('[onclick="btAgain()"]')?.remove();
     return;
   }
-  if(first || next.turn!==B.turn || next.over) {
-    UI._res=null;UI.megaSel=false;UI.lock();
-  }
-  if(first) {
-    shownMatch=match.id;chosenTurn=null;
+  if(first||changed||next.over||disconnected||match.submitted)UI.pick({t:'abort'});
+  if(first){
+    shownMatch=match.id;
+    chosenRevision=null;
     B.trainer=null;
+    showBattleState(next,own);
     UI.open();
-    for(const s of ['p','a']) {
-      const label=players.find(p=>p.id===match.sides[s])?.name;
-      if(label) UI.hudEl(relative(s)).querySelector('.hud-side').textContent=label;
+    for(const slot of ['p','a'].flatMap(BE.slots)){
+      UI.hudEl(relative(slot)).querySelector('.hud-side').textContent=players.find(p=>p.id===match.sides[teamOf(slot)])?.name||'';
     }
-  } else if(next.turn!==B.turn) {
-    await replay(match.events,relative,next,match.id);
-    if(state?.match?.id!==match.id) return;
+    await paintBattleState(true);
+    for(const slot of ['p','a'].flatMap(BE.slots)){
+      const mon=BE.act(slot);
+      if(mon&&!mon.fainted)UI.log(BE.nm(mon,slot)+' entra al combate.');
+    }
+    if(match.revision===0)await UI.replay(match.events.filter(([type])=>type==='say'),relative,valid);
+    UI.turnHeader(Math.max(1,next.turn));
+  } else if(changed){
+    if(match.revision===shownRevision+1)await UI.replay(match.events,relative,valid);
+    else UI.log('Partida sincronizada tras la reconexión.');
+    if(!valid())return;
+    if(match.revision!==shownRevision+1){
+      showBattleState(next,own);await paintBattleState(true);
+    }
   }
-  B.p=structuredClone(next[own]);B.a=structuredClone(next[own==='p'?'a':'p']);
-  B.turn=next.turn;B.over=next.over?relative(next.over):null;
-  for(const s of ['p','a']) {
-    const mon=BE.act(s);
-    if(first) UI.switchIn(s,mon);
-    UI.shown[s]=mon.hp;UI.hud(s);
-    if(first) await UI.enter(s);
-    if(state?.match?.id!==match.id) return;
-    UI.wr(s).style.opacity=mon.fainted?0:1;
+  if(!valid())return;
+  shownRevision=match.revision;
+  if(changed||next.over) {
+    showBattleState(next,own);
+    await paintBattleState();
   }
   if(B.over) {
-    if(match.notice) await UI.say(match.notice);
-    await UI.result(B.over,{message:match.notice|| (B.over==='p'?'Has ganado el desafío.':'Tu rival ha ganado el desafío.'),againLabel:peer || (socket && state?.canRematch)?'Volver al lobby':null});
-  } else if(match.submitted || chosenTurn===B.turn) {
-    $('bt-feed').textContent='Esperando al rival…';
+    UI.lock();
+    if(match.notice)await UI.say(match.notice);
+    await UI.result(B.over,{message:match.notice|| (B.over==='draw'?'El desafío terminó en empate.':B.over==='p'?'Has ganado el desafío.':'Tu rival ha ganado el desafío.'),againLabel:peer || (socket && state?.canRematch)?'Volver al lobby':null});
+  } else if(disconnected || match.submitted || chosenRevision===match.revision || match.replacement&&!match.required.length) {
+    waitForRival(match,disconnected?'Esperando la reconexión del rival…':match.replacement&&!match.required.length?'El rival está eligiendo un sustituto…':'Esperando al rival…');
   } else if(!UI._res) {
-    UI.turnHeader(B.turn+1);choose(match);
+    if(!match.replacement)UI.turnHeader(B.turn+1);
+    choose(match,relative);
   }
 }
 
 const slug=value=>typeof value==='string' && /^[a-z0-9-]{1,60}$/.test(value);
 const hp=value=>Number.isInteger(value) && value>=0 && value<=10000;
-function validSide(side) {
-  const types=value=>Array.isArray(value) && value.length>0 && value.length<=2 && value.every(t=>Object.hasOwn(TYPES,t));
-  return Array.isArray(side?.team) && side.team.length>0 && side.team.length<=6 && Number.isInteger(side.i) && !!side.team[side.i] &&
-    side.team.every(m=>m && Number.isInteger(m.id) && all[m.id-1]?.id===m.id &&
-      typeof m.name==='string' && Number.isInteger(m.lv) && hp(m.hp) && hp(m.maxHp) && m.maxHp>0 && m.hp<=m.maxHp && types(m.types) &&
-      (m.status==null || Object.hasOwn(STL,m.status)) && m.stg &&
-      (!m.mega || (slug(m.mega.key) && slug(m.mega.form) && Number.isInteger(m.mega.id) && typeof m.mega.label==='string')) &&
-      Array.isArray(m.mv) && m.mv.length>0 && m.mv.length<=4 &&
-      m.mv.every(v=>v && slug(v.slug) && Object.hasOwn(TYPES,v.t) && Object.hasOwn(CAT,v.c) && hp(v.p) && hp(v.pp) && hp(v.max) &&
-        (v.a==null || hp(v.a)) && typeof v.n==='string'));
+const slot=value=>['p','p2','a','a2'].includes(value);
+function validMove(v){
+  return v && slug(v.slug) && Object.hasOwn(TYPES,v.t) && Object.hasOwn(CAT,v.c) && hp(v.p) && hp(v.pp) && hp(v.max) &&
+    (v.a==null || hp(v.a)) && typeof v.n==='string';
+}
+function validMon(m){
+  return m && Number.isInteger(m.id) && all[m.id-1]?.id===m.id &&
+    typeof m.name==='string' && Number.isInteger(m.lv) && hp(m.hp) && hp(m.maxHp) && m.maxHp>0 && m.hp<=m.maxHp &&
+    Array.isArray(m.types) && m.types.length>0 && m.types.length<=2 && m.types.every(t=>Object.hasOwn(TYPES,t)) &&
+    (m.status==null || Object.hasOwn(STL,m.status)) && m.stg &&
+    (!m.mega || (slug(m.mega.key) && slug(m.mega.form) && Number.isInteger(m.mega.id) && typeof m.mega.label==='string')) &&
+    Array.isArray(m.mv) && m.mv.length<=4 && m.mv.every(validMove);
+}
+function validSide(side,doubles,own){
+  return Array.isArray(side?.team) && side.team.length>0 && side.team.length<=6 && Number.isInteger(side.i) && validMon(side.team[side.i]) &&
+    (!doubles||Number.isInteger(side.j)&&side.j!==side.i&&validMon(side.team[side.j])) &&
+    side.team.every(m=>!own&&m?.hidden===true||validMon(m));
 }
 function validEvent(e) {
   if(!Array.isArray(e)) return false;
   const [type,s,arg,data]=e;
-  if(type==='say') return typeof s==='string';
-  if(s!=='p' && s!=='a') return false;
+  if(type==='say')return typeof s==='string';
+  if(type==='turn')return hp(s);
+  if(type==='field')return s&&typeof s==='object'&&Object.values(s).every(e=>typeof e?.label==='string'&&slug(e.slug));
+  if(!slot(s))return false;
   switch(type) {
-    case 'switchIn': return Number.isInteger(arg) && arg>=0 && arg<6;
-    case 'hit': return hp(arg) && Number.isFinite(data?.eff) && hp(data?.dmg);
-    case 'hp':
-    case 'megaAnim': return hp(arg);
-    case 'hud': return arg==null || Object.hasOwn(STL,arg);
-    case 'attack': return slug(arg);
+    case 'switchIn': return Number.isInteger(arg) && arg>=0 && arg<6 && validMon(data);
+    case 'hit': return hp(arg) && Number.isFinite(data?.eff) && (data.dmg==null||hp(data.dmg));
+    case 'hp': return hp(arg);
+    case 'megaAnim': return validMon(arg);
+    case 'hud': return (arg==null || Object.hasOwn(STL,arg))&&data&&typeof data==='object';
+    case 'attack': return slug(arg?.slug)&&Object.hasOwn(TYPES,arg.t)&&Object.hasOwn(CAT,arg.c)&&slot(data);
+    case 'miss': return slot(arg);
     case 'pop': return typeof arg==='string' && typeof data==='string';
-    default: return ['miss','faint','leave','enter'].includes(type);
+    default: return ['faint','leave','enter'].includes(type);
   }
 }
-function validState(msg,online=false) {
+function validState(msg,online=false){
   if(msg?.type!=='state' || !Array.isArray(msg.players) || msg.players.length!==2 ||
      (!online && msg.id===msg.host) || ![msg.id,msg.host].every(id=>typeof id==='string' &&
        msg.players.some(p=>p?.id===id && typeof p.name==='string' && p.name.length<=24 && typeof p.ready==='boolean'))) return false;
   const m=msg.match;
-  return !m || (typeof m.id==='string' && m.sides?.p===msg.host && m.sides?.a===msg.players.find(p=>p.id!==msg.host)?.id &&
-    typeof m.notice==='string' && typeof m.submitted==='boolean' && hp(m.state?.turn) &&
-    [null,'p','a'].includes(m.state.over) && validSide(m.state.p) && validSide(m.state.a) &&
-    Array.isArray(m.events) && m.events.every(validEvent));
+  if(!m)return true;
+  const doubles=m.state?.format==='doubles';
+  return typeof m.id==='string' && m.sides?.p===msg.host && m.sides?.a===msg.players.find(p=>p.id!==msg.host)?.id &&
+    typeof m.notice==='string' && typeof m.submitted==='boolean' && hp(m.state?.turn) && hp(m.revision) &&
+    [null,'p','a','draw'].includes(m.state.over) && ['singles','doubles'].includes(m.state.format) &&
+    validSide(m.state.p,doubles,msg.id===msg.host) && validSide(m.state.a,doubles,msg.id!==msg.host) &&
+    typeof m.replacement==='boolean' && Array.isArray(m.required) && m.required.every(slot) &&
+    Array.isArray(m.events) && m.events.every(validEvent);
 }
 
 function changeTransport() {
@@ -384,8 +386,8 @@ changeTransport();
 
 function onlineLeft(message,closed=false) {
   const wasInArena=!$('bt-game').hidden;
-  state=null;shownMatch=null;chosenTurn=null;pending=null;
-  UI._res=null;UI.lock();
+  state=null;shownMatch=null;shownRevision=null;chosenRevision=null;pending=null;
+  UI.pick({t:'abort'});UI.lock();
   el('room').hidden=true;
   if(closed) {
     reset(message);el('panel').hidden=false;sync();
@@ -421,38 +423,52 @@ function showDirectory(msg) {
     button('Rechazar',()=>send({type:'reply',from:p.id,accept:false}),false,row);
   }
 }
-el('online-open').onclick=()=>{
-  const alias=el('name').value.trim();
-  if(!alias) {reject('Escribe un alias.');return}
-  el('online-open').disabled=true;
-  el('error').textContent='';
-  el('status').textContent='Conectando…';
+function connectOnline(alias,token,deadline=Date.now()+25_000){
   const current=new WebSocket(onlineEndpoint());
   socket=current;
-  current.onopen=()=>{if(current===socket) send({type:'hello',name:alias})};
+  current.onopen=()=>{if(current===socket)send(token?{type:'resume',token}:{type:'hello',name:alias,resume:true})};
   current.onmessage=({data})=>{
-    if(current!==socket) return;
+    if(current!==socket)return;
     try {
       const msg=JSON.parse(data);
       if(msg.type==='directory') {
-        el('error').textContent='';
-        showDirectory(msg);
-      } else if(msg.type==='notice') el('status').textContent=msg.message;
-      else if(msg.type==='left') onlineLeft(msg.message);
+        el('error').textContent='';showDirectory(msg);
+      } else if(msg.type==='notice')el('status').textContent=msg.message;
+      else if(msg.type==='left'){sessionStorage.removeItem(resumeKey);onlineLeft(msg.message)}
       else if(msg.type==='error') {
+        if(token&&msg.message.includes('reconexión ha caducado')){
+          socket=null;current.close();sessionStorage.removeItem(resumeKey);onlineLeft(msg.message,true);return;
+        }
         if(el('directory').hidden && !state) {
           socket=null;current.close();el('online-open').disabled=false;
           el('status').textContent='Sin conexión';
         }
         reject(msg.message);
       } else if(validState(msg,true)) {
+        if(msg.resume)sessionStorage.setItem(resumeKey,msg.resume);
         state=msg;render();
       } else throw Error('Estado inválido.');
-    } catch {onlineLeft('No se pudo leer la respuesta del servidor.',true)}
+    } catch {socket=null;current.close();onlineLeft('No se pudo leer la respuesta del servidor.',true)}
   };
   current.onclose=()=>{
-    if(current===socket) onlineLeft('Se cerró la conexión. El servidor admite hasta cinco conexiones.',true);
+    if(current!==socket)return;
+    const saved=sessionStorage.getItem(resumeKey);
+    if(!saved||Date.now()>=deadline){
+      onlineLeft('Se cerró la conexión. La sala puede haber caducado.',true);
+      return;
+    }
+    UI.pick({t:'abort'});UI.lock();
+    $('bt-feed').textContent='Reconectando…';el('status').textContent='Reconectando…';
+    retry=setTimeout(()=>connectOnline(alias,saved,token?deadline:Date.now()+25_000),700);
   };
+}
+el('online-open').onclick=()=>{
+  const alias=el('name').value.trim(),token=sessionStorage.getItem(resumeKey);
+  if(!alias&&!token){reject('Escribe un alias.');return}
+  el('online-open').disabled=true;
+  el('error').textContent='';
+  el('status').textContent=token?'Reconectando…':'Conectando…';
+  connectOnline(alias,token);
 };
 el('private').onclick=()=>send({type:'private'});
 el('casual').onclick=()=>send({type:'queue'});
@@ -463,4 +479,8 @@ el('code-form').onsubmit=event=>{
 };
 
 battlePvp={start,sync,reset,rematch:()=>send({type:'lobby'})};
+if(sessionStorage.getItem(resumeKey)){
+  BT.mode='pvp';el('panel').hidden=false;el('transport').value='online';changeTransport();
+  connectOnline('',sessionStorage.getItem(resumeKey));
+}
 sync();

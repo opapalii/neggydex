@@ -42,10 +42,10 @@ function bearer(req) {
 }
 
 export function createTrainerApi({
-  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,ready
+  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,ready
 }={}) {
   const attempts=new Map();
-  let passwordJobs=0;
+  let passwordJobs=0,nextSweep=0;
   async function passwordWork(action){
     if(passwordJobs>=3)throw new TrainerError(429,'El servicio está ocupado. Inténtalo más tarde.');
     passwordJobs++;
@@ -69,7 +69,7 @@ export function createTrainerApi({
   return async(req,res)=>{
     const origin=req.headers.origin;
     if(origin&&origin!==allowedOrigin) return json(res,403,{error:'Origen no permitido.'});
-    if(requireHttps&&req.socket?.encrypted!==true&&req.headers['x-forwarded-proto']!=='https') {
+    if(requireHttps&&req.socket?.encrypted!==true&&!(trustHttpsProxy&&req.headers['x-forwarded-proto']==='https')) {
       return json(res,426,{error:'La API requiere HTTPS.'});
     }
     if(origin===allowedOrigin) {
@@ -101,7 +101,8 @@ export function createTrainerApi({
         return json(res,200,{available:accounts.available,registrationEnabled:accounts.registrationEnabled});
       }
       if(path==='/api/trainer/auth/register'&&req.method==='POST') {
-        if(rateLimited(req,'register')) return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
+        if(!accounts.registrationEnabled) return json(res,403,{error:'El registro público está desactivado.'});
+        if(rateLimited(req,'register')||rateLimited(null,'register-total',30)) return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
         const body=await readJson(req),result=await passwordWork(()=>accounts.register(body.username,body.password));
         return json(res,201,{token:result.session.token,expiresAt:result.session.expiresAt});
       }
@@ -122,7 +123,7 @@ export function createTrainerApi({
         return json(res,200,{
           library:readLibrary(account,profile),
           username:account.username,createdAt:account.createdAt,
-          card:{displayName:profile?.displayName??account.username,avatarPokemon:profile?.avatarPokemon??25,cardTheme:profile?.cardTheme??'mar',region:profile?.region},
+          card:{version:profile?.cardVersion??0,displayName:profile?.displayName??account.username,avatarPokemon:profile?.avatarPokemon??25,cardTheme:profile?.cardTheme??'mar',region:profile?.region},
           stats:stats?{level:stats.level,experience:stats.experience,matches:stats.matches,wins:stats.wins}:null
         });
       }

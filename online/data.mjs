@@ -24,7 +24,7 @@ export function createTeamLoader(fetchData=fetch) {
     return result;
   }
 
-  const pokemon=id=>load('pokemon/'+id,({id,name,is_default,species,types,stats})=>({id,name,is_default,species,types,stats}));
+  const pokemon=id=>load('pokemon/'+id,({id,name,is_default,species,types,stats,abilities})=>({id,name,is_default,species,types,stats,abilities}));
   const move=slug=>load('move/'+slug,data=>{
     if(data.name!==slug || !Object.hasOwn(TYPE_ITEMS,data.type.name) ||
        !['physical','special','status'].includes(data.damage_class.name)) throw Error('Movimiento no válido.');

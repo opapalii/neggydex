@@ -41,7 +41,7 @@ export function createTrainerAccounts({
     const digest=hash(token),expiresAt=now()+sessionMs;
     await store.create({
       id:digest,pk:'session:'+digest,type:'session',userId:account.userId,
-      version:account.credentialVersion,username:account.username,
+      version:account.credentialVersion,ttl:Math.ceil(sessionMs/1000),
       claimPk:'username:'+hash(account.username.toLowerCase()),expiresAt,createdAt:now()
     });
     return {token,expiresAt};
@@ -78,8 +78,9 @@ export function createTrainerAccounts({
       const name=username.toLowerCase(),userId=randomUUID(),claimHash=hash(name);
       const salt=randomBytes(16),digest=await passwordHash(password,salt);
       const claim={id:'claim',pk:'username:'+claimHash,type:'username',username:name,userId};
+      let savedClaim;
       try {
-        await store.create(claim);
+        savedClaim=await store.create(claim);
       } catch(cause) {
         if(cause.statusCode===409||cause.code===409) throw error(409,'No se pudo completar el registro.');
         throw cause;
@@ -101,12 +102,14 @@ export function createTrainerAccounts({
       try {
         await store.batch(userId,[account,profile,stats].map(resourceBody=>({operationType:'Create',resourceBody})));
       } catch(cause) {
-        try {
-          await store.delete('claim',claim.pk);
-        } catch(rollbackError) {
-          throw new AggregateError([cause,rollbackError],'No se pudo revertir el registro incompleto.');
+        // A timeout can hide a committed batch. Keep the claim if its outcome is unknown.
+        if(!await store.get('account',userId)){
+          const status=Number(cause.statusCode??cause.code??cause.cause?.code);
+          if([400,401,403,404,409,413,429].includes(status)){
+            await store.delete('claim',claim.pk,{accessCondition:{type:'IfMatch',condition:savedClaim._etag}});
+          }
+          throw cause;
         }
-        throw cause;
       }
       const session=await createSession(account);
       return {session,account,profile,stats};
@@ -139,24 +142,35 @@ export function createTrainerAccounts({
       const profile=account.library?null:await store.get('profile',account.userId);
       return readLibrary(account,profile);
     },
-    async saveCard(token,{displayName,avatarPokemon,cardTheme,region}) {
-      const identity=await current(token);
+    async saveCard(token,{displayName,avatarPokemon,cardTheme,region,version=0}) {
+      const identity=await readSession(token);
+      if(!identity) throw error(401,'La sesión no es válida o ha caducado.');
       const name=typeof displayName==='string' ? displayName.trim() : '';
       if(!/^[\p{L}\p{M}\p{N} _-]{1,24}$/u.test(name) ||
          !Number.isInteger(avatarPokemon)||avatarPokemon<1||avatarPokemon>1025||
          !['mar','coral','noche'].includes(cardTheme)) throw error(400,'Revisa el nombre, el Pokémon y el color de la tarjeta.');
       if(region!==undefined&&!['Kanto','Johto','Hoenn','Sinnoh','Teselia','Kalos','Alola','Galar','Paldea'].includes(region))throw error(400,'Diseño regional desconocido.');
+      const profile=await store.get('profile',identity.account.userId);
+      if(version!==(profile?.cardVersion??0)) throw error(409,'La tarjeta cambió. Vuelve a iniciar sesión para cargarla.');
       const fields={displayName:name,avatarPokemon,cardTheme};
       if(region!==undefined)fields.region=region;
-      const profile=identity.profile;
-      if(profile) {
-        const options=profile._etag?{accessCondition:{type:'IfMatch',condition:profile._etag}}:undefined;
-        try {await store.replace({...profile,...fields},options)}
-        catch(cause){if(cause.statusCode===412||cause.code===412)throw error(409,'La tarjeta cambió. Vuelve a cargarla.');throw cause}
-      } else {
-        await store.create({id:'profile',pk:identity.account.userId,type:'profile',userId:identity.account.userId,...fields});
+      try {
+        if(profile){
+          await store.replace({...profile,...fields,cardVersion:version+1},
+            {accessCondition:{type:'IfMatch',condition:profile._etag}});
+        } else {
+          // A legacy profile can be missing. Tie its creation to the still-active account.
+          const account=identity.account;
+          await store.batch(account.userId,[
+            {operationType:'Replace',id:account.id,ifMatch:account._etag,resourceBody:account},
+            {operationType:'Create',resourceBody:{id:'profile',pk:account.userId,userId:account.userId,type:'profile',...fields,cardVersion:1}}
+          ]);
+        }
+      } catch(cause){
+        if([404,409,412].includes(Number(cause.statusCode??cause.code??cause.cause?.code)))throw error(409,'La tarjeta cambió. Vuelve a iniciar sesión para cargarla.');
+        throw cause;
       }
-      return fields;
+      return {...fields,version:version+1};
     },
     async logout(token) {
       if(typeof token!=='string'||token.length!==43) return false;

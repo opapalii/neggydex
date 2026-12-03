@@ -34,33 +34,53 @@ Base verificada en GitHub: `main` en `f45d78d`. El ZIP difería en tres archivos
 - Máximo de 20 equipos de 4 KiB cada uno, nombres de 80 caracteres, seis plazas y cuatro movimientos por plaza. Los 96 KiB de colección dejan margen para los 1025 favoritos y limitan el coste de cada escritura. Se conservan las propiedades adicionales de los miembros y movimientos. El motor y el editor conservan el soporte que ya tenían para ellas.
 - La revisión local cubrió scrypt, caducidad y revocación, límites por IP, usuario y sesión, concurrencia de scrypt, validación, particiones privadas, HTTPS, CORS y borrado. `npm audit --omit=dev` informó de cero vulnerabilidades conocidas. En producción, el límite por IP depende de la dirección visible al proceso de App Service. Confirma su alcance antes de abrir el registro.
 
-### Verificación y activación en Azure tras autorizar el despliegue
-
-1. Comprueba en Azure Portal que **HTTPS Only** esté habilitado y que la identidad administrada del sistema de `neggydex-server` sea la asignada en Cosmos DB. Comprueba los permisos **del plano de datos**. La identidad necesita `Microsoft.DocumentDB/databaseAccounts/readMetadata` al alcance que requiera el SDK y permisos de lectura, consulta y escritura sobre `neggydex/accounts`. Si falla la lectura con 403, verifica la asignación y su alcance antes de activar la API.
-2. En la consola del proceso del App Service, desde el directorio con el código desplegado, comprueba la conexión y la clave de partición con la identidad administrada.
-
-   ```sh
-   node --input-type=module -e "import { createCosmosStore } from './online/store.mjs'; await createCosmosStore().ready(); console.log('Cosmos listo')"
-   ```
-
-3. Tras verificar la configuración y revisar el acceso, usa las variables ya existentes `COSMOS_ENDPOINT=https://neggydex-db.documents.azure.com:443/`, `COSMOS_DATABASE=neggydex` y `COSMOS_CONTAINER=accounts`. Configura `TRAINER_API_ENABLED=true`, `TRAINER_SECURITY_REVIEWED=true` y `TRAINER_ALLOW_REGISTRATION=false`. Reinicia el App Service y comprueba el estado.
-
-   ```sh
-   curl -fsS -H 'Origin: https://neggy.dev' https://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net/api/trainer/auth/status
-   ```
-
-   Espera `{"available":true,"registrationEnabled":false}`. Comprueba en la respuesta que `Access-Control-Allow-Origin` sea `https://neggy.dev` y que un origen distinto reciba 403.
-4. Si necesitas una cuenta de prueba y aún no existe ninguna, créala desde la consola del proceso usando el servicio existente. Introduce una contraseña temporal de al menos 12 bytes mediante entrada oculta desde Bash. Esta acción escribe documentos de prueba en el contenedor existente.
-
-   ```sh
-   read -rs -p 'Contraseña temporal de la cuenta de prueba: ' trainer_test_password
-   printf '\n'
-   printf '%s' "$trainer_test_password" | node --input-type=module -e "import { readFileSync } from 'node:fs'; import { createCosmosStore } from './online/store.mjs'; import { createTrainerAccounts } from './online/accounts.mjs'; await createTrainerAccounts({store:createCosmosStore(),registrationEnabled:true}).register('Fase11Prueba',readFileSync(0,'utf8'));"
-   unset trainer_test_password
-   ```
-
-5. Con esa cuenta, cambia la tarjeta y guarda un favorito y un equipo. Reinicia el App Service y abre la cuenta desde otro navegador. Verifica los tres datos, la revocación tras cambiar la contraseña y el borrado final de la cuenta de prueba. Mantén `TRAINER_ALLOW_REGISTRATION=false` en esta fase. La apertura pública requiere autorización posterior y una verificación real satisfactoria.
+El procedimiento vigente para el operador está en [Verificación de persistencia en Azure](AZURE_TRAINER_CHECK.md).
 
 **Estado de Azure.** La consulta HTTPS desde el entorno falló con 403 del proxy antes de llegar al App Service. La identidad, los metadatos de Cosmos y la persistencia real siguen pendientes de verificación. El reinicio se probó localmente reconstruyendo el servicio y el almacén simulado a partir de sus documentos serializados.
 
 **Pruebas de la fase 11.** Pasaron 53 de 54 pruebas de regresión, incluida una partida Online por WebSocket. En LAN, Chromium no encontró una ruta para generar la oferta WebRTC. Las pruebas focalizadas confirmaron importación y deduplicación, aislamiento, recuperación tras cortes de red, conflicto entre dispositivos, cambio de contraseña y borrado en Chromium a 390 y 1440 px con HTTP local y un almacén simulado. La última comprobación del editor pasó sus tres pruebas de flujo.
+
+## Fase 12 · Auditoría independiente de cuentas
+
+Base de la revisión con Ponytail en `8dcd4ef`. Se siguieron las rutas HTTP hasta Cosmos y las acciones del navegador hasta cada escritura. El modelo previsto es el App Service Linux existente. Los límites de frecuencia se aplican por proceso.
+
+| Área | Resultado de la revisión y corrección |
+| --- | --- |
+| Autenticación y acceso | Se verificaron scrypt con sal individual, comparación en tiempo constante, tokens de 256 bits almacenados por hash, caducidad y revocación. El servidor obtiene el propietario de la sesión para leer la tarjeta, los favoritos y los equipos. Se limitó la confianza en el indicador HTTPS al proxy de App Service y se usa el origen configurado. |
+| Aislamiento en la pestaña | Dos formularios de acceso podían competir por la sesión. La importación al combate podía copiar un equipo privado al borrador de invitado. El cierre dejaba contraseñas escritas en el formulario. Se serializa la entrada, se aísla el borrador de combate y se limpian los campos al salir. |
+| Cambios pendientes y conflictos | Una tarjeta antigua podía sobrescribir otra edición. Si se perdía la confirmación de una escritura y el usuario deshacía el cambio, la sincronización podía restaurarlo. Se comprueba la versión de tarjeta, se reconcilian las escrituras sin confirmar y se descartan respuestas de sesiones cerradas. El aviso de salida cubre también la tarjeta y el borrador de equipo. |
+| Persistencia y coste | Un fallo de transporte después de un alta confirmada podía liberar su nombre. Ahora se consulta la cuenta antes de compensar. Si el resultado sigue siendo incierto se conserva la reserva para revisión. Se reutiliza el cliente tras errores de metadatos, se espacian sus reintentos y se comprueba el estado de las operaciones del lote. Un TTL positivo por defecto pone en riesgo datos permanentes y bloquea la apertura del almacén. Las sesiones nuevas incluyen TTL individual. |
+| Registro y fuerza bruta | Continúan los límites por dirección y usuario, el tamaño máximo de petición y los tres trabajos de contraseña simultáneos. Se añadió un máximo global de 30 solicitudes de alta por 15 minutos e instancia y se acotó el coste de depurar la tabla de contadores. El registro cerrado rechaza la petición antes de procesar contraseñas. |
+
+**Pruebas locales.** 22 de 22 pruebas de cuentas, cliente y almacén. Chromium comprobó el aislamiento del combate, la cancelación y confirmación de salida, la llegada tardía de respuestas y la recuperación tras perder una confirmación. La suite general pasó 58 de 59, incluida la partida Online por WebSocket. La partida LAN por WebRTC agotó el tiempo esperando la oferta ICE. Chromium tiene restringido el UDP directo. `npm audit --omit=dev` informó de cero vulnerabilidades conocidas.
+
+**Bloqueo de apertura.** La persistencia real, el RBAC efectivo de la identidad del sistema, el TTL y las RU requieren la comprobación manual en Azure. Las consultas de borrado recorren particiones para localizar sesiones, y la lectura de la cuenta incluye su colección. El coste real dependerá del tamaño de los datos. El procedimiento se ensayó localmente con procesos independientes, una API HTTP y un almacén simulado. [Comandos para Cloud Shell y el App Service](AZURE_TRAINER_CHECK.md)
+
+## Fase 13 · Battle Engine Overhaul
+
+Base `3396eac`. Offline, LAN y Online comparten las reglas de Individual y Dobles. El motor calcula el orden de cambios, prioridad y velocidad, fija el desempate antes de ordenar y genera eventos por acción. El servidor Online valida y resuelve cada revisión una vez. Los clientes reproducen esos eventos a su propio ritmo en la arena Marea. El registro, los PS y los efectos siguen la misma secuencia.
+
+| Área | Cambios |
+| --- | --- |
+| Sustituciones | El entrenador elige los sustitutos cuando un activo se debilita o sale por un movimiento de pivote. En Dobles se elige por posición y se reserva cada Pokémon una sola vez. Los pivotes pueden interrumpir y reanudar el turno. Rugido, Remolino, Cola Dragón y Llave Corsé fuerzan la entrada de un sustituto aleatorio cuando hay banquillo. |
+| Arena | Movimientos por tipo y categoría, PP, potencia, precisión, descripción, objetivos, PS, etapas y estados. Animaciones propias con variantes para Lanzallamas, Surf, Rayo, Terremoto, Bola Sombra, Puño Hielo y Protección. Velocidad Normal, Rápida o Instantánea y movimiento reducido independiente, incluida la preferencia del sistema. Pantallas de victoria, derrota y empate. |
+| IA | Tres dificultades. Evalúa daño, estados, prioridades, presión de KO, cambios defensivos, sustitutos y objetivos. Estima estadísticas a partir de la especie visible y utiliza el porcentaje de PS, los tipos y los estados públicos. |
+| Multijugador | Revisión de fase separada del número de turno. Elecciones cancelables hasta la resolución. El rival recibe el porcentaje de PS y datos de Pokémon revelados, con reservas ocultas hasta su entrada. Salas privadas, búsqueda casual, desafíos, rendición y revancha. Online conserva la sala en memoria durante 30 segundos si se corta la conexión y permite retomarla desde la misma pestaña con un token aleatorio. LAN conserva las recuperaciones breves del mismo canal WebRTC. |
+| Rendimiento | Medición local con Node 24, 2 000 turnos de Dobles de cuatro ataques y equipos de seis. Mediana de 0,021 ms y percentil 95 de 0,059 ms para resolver un turno y generar sus eventos. Una respuesta de ejemplo ocupa 3 587 bytes JSON e incluye 13 eventos. La medida excluye red, PokeAPI y renderizado. El servidor conserva una sola tanda de eventos y el límite de conexiones vigente. |
+
+**Fidelidad.** Se usa la tabla de tipos, los objetos y las Megaformas existentes. Se añaden movimientos de pivote, arrastre de rivales, daño de área, clima, terrenos, Espacio Raro y un conjunto de habilidades iniciales (Intimidación, Levitación, Llovizna, Sequía, Chorro Arena y Nevada). La quemadura del 12,5 %, la parálisis con velocidad al 25 % y la tasa crítica base siguen las reglas de sexta generación del proyecto. Los terrenos seleccionados usan el multiplicador del 30 % reciente y algunas especies y movimientos son posteriores. La arena conserva su formato personalizado de equipos y movimientos.
+
+**Pendientes.** Orden y redondeos exactos de una generación, catálogo completo de habilidades y objetos, peligros de entrada, Viento Afín, redirección, sustituto, transferencia de mejoras, movimientos con carga o recarga, potencia dinámica, efectos específicos de muchos movimientos, cambio de habilidad con Mega y mecánicas de Z, Dinamax y Teracristalización. La reconexión LAN después de perder el canal requiere una nueva partida. Online recupera el último estado en memoria dentro del plazo. Un reinicio o una revisión perdida pueden impedir recuperar el combate o el historial visual completo.
+
+**Evaluación de Showdown.** El simulador publica su código bajo MIT. El paquete `pokemon-showdown@0.11.11` informa de 146 974 686 bytes descomprimidos. Adoptarlo añadiría datos y dependencias, además de la adaptación del protocolo, el formato personalizado y la interfaz. El cliente de Showdown emplea AGPLv3. La fase usa su distribución y claridad como referencia y conserva el acceso a sprites ya integrado. Las animaciones nuevas se implementaron sobre la arena propia. [Licencia del simulador](https://github.com/smogon/pokemon-showdown/blob/master/LICENSE) · [Licencia del cliente](https://github.com/smogon/pokemon-showdown-client/blob/master/LICENSE) · [Paquete npm](https://www.npmjs.com/package/pokemon-showdown/v/0.11.11)
+
+**Capturas.** Partida de Dobles con panoramas de Marea y sprites Gen V de PokeAPI. Se probaron 1350 px y 390 px en ambos temas.
+
+| Vista | Claro | Oscuro |
+| --- | --- | --- |
+| Escritorio | [Acciones](battle-phase13/1350-light-acciones.jpg) · [Objetivos](battle-phase13/1350-light-objetivos.jpg) · [Ataque](battle-phase13/1350-light-ataque.jpg) · [Sustitución](battle-phase13/1350-light-sustituto.jpg) | [Acciones](battle-phase13/1350-dark-acciones.jpg) · [Objetivos](battle-phase13/1350-dark-objetivos.jpg) · [Ataque](battle-phase13/1350-dark-ataque.jpg) · [Sustitución](battle-phase13/1350-dark-sustituto.jpg) |
+| Móvil | [Acciones](battle-phase13/390-light-acciones.jpg) · [Objetivos](battle-phase13/390-light-objetivos.jpg) · [Sustitución](battle-phase13/390-light-sustituto.jpg) · [Victoria](battle-phase13/390-light-victoria.jpg) | [Acciones](battle-phase13/390-dark-acciones.jpg) · [Objetivos](battle-phase13/390-dark-objetivos.jpg) · [Sustitución](battle-phase13/390-dark-sustituto.jpg) · [Victoria](battle-phase13/390-dark-victoria.jpg) |
+
+**Pruebas.** `npm test` pasó 68 de 68 pruebas. La partida LAN usó dos instancias de Firefox ESR y WebRTC real. La partida Online usó dos instancias de Chromium con HTTP y WebSocket locales, velocidades independientes y reconexión al recargar la pestaña. Offline completó Dobles con objetivo manual, un cambio obligatorio y una victoria. La regresión incluye cuentas, favoritos, equipos de entrenador y las protecciones de la fase 12. Las pruebas usan datos de control y un almacén simulado.
+
+**Compatibilidad operativa.** La API de entrenador y los archivos de cuentas, biblioteca y almacén conservan las protecciones de la fase 12. Se probó el servidor por HTTP y WebSocket locales, con datos de control. El protocolo de esta fase requiere cliente y servidor de la misma versión. Azure App Service F1, Cosmos DB y el registro público conservan su configuración previa. La partida Online no se desplegó ni se probó en Azure.

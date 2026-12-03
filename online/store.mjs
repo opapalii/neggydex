@@ -11,19 +11,23 @@ export function createCosmosStore({
   createClient=options=>new CosmosClient(options)
 }={}) {
   const enabled=!!(endpoint&&database&&containerName);
-  let containerPromise;
+  let container,containerPromise;
+  let retryAfter=0;
 
   async function getContainer() {
     if(!enabled) throw unavailable();
+    if(Date.now()<retryAfter) throw unavailable();
     if(!containerPromise) {
       containerPromise=(async()=>{
-        const client=createClient({endpoint,aadCredentials:new ManagedIdentityCredential()});
-        const db=client.database(database),container=db.container(containerName);
+        if(!container){
+          const client=createClient({endpoint,aadCredentials:new ManagedIdentityCredential()});
+          container=client.database(database).container(containerName);
+        }
         const {resource}=await container.read();
         const paths=resource?.partitionKey?.paths;
-        if(paths?.length!==1||paths[0]!=='/pk') throw unavailable();
-        return {client,container};
-      })().catch(error=>{containerPromise=undefined;throw error});
+        if(paths?.length!==1||paths[0]!=='/pk'||resource.defaultTtl>0) throw unavailable();
+        return container;
+      })().catch(error=>{containerPromise=undefined;retryAfter=Date.now()+5000;throw error});
     }
     return containerPromise;
   }
@@ -32,8 +36,8 @@ export function createCosmosStore({
     enabled,
     async ready() { await getContainer();return true },
     async get(id,pk) {
+      const container=await getContainer();
       try {
-        const {container}=await getContainer();
         return (await container.item(id,pk).read()).resource??null;
       } catch(error) {
         if(missing(error)) return null;
@@ -41,15 +45,15 @@ export function createCosmosStore({
       }
     },
     async create(document) {
-      const {container}=await getContainer();
+      const container=await getContainer();
       return (await container.items.create(document)).resource;
     },
     async replace(document,options) {
-      const {container}=await getContainer();
+      const container=await getContainer();
       return (await container.item(document.id,document.pk).replace(document,options)).resource;
     },
     async delete(id,pk,options) {
-      const {container}=await getContainer();
+      const container=await getContainer();
       try {
         await container.item(id,pk).delete(options);
         return true;
@@ -59,14 +63,16 @@ export function createCosmosStore({
       }
     },
     async query(spec,pk) {
-      const {container}=await getContainer();
+      const container=await getContainer();
       const options=pk===undefined?{}:{partitionKey:pk};
       return (await container.items.query(spec,options).fetchAll()).resources;
     },
     async batch(pk,operations) {
-      const {container}=await getContainer();
+      const container=await getContainer();
       const result=await container.items.batch(operations,pk);
-      if(result.code>=400) throw Object.assign(Error('Falló la transacción de Cosmos DB.'),{statusCode:result.code});
+      const failed=result.result?.find(op=>op.statusCode>=400&&op.statusCode!==424);
+      const status=failed?.statusCode??result.code;
+      if(status>=400) throw Object.assign(Error('Falló la transacción de Cosmos DB.'),{statusCode:status});
       return result;
     }
   };

@@ -20,6 +20,15 @@ function fixture(route) {
   if(url.origin==='https://neggy.test' && files.includes(file)) {
     return route.fulfill({contentType:file.endsWith('html')?'text/html':'text/javascript',body:readFileSync(file)});
   }
+  if(url.origin==='https://neggy.test'&&file==='assets/silkscreen.ttf'){
+    return route.fulfill({contentType:'font/ttf',body:readFileSync(file)});
+  }
+  if(url.origin==='https://neggy.test'&&file==='assets/marea.css'){
+    return route.fulfill({contentType:'text/css',body:readFileSync(file)});
+  }
+  if(url.pathname==='/api/trainer/auth/status'){
+    return route.fulfill({headers:{'access-control-allow-origin':'https://neggy.test'},json:{available:false,registrationEnabled:false}});
+  }
   if(url.hostname==='beta.pokeapi.co') {
     const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type'};
     return route.fulfill({headers,json:{data:{a:[],b:[],c:[]}}});
@@ -40,7 +49,7 @@ function fixture(route) {
   return route.fulfill({json:{id,name,height:10,weight:100,stats,types:types.map(name=>({type:{name}})),moves:learnset.map(name=>({move:{name}})),abilities:[]}});
 }
 const click=(page,name)=>page.getByRole('button',{name,exact:true}).click();
-const clickAttack=(page,name)=>page.locator('#bt-ctl .mc').filter({hasText:name}).click();
+const clickAttack=(page,name)=>page.locator('#bt-ctl .mc').filter({hasText:name}).press('Enter');
 
 test('shared battle screen completes a custom WebRTC match and handles disconnects and AI',async()=>{
   const launch=()=>process.env.FIREFOX_PATH
@@ -64,7 +73,7 @@ test('shared battle screen completes a custom WebRTC match and handles disconnec
         }));
       },species);
       await page.goto('https://neggy.test/');
-      await page.evaluate(()=>{PREF.battleStill=true});
+      await page.evaluate(()=>{PREF.battleStill=true;PREF.battleSpeed='instant'});
       await page.waitForFunction(()=>MOVESB.length===3);
       await page.locator('#t-team').click();
       const team=page===host?['pikachu','raichu']:['gyarados','charizard'];
@@ -139,9 +148,8 @@ test('shared battle screen completes a custom WebRTC match and handles disconnec
     assert.equal(await guest.locator('#ar').count(),1);
     assert.match(await host.locator('#b-hp .lv').innerText(),/Vidasfera/);
     async function motion(value) {
-      await host.locator('#bt-history summary').click();
-      await host.getByLabel('Animaciones',{exact:true}).selectOption(value);
-      await host.locator('#bt-history summary').click();
+      await host.getByLabel('Velocidad',{exact:true}).selectOption(value);
+      await host.getByLabel('Movimiento reducido',{exact:true}).setChecked(value==='instant');
     }
     await motion('fast');
     await host.waitForFunction(()=>B.fast && !UI.still());
@@ -157,24 +165,30 @@ test('shared battle screen completes a custom WebRTC match and handles disconnec
     });
     await turn(2,()=>attack(host,'Thunderbolt'));
     assert.equal(await host.locator('#b-fx').getAttribute('data-animated'),'true');
-    await motion('off');
+    await motion('instant');
     assert.match(await guest.locator('#bt-log').textContent(),/Banda Focus/);
     assert.match(await host.locator('#bt-log').textContent(),/Vidasfera/);
-    assert.equal(await guest.locator('#b-hp .ht').textContent(),'1/136 PS');
+    assert.equal(await guest.locator('#b-hp .ht').textContent(),'1/136 PS · 1%');
 
     await turn(3,async()=>{
-      await host.keyboard.press('c');
+      await host.locator('#bt-ctl .menu .bm').nth(1).click();
       await host.locator('#bt-ctl .sw').filter({hasText:'Raichu'}).click();
     });
     assert.match(await guest.locator('#b-he .nm').textContent(),/^raichu rival$/i);
-    await turn(4,()=>attack(host,'Thunderbolt'));
+    await attack(host,'Thunderbolt');
+    await host.getByRole('button',{name:'Cancelar selección',exact:true}).waitFor();
+    await attack(guest,'Tackle');
+    await guest.getByText('Elige un sustituto para', {exact:false}).waitFor();
+    await guest.locator('#bt-ctl .sw:enabled').filter({hasText:'Charizard'}).click();
+    await guest.locator('#b-turn').filter({hasText:'Turno 4'}).waitFor();
     assert.match(await guest.locator('#b-hp .nm').textContent(),/^charizard$/i);
     await attack(host,'Thunderbolt');
+    await host.getByRole('button',{name:'Cancelar selección',exact:true}).waitFor();
     await guest.getByRole('button',{name:/Ataques/}).click();
     await clickAttack(guest,'Tackle');
     await host.getByRole('heading',{name:'VICTORIA',exact:true}).waitFor();
     await guest.getByRole('heading',{name:'DERROTA',exact:true}).waitFor();
-    assert.equal(await host.evaluate(()=>B.p.team[B.p.i].hp),await guest.evaluate(()=>B.a.team[B.a.i].hp));
+    assert.equal(await host.evaluate(()=>Math.ceil(B.p.team[B.p.i].hp/B.p.team[B.p.i].maxHp*100)),await guest.evaluate(()=>B.a.team[B.a.i].hp));
     assert.deepEqual(errors,[]);
 
     await click(guest,'Volver al lobby');
@@ -192,7 +206,7 @@ test('shared battle screen completes a custom WebRTC match and handles disconnec
     await guest.locator('#bt-mode-ai').click();
     await guest.getByRole('button',{name:/Fácil/}).click();
     await guest.locator('#bt-go').click();
-    await guest.getByRole('button',{name:/Saltar/}).click();
+    if(await guest.getByRole('button',{name:/Saltar/}).isVisible())await guest.getByRole('button',{name:/Saltar/}).click({force:true});
     await guest.locator('#bt-ctl .bm').first().waitFor();
     await attack(guest,'Tackle');
     await guest.locator('#b-turn').filter({hasText:'Turno 2'}).waitFor();
