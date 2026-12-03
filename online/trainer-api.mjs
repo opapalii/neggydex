@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {isIP} from 'node:net';
 import {LIBRARY_LIMIT,readLibrary} from './trainer-library.mjs';
 import {TrainerError} from './trainer-errors.mjs';
@@ -62,6 +62,39 @@ function rateAddress(req,trustAzureClientIp) {
 export function createTrainerApi({
   accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready
 }={}) {
+  const probeMatch=/^([a-f0-9]{32}):([0-9]{13})$/.exec(process.env.TRAINER_RATE_PROBE??'');
+  const probeEnd=Number(probeMatch?.[2]);
+  const probeKey=probeMatch&&probeEnd>Date.now()&&probeEnd-Date.now()<=600000?randomBytes(32):null;
+  const probeWorker=probeKey?randomBytes(6).toString('hex'):null;
+  const probeLabels=new WeakMap();
+  let probeCount=0;
+  const fingerprint=value=>createHmac('sha256',probeKey).update(value).digest('hex').slice(0,20);
+  function shape(value) {
+    if(typeof value!=='string')return 'ausente';
+    const address=value.trim();
+    if(address.includes(','))return 'lista-o-duplicado';
+    const family=isIP(address);
+    if(family)return 'IPv'+family;
+    if(/^\[[^\]]+\]:\d+$/.test(address)||/^\d+(?:\.\d+){3}:\d+$/.test(address))return 'con-puerto';
+    return address?'otro':'vacío';
+  }
+  function probeRequest(req,res) {
+    if(!probeKey||Date.now()>=probeEnd||probeCount>=8||req.method!=='POST'||
+      req.url!=='/api/trainer/auth/login'||accounts.registrationEnabled!==false)return;
+    const marker=req.headers['x-neggy-probe'];
+    const label=marker===probeMatch[1]+'.a'?'a':marker===probeMatch[1]+'.b'?'b':null;
+    if(!label)return;
+    probeCount++;
+    probeLabels.set(req,label);
+    const headers=Object.fromEntries(['client-ip','x-client-ip','x-forwarded-for','x-original-client-ip','forwarded'].map(name=>{
+      const value=req.headers[name];
+      return [name,{forma:shape(value),huella:typeof value==='string'?fingerprint(value.trim()):null}];
+    }));
+    res.once('finish',()=>console.info(JSON.stringify({
+      evento:'trainer-rate-probe',worker:probeWorker,sonda:label,status:res.statusCode,
+      modoAzure:trustAzureClientIp,socket:shape(req.socket?.remoteAddress),cabeceras:headers
+    })));
+  }
   const attempts=new Map();
   let passwordJobs=0,nextSweep=0;
   async function passwordWork(action){
@@ -70,21 +103,32 @@ export function createTrainerApi({
     try{return await action()}finally{passwordJobs--}
   }
   function rateLimited(req,scope,max=MAX_ATTEMPTS,window=WINDOW_MS) {
-    const key=scope+':'+rateAddress(req,trustAzureClientIp);
+    const address=rateAddress(req,trustAzureClientIp);
+    const key=scope+':'+address;
+    const label=probeLabels.get(req);
+    const result=(blocked,count)=>{
+      if(label&&['trainer-api','login'].includes(scope))console.info(JSON.stringify({
+        evento:'trainer-rate-counter',worker:probeWorker,sonda:label,limite:scope,
+        origen:address==='unknown'?'compartido':trustAzureClientIp?'client-ip':'socket',
+        clave:fingerprint(key),intentos:count,bloqueado:blocked
+      }));
+      return blocked;
+    };
     const entry=attempts.get(key);
     const time=now();
     if(!entry||time>=entry.expiresAt) {
       attempts.set(key,{expiresAt:time+window,count:1});
       if(attempts.size>10000) {
         for(const [id,item] of attempts) if(time>=item.expiresAt) attempts.delete(id);
-        if(attempts.size>10000){attempts.delete(key);return true}
+        if(attempts.size>10000){attempts.delete(key);return result(true,1)}
       }
-      return false;
+      return result(false,1);
     }
     entry.count++;
-    return entry.count>max;
+    return result(entry.count>max,entry.count);
   }
   return async(req,res)=>{
+    probeRequest(req,res);
     const origin=req.headers.origin;
     if(origin&&origin!==allowedOrigin) return json(res,403,{error:'Origen no permitido.'});
     if(requireHttps&&req.socket?.encrypted!==true&&!(trustHttpsProxy&&req.headers['x-forwarded-proto']==='https')) {
