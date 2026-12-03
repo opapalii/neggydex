@@ -88,6 +88,10 @@ export function createTrainerApi({
       });
       return res.end();
     }
+    if(rateLimited(req,'trainer-api',300,60000)){
+      res.setHeader('Retry-After','60');
+      return json(res,429,{error:'Demasiadas consultas. Reintenta en un minuto.'});
+    }
     if(ready) {
       try {await ready()} catch {return json(res,503,{error:'El almacén de cuentas no está disponible.'})}
     }
