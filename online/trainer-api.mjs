@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {isIP} from 'node:net';
 import {LIBRARY_LIMIT,readLibrary} from './trainer-library.mjs';
 import {TrainerError} from './trainer-errors.mjs';
 
@@ -41,8 +42,25 @@ function bearer(req) {
   return match?.[1]||null;
 }
 
+function rateAddress(req,trustAzureClientIp) {
+  if(!req)return 'global';
+  // App Service overwrites Client-IP at its frontend, when that frontend is the only ingress.
+  const value=trustAzureClientIp?req.headers['client-ip']:req.socket?.remoteAddress;
+  if(typeof value!=='string')return 'unknown';
+  const address=value.trim();
+  if(address.includes('%'))return 'unknown';
+  const version=isIP(address);
+  if(version===4)return address;
+  if(version!==6)return 'unknown';
+  const canonical=new URL('http://['+address+']/').hostname.slice(1,-1);
+  const mapped=/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(canonical);
+  if(!mapped)return canonical;
+  const high=parseInt(mapped[1],16),low=parseInt(mapped[2],16);
+  return [high>>8,high&255,low>>8,low&255].join('.');
+}
+
 export function createTrainerApi({
-  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,ready
+  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready
 }={}) {
   const attempts=new Map();
   let passwordJobs=0,nextSweep=0;
@@ -52,7 +70,7 @@ export function createTrainerApi({
     try{return await action()}finally{passwordJobs--}
   }
   function rateLimited(req,scope,max=MAX_ATTEMPTS,window=WINDOW_MS) {
-    const key=scope+':'+(req?.socket?.remoteAddress||'global');
+    const key=scope+':'+rateAddress(req,trustAzureClientIp);
     const entry=attempts.get(key);
     const time=now();
     if(!entry||time>=entry.expiresAt) {

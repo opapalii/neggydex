@@ -187,3 +187,53 @@ az monitor metrics list --resource "$ACCOUNT_ID" --metric TotalRequests --aggreg
 ```
 
 Registra fecha, revisión, principal, alcance, resultado de relectura y limpieza, RU y 429. Mantén cerrado el registro si falta evidencia de cualquiera de esos puntos. Los límites de alta y contraseña viven en el proceso. Antes de abrirlo, confirma el número de instancias y la dirección que el proxy presenta al servidor. Un reinicio restablece los contadores. El presupuesto apropiado de RU depende del tráfico y la capacidad del recurso existente.
+
+## Fase 15 · Límites por cliente en App Service
+
+El socket identifica al interlocutor TCP inmediato. Detrás de App Service puede corresponder al proxy y agrupar varios clientes. El código puede usar `Client-IP` con `TRAINER_TRUST_AZURE_CLIENT_IP=true` dentro de App Service. Azure documenta que su frontal sobrescribe esa cabecera. Los límites ignoran `X-Forwarded-For` y `X-Client-IP`. Si falta una IP válida en el modo Azure, se aplica un contador compartido. Fuera de ese modo se usa el socket. [Cabeceras de Azure App Service para Linux](https://github.com/Azure/app-service-linux-docs/blob/master/Things_You_Should_Know/headers.md#client-ip)
+
+Antes de autorizar el registro público, confirma que todas las rutas hacia el proceso pasan por el frontal de App Service que sobrescribe `Client-IP`. En una comprobación operativa autorizada con el registro cerrado, verifica desde dos redes con IPs públicas distintas que el frontal entrega un único valor válido por petición, que coincide con la IP de salida y que cada cliente tiene su propio contador al activar el modo Azure. Verifica también que las cabeceras enviadas por el cliente no alteran ese contador. Registra el resultado sin conservar IPs en bruto ni añadir un endpoint de diagnóstico público. Si la ruta de entrada o el resultado quedan sin confirmar, el registro sigue cerrado.
+
+El presupuesto de registro es de 10 intentos por cliente y 30 totales cada 15 minutos por proceso. Confirma el número de instancias y que ese presupuesto es aceptable. Los reinicios restablecen los contadores.
+
+### Comandos de Cloud Shell para la fase 15
+
+En la suscripción de Neggydex, consulta la configuración sin imprimir secretos. Revisa los hostnames y las restricciones para identificar el frontal que recibe cada ruta pública. La configuración de Azure no muestra la cabecera que recibe Node en cada solicitud.
+
+```bash
+APP=neggydex-server
+APP_RG=$(az resource list --name "$APP" --resource-type Microsoft.Web/sites --query '[0].resourceGroup' -o tsv)
+test -n "$APP_RG"
+HOST=$(az webapp show -g "$APP_RG" -n "$APP" --query defaultHostName -o tsv)
+az webapp show -g "$APP_RG" -n "$APP" --query '{host:defaultHostName,hostnames:hostNames,publicNetworkAccess:publicNetworkAccess,httpsOnly:httpsOnly}' -o json
+az webapp config access-restriction show -g "$APP_RG" -n "$APP" -o json
+az webapp list-instances -g "$APP_RG" -n "$APP" --query 'length(@)' -o tsv
+az webapp config appsettings list -g "$APP_RG" -n "$APP" --query "[?name=='TRAINER_TRUST_AZURE_CLIENT_IP'||name=='TRAINER_ALLOW_REGISTRATION'].{name:name,value:value}" -o table
+curl -fsS --max-time 20 "https://$HOST/api/trainer/auth/status" | jq -e '.available == true and .registrationEnabled == false'
+```
+
+Para comprobar los contadores sin tocar Azure, en el checkout de esta PR dentro de Cloud Shell usa Node 22 o superior y ejecuta la regresión. Las direcciones sintéticas representan clientes distintos detrás del frontal y la prueba comprueba también que las cabeceras enviadas directamente por el cliente se ignoran cuando no hay un frontal de confianza.
+
+```bash
+npm ci
+node --test --test-name-pattern='request limits|registration admission' tests/trainer-accounts.cjs
+```
+
+La comprobación real requiere que la revisión de la fase 15 ya esté desplegada y que `TRAINER_TRUST_AZURE_CLIENT_IP` ya esté en `true`. Conserva `TRAINER_ALLOW_REGISTRATION` desactivada. Con una sola instancia y en una ventana autorizada, ejecuta el primer bloque desde Cloud Shell y el segundo desde otra red con una IP pública distinta, dentro de los mismos 15 minutos. Los cuerpos JSON inválidos se rechazan antes de autenticar o escribir datos. Usa el hostname público verificado arriba en ambos clientes.
+
+```bash
+for i in {1..11}; do
+  curl -sS --max-time 20 -o /dev/null -w '%{http_code}\n' \
+    -H 'Content-Type: application/json' --data-binary '{' \
+    "https://$HOST/api/trainer/auth/login"
+done
+```
+
+```bash
+read -rp 'Hostname de App Service verificado en Cloud Shell: ' HOST
+curl -sS --max-time 20 -o /dev/null -w '%{http_code}\n' \
+  -H 'Content-Type: application/json' --data-binary '{' \
+  "https://$HOST/api/trainer/auth/login"
+```
+
+Con contadores iniciales vacíos se esperan diez `400` y un `429` en la primera red, y un `400` en la segunda. Esto verifica la separación de contadores. La sobrescritura de `Client-IP` se apoya en el contrato documentado de Azure y debe confirmarse para el ingreso real antes de autorizar el registro. Si no está disponible la observación autorizada del valor recibido por el trabajador, deja esa comprobación pendiente y el registro cerrado.
