@@ -2359,7 +2359,7 @@ async function pickMon(s,id){
     const scene=new URL('assets/marea/'+habitat+'.webp',document.baseURI);
     $(s+'-pick').style.setProperty('--campo','url("'+scene.href+'")');
     $(s+'-name').value=monName(m.id,m.name);
-    $(s+'-pick').innerHTML=`<img data-id="${m.id}" alt=""><div><div class="nm">${monName(m.id,m.name)}</div><div class="types" style="justify-content:flex-start;margin-top:6px">${m.types.map(x=>badge(x.type.name)).join('')}</div></div>`;
+    $(s+'-pick').innerHTML=`<img data-id="${m.id}" alt=""><div><div class="nm"><button class="calc-species" onclick="openModal(${m.id})">${monName(m.id,m.name)}</button></div><div class="types" style="justify-content:flex-start;margin-top:6px">${m.types.map(x=>badge(x.type.name)).join('')}</div></div>`;
     animInto($(s+'-pick').querySelector('img'),m.id,false,104);syncStats();calc();
   }catch(e){}
 }
@@ -2440,7 +2440,7 @@ function calc(){
     <div class="verdict" style="color:${col}">${v}</div>
     <div class="eff" style="color:${eff>1?'var(--ok)':'var(--muted)'}">${[detail,eb].filter(Boolean).join(' · ')}</div>
     <div class="sub">Los 16 giros posibles de daño</div>
-    <div class="rolls">${rolls.map(r=>`<span>${r}</span>`).join('')}</div>`;
+    <div class="rolls">${rolls.map(r=>`<span class="${r>=target?'ko-roll':''}" title="${r>=target?'Debilita al defensor':'El defensor resiste'}">${r}</span>`).join('')}</div>`;
 }
 
 /* ---------- Evolución ---------- */
@@ -4487,7 +4487,7 @@ if(typeof document!=='undefined') {
     if(typeof identity.username!=='string'||!Number.isSafeInteger(identity.createdAt)) {
       throw Error('El perfil recibido no es válido.');
     }
-    if(!editor){const {createEditor}=await import('./assets/trainer-league.mjs');editor=createEditor(cardForm,previewCard)}
+    if(!editor){const {createEditor}=await import('./assets/trainer-league.mjs');editor=createEditor(cardForm,previewCard,id=>{if(all[id-1])openModal(id);else toast('La Pokédex está cargando…')})}
     $('league-activity').textContent='Alta de la cuenta · '+new Date(identity.createdAt).toLocaleDateString('es');
     showCard(identity.card??{displayName:identity.username,avatarPokemon:25,cardTheme:'mar'});
     $('trainer-card-status').textContent='';

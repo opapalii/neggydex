@@ -13,3 +13,7 @@
 ::selection{background:var(--console-key);color:white}
 html[data-quality=low] .arena::after{animation:none}
 @media(prefers-reduced-motion:no-preference){html:not(.calm):not([data-quality=low]) .view.on{animation:deck-enter .16s ease-out}@keyframes deck-enter{from{transform:translateY(3px);opacity:.88}}}
+#v-calc .rolls .ko-roll{background:#225444;color:white;border-bottom:3px double currentColor}
+.calc-species{font:inherit;color:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:.18em;cursor:pointer}
+.league-species{background:var(--panel2);border:1px solid var(--line);margin:2px;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){html:not(.calm):not([data-quality=low]) .mh .stage{animation:deck-enter .22s ease-out}}

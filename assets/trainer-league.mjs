@@ -11,7 +11,7 @@ function image(url){
   return images.get(url);
 }
 const backdrop=id=>sceneUrl(id)?'url("'+sceneUrl(id)+'")':'linear-gradient(135deg,'+palettes[id].join(',')+')';
-export function createEditor(form,refresh){
+export function createEditor(form,refresh,showSpecies){
   let design={...defaultDesign},card,back=false,revision=0,ready,region='',generation='';
   const canvas=byId('trainer-card'),options=byId('league-options');
   const summary=byId('league-library');
@@ -98,7 +98,7 @@ export function createEditor(form,refresh){
     clear:()=>{card=null;revision++;canvas.width=canvas.width;summary.replaceChildren();byId('league-notice').textContent=''},
     library:data=>{summary.replaceChildren();const h=document.createElement('h3');h.textContent='Equipo destacado';summary.append(h);
       const t=data.teams[0];summary.append(t?.name||'Aún no hay equipos guardados.');
-      function list(ids){const row=document.createElement('div');for(const id of ids){const i=new Image(64,64);i.src=poke(id);i.alt='Pokémon '+id;i.loading='lazy';row.append(i)}summary.append(row)}
+      function list(ids){const row=document.createElement('div');for(const id of ids){const i=new Image(64,64);i.src=poke(id);i.alt='';i.loading='lazy';const button=document.createElement('button');button.type='button';button.className='league-species';button.setAttribute('aria-label','Ver ficha del Pokémon '+id);button.onclick=()=>showSpecies(id);button.append(i);row.append(button)}summary.append(row)}
       if(t)list(t.m.filter(Boolean).map(m=>m.id));const f=document.createElement('h3');f.textContent='Favoritos · '+data.favorites.length;summary.append(f);list(data.favorites);
       const count=document.createElement('small');count.textContent=data.teams.length+' equipos guardados';summary.append(count)}
   };
