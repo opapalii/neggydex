@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {TrainerError} from './trainer-errors.mjs';
 
-const partition='trainer-social';
+const socialPartition='trainer-social';
 const day=86_400_000;
 const codePattern=/^[a-f0-9]{24}$/;
 const themes=['mar','coral','noche'];
@@ -12,7 +12,7 @@ const conflict=error=>[409,412].includes(Number(error.statusCode??error.code));
 const without=(list,id)=>list.filter(value=>value!==id);
 export const socialCode=id=>createHash('sha256').update('neggydex-social:'+id).digest('hex').slice(0,24);
 export const defaultAlias=code=>'Entrenador '+code.slice(0,8).toUpperCase();
-const newMember=id=>({id,pk:partition,type:'social-member',settings:{
+const newMember=(id,partition)=>({id,pk:partition,type:'social-member',settings:{
   alias:defaultAlias(id),avatar:25,theme:'mar',public:false,requests:true,presence:false,invites:true
 },friends:[],incoming:{},outgoing:{},blocked:[],sent:[]});
 const card=member=>({code:member.id,alias:member.settings.alias,avatar:member.settings.avatar,theme:member.settings.theme});
@@ -47,7 +47,7 @@ function write(previous,resourceBody){
     {operationType:'Create',resourceBody};
 }
 
-export function createSocial({store,now=Date.now,presence=()=>null,onChange=()=>{}}){
+export function createSocial({store,partition=socialPartition,now=Date.now,presence=()=>null,onChange=()=>{}}){
   const get=code=>store.get(code,partition);
   const commit=async changes=>{
     const operations=changes.map(([before,after])=>write(before,{...after,revision:(before?.revision??0)+1}));
@@ -68,12 +68,17 @@ export function createSocial({store,now=Date.now,presence=()=>null,onChange=()=>
   return {
     async get(accountId){
       const code=socialCode(accountId);
-      return await get(code)??newMember(code);
+      return await get(code)??newMember(code,partition);
+    },
+    async inbox(accountId){
+      const doc=await get(socialCode(accountId));
+      if(retired(doc))throw unavailable();
+      return {requests:doc?Object.keys(prune(doc,now()).incoming).length:0};
     },
     async overview(accountId){
       const code=socialCode(accountId),stored=await get(code);
       if(retired(stored))throw unavailable();
-      const doc=prune(stored??newMember(code),now());
+      const doc=prune(stored??newMember(code,partition),now());
       const ids=[...new Set([...doc.friends,...Object.keys(doc.incoming),...Object.keys(doc.outgoing)])];
       const found=new Map((await members(ids)).map(item=>[item.id,item]));
       const contacts=(keys,keep)=>keys.flatMap(key=>{
@@ -106,7 +111,7 @@ export function createSocial({store,now=Date.now,presence=()=>null,onChange=()=>
       for(let attempt=0;attempt<5;attempt++){
         const [previous,other]=await Promise.all([get(id),nextSettings?null:get(code)]);
         if(retired(previous))throw unavailable();
-        const at=now(),me=prune(previous?structuredClone(previous):newMember(id),at);
+        const at=now(),me=prune(previous?structuredClone(previous):newMember(id,partition),at);
         const peer=active(other)?prune(structuredClone(other),at):null;
         const changes=[[previous,me]];
         if(nextSettings){

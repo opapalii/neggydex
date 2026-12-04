@@ -294,3 +294,11 @@ La interfaz combina el panel de resultados Sport con la carcasa Cobalt. La conve
 **Verificación.** Pasaron las seis pruebas nuevas, incluido un recorrido de dos navegadores Chromium a 390 y 1440 px, en claro y oscuro. El recorrido cubrió la solicitud, la aceptación, la presencia, el enlace público con la Pokédex externa inaccesible, su retirada y el acceso a la sala Online mediante invitación. Las pruebas de servidor cubrieron salida de datos, caducidad, límites persistentes, carreras, borrado, bloqueos en Ranked y recuperación ante una confirmación perdida. Las 21 pruebas focalizadas de Social y Ranked pasaron también en Node.js 22.
 
 La corrida de regresión tuvo 105 aprobadas, dos tiempos de espera y VGC LAN omitido. El caso de exportar la tarjeta pasó al repetirlo por separado. El reintento de evolución reprodujo el fallo en `d1f2c8a`; se estabilizó la prueba esperando los datos de la ficha antes de cambiar de pestaña. Las tres pruebas de ese archivo pasaron después. La comprobación del prototipo de entrenador pasó por HTTP local con las peticiones externas bloqueadas. En total se verificaron 108 casos entre la corrida y las repeticiones. Las dos partidas WebRTC LAN y Cosmos DB real siguen aplazados.
+
+### Preparación de publicación
+
+Amigos tiene un acceso permanente en la cabecera y enlaces cruzados con Ranked. El contador y los avisos accesibles muestran las solicitudes recibidas y las invitaciones Online también fuera de Amigos. Las solicitudes se consultan cada 30 segundos con la pestaña visible y al volver a ella. Las invitaciones usan el WebSocket existente. El perfil compartido recupera su enlace al cerrar una ficha de la Pokédex.
+
+Ranked comprueba de nuevo la sesión al reconectar y los bloqueos al asignar la sala. Una salida de sala conserva la anulación cuando ya se detectó una caída del servidor. El servidor omite los desafíos vencidos del directorio y verifica la unicidad del alias al terminar la autenticación.
+
+Pasaron 27 casos focalizados de Ranked, Social, caché PvP y cabecera, incluido el recorrido de notificaciones entre dos navegadores y la recuperación simulada con limpieza de cinco particiones. La PR #33 apunta a la rama de la #32 y debe integrarse primero. Cosmos real y los dos casos WebRTC LAN siguen pendientes. [Procedimiento conjunto y orden de publicación](AZURE_RANKED_CHECK.md)

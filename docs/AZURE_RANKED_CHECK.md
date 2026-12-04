@@ -1,8 +1,8 @@
-# Verificación aislada de Cosmos DB para 17H y Ranked
+# Validación y publicación de 17H, Ranked y Social
 
 Ejecuta la prueba desde el checkout revisado con Node.js 22 o superior y Azure CLI. Usa un **contenedor de prueba existente y autorizado**, separado del de cuentas reales. La clave de partición debe ser `/pk`. El TTL por defecto debe estar deshabilitado o ser `-1`. Usa una identidad con permisos de datos para metadatos, lectura, creación, consulta, reemplazo condicional y borrado en ese contenedor. [Permisos del plano de datos de Cosmos DB](https://learn.microsoft.com/azure/cosmos-db/reference-data-plane-security)
 
-El guion usa `COSMOS_SMOKE_*`, exige confirmar el destino completo y rechaza el contenedor de producción documentado del proyecto. Cada ejecución reserva cuatro particiones con un identificador aleatorio y una marca de propiedad. Las dos cuentas desechables carecen de credenciales, sesiones y reservas de nombre. Los tres pasos abren clientes de Cosmos independientes. La limpieza comprueba la marca y la lista de documentos antes del borrado y verifica que las cuatro particiones queden vacías.
+El guion usa `COSMOS_SMOKE_*`, exige confirmar el destino completo y rechaza el contenedor de producción documentado del proyecto. Cada ejecución reserva cinco particiones con un identificador aleatorio y una marca de propiedad. Las dos cuentas desechables carecen de credenciales, sesiones y reservas de nombre. Los tres pasos abren clientes de Cosmos independientes. La limpieza comprueba la marca y la lista de documentos antes del borrado y verifica que las cinco particiones queden vacías.
 
 ## Ejecutar desde PowerShell
 
@@ -35,9 +35,9 @@ try {
 
 Si la terminal se cierra, recupera los mismos valores de destino y `run`, y ejecuta los dos comandos `cleanup`. Conserva el ID, la revisión de Git, la fecha y el estado de cada paso hasta recibir dos confirmaciones de limpieza. El guion se detiene ante 403, 429 o particiones con documentos inesperados. Repite la limpieza con el mismo ID cuando se haya resuelto el error.
 
-- `seed` comprueba el ELO de Individual y VGC, un lote rechazado por ETag obsoleto y la ausencia de su escritura parcial. Deja una de las dos entregas de Ranked pendiente de 17H y un resultado casual en su propia cola.
-- `recover` comprueba las consultas de clasificación e historial, repite el resultado en paralelo y lo vuelve a presentar por la cola de 17H. Cada cuenta termina con dos combates verificados, una victoria y un recibo por combate. También comprueba la concesión concurrente y el equipamiento de una recompensa Ranked en la cuenta de prueba.
-- `cleanup` comprueba que las cuatro particiones estén vacías después del borrado. Una segunda ejecución, con otro cliente de Cosmos, vuelve a comprobar el estado.
+- `seed` comprueba el ELO de Individual y VGC, un lote rechazado por ETag obsoleto y la ausencia de su escritura parcial. Deja una entrega de Ranked pendiente de 17H, un resultado casual en su propia cola y una solicitud Social en una partición exclusiva de prueba.
+- `recover` comprueba las consultas de clasificación e historial, repite el resultado en paralelo y lo vuelve a presentar por la cola de 17H. Cada cuenta termina con dos combates verificados, una victoria y un recibo por combate. También comprueba la concesión concurrente y el equipamiento de una recompensa Ranked. En Social verifica la solicitud tras reinicio, la aceptación concurrente, la lectura pública y el bloqueo.
+- `cleanup` comprueba que las cinco particiones estén vacías después del borrado. Una segunda ejecución, con otro cliente de Cosmos, vuelve a comprobar el estado.
 
 ## Comprobaciones antes de publicar
 
@@ -52,3 +52,11 @@ node --input-type=module -e "import {readFileSync} from 'node:fs'; import {ranke
 ```
 
 El workflow de Azure puede desplegar al integrar en `main`. Coordina esa publicación con el operador después de las comprobaciones y conserva `RANKED_SEASONS` ausente hasta confirmar la compatibilidad del cliente y el backend publicados.
+
+
+## Orden de integración y salida
+
+1. Ejecuta `seed`, `recover` y ambas comprobaciones de `cleanup` con el candidato completo de la PR #33. Registra el resultado real y verifica RBAC, RU y 429. Repite las dos partidas WebRTC LAN aplazadas. Comprueba en dos cuentas de prueba el aviso fuera de Amigos, la invitación, la revocación del perfil público y el bloqueo.
+2. Integra primero la PR #33 en `feature/ranked-update`. Confirma que su SHA es ancestro de la cabecera de la PR #32 y que la comparación incluye 18B–18G y 19. Integra después #32 en `feature/trainer-profile-overhaul`. Usa un método que conserve la ascendencia durante estos dos pasos.
+3. Tras aprobar el candidato, lleva esa rama integrada a `main` mediante el flujo de publicación autorizado. El push a `main` puede desplegar Azure. Comprueba la revisión efectiva del frontend y el backend, HTTPS, el estado de cuentas con registro cerrado, un desafío Online y las vistas Trainer League, Ranked y Amigos. Si falla la comprobación, detén la activación y coordina la reversión mediante el mismo flujo.
+4. Activa Ranked únicamente cuando cliente y servidor sean compatibles y se aprueben las fechas UTC y sus formatos. Conserva el calendario ausente durante el resto de la validación. Social usa la configuración existente de cuentas y cada usuario autoriza la publicación de su perfil.

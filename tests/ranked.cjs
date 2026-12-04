@@ -376,7 +376,7 @@ test('The Cosmos procedure isolates, recovers and verifies cleanup after each pr
   await assert.rejects(checkCosmosRanked(store,'seed',run),/ya se usó/);
   const restarted=new MemoryStore();restarted.documents=structuredClone(store.documents);
   assert.match(await checkCosmosRanked(restarted,'recover',run),/entregas únicas/);
-  assert.match(await checkCosmosRanked(restarted,'cleanup',run),/cuatro particiones/);
+  assert.match(await checkCosmosRanked(restarted,'cleanup',run),/cinco particiones/);
   await checkCosmosRanked(restarted,'cleanup',run);
   assert.deepEqual([...restarted.documents.values()],[await store.get(account.id,account.pk)]);
   const partial=new MemoryStore(),create=partial.create.bind(partial);
@@ -393,4 +393,18 @@ test('The Cosmos procedure isolates, recovers and verifies cleanup after each pr
   env.COSMOS_SMOKE_CONTAINER='test-existing';
   assert.throws(()=>testTarget(env,'otro'),/Confirma/);
   assert.equal(testTarget(env,'neggydex-db.documents.azure.com/neggydex/test-existing').containerName,'test-existing');
+});
+
+
+test('Ranked rejects resumption with a revoked trainer session',async t=>{
+  const {root,request,trainers:[a,b]}=await setup(t,{reconnectTTL:3000});
+  const red=await socketClient(t,root,request,a,'Costa'),blue=await socketClient(t,root,request,b,'Sierra');
+  queued(red,'vgc',vgc);await red.take('directory',message=>message.ranked);
+  queued(blue,'vgc',vgc);
+  const [,board]=await Promise.all([state(red),state(blue)]);
+  blue.ws.terminate();
+  await state(red,message=>message.disconnected);
+  assert.equal((await request('auth/logout',b,'POST')).status,200);
+  const resumed=await socketClient(t,root,request,null,null,board.resume);
+  assert.match((await resumed.take('error')).message,/caducado/);
 });

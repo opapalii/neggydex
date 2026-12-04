@@ -29,3 +29,10 @@ html[data-theme=dark] .social-state[data-presence=online]{color:#a5e9be}
 #social-privacy summary{font-weight:750;cursor:pointer}
 #social-online-status{margin-top:.65rem}
 @media(max-width:720px){.social-columns{grid-template-columns:1fr}}
+#b-social{position:relative}
+#b-social[aria-current=page]{border-color:var(--accent)}
+#social-count{position:absolute;inset:auto -3px -4px auto;min-width:16px;padding:1px 3px;border-radius:8px;background:#d9ff93;color:#182641;font:700 11px/1.2 system-ui}
+.social-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#v-ranked .ranked-back+button,#v-social .ranked-back+button{margin-inline-start:.85rem}
+@media(min-width:1101px){#hd .hacts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}#hd .hacts .ib{width:100%}}
+@media(max-width:440px){#hd .hacts{gap:4px}#hd .hacts .ib{width:32px;height:36px}}

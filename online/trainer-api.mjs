@@ -146,6 +146,11 @@ export function createTrainerApi({
         return json(res,200,{token:result.session.token,expiresAt:result.session.expiresAt});
       }
       const token=bearer(req);
+      if(social&&path==='/api/trainer/social/inbox'&&req.method==='GET'){
+        if(rateLimited(req,'social-inbox',20,60000))throw new TrainerError(429,'Demasiadas consultas a Trainer League.');
+        const {account}=await accounts.authenticate(token);
+        return json(res,200,await social.inbox(account.userId));
+      }
       if(social&&path==='/api/trainer/social/profile'&&req.method==='GET'){
         if(rateLimited(req,'social-profile',30,60000))throw new TrainerError(429,'Demasiadas consultas a perfiles.');
         const viewer=token?(await accounts.authenticate(token)).account.userId:undefined;

@@ -33,7 +33,7 @@ async function login(page,username,alias,share=false){
   await page.locator('#trainer-login-password').fill(password);
   await page.getByRole('button',{name:'Entrar en mi cuenta',exact:true}).click();
   await page.locator('#trainer-profile').waitFor();
-  await page.getByRole('button',{name:'Amigos',exact:true}).click();
+  await page.locator('#b-social').click();
   await page.getByRole('button',{name:'Activar mi código'}).click();
   await page.getByLabel('Tu código de amistad').waitFor();
   await page.getByText('Perfil y privacidad',{exact:true}).click();
@@ -65,8 +65,12 @@ test('Trainer League social connects friends, exposes an opted-in card and opens
   await a.getByLabel('Código de tu amigo').fill(bCode);
   await a.getByRole('button',{name:'Enviar solicitud'}).click();
   await a.getByText('Solicitud enviada.',{exact:true}).waitFor();
-  await b.getByRole('button',{name:'Actualizar',exact:true}).click();
+  await b.getByRole('button',{name:'Ranked',exact:true}).click();
+  await b.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  const badge=b.getByRole('button',{name:/Amigos · 1 solicitud pendiente/});
+  await badge.click();
   await b.getByRole('button',{name:'Aceptar solicitud'}).click();
+  await b.locator('#b-social[aria-label=Amigos]').waitFor();
   await b.locator('#social-friends').getByText('Costa Azul').waitFor();
   await a.getByRole('button',{name:'Actualizar',exact:true}).click();
   await a.locator('#social-friends').getByText('Desconectado',{exact:true}).waitFor();
@@ -78,6 +82,7 @@ test('Trainer League social connects friends, exposes an opted-in card and opens
   for(const page of [a,b])await page.getByText('Conectado a Online.',{exact:true}).waitFor();
   await a.getByRole('button',{name:'Actualizar',exact:true}).click();
   await a.getByRole('button',{name:'Invitar a combate'}).click();
+  await b.getByRole('button',{name:/Amigos · 0 solicitudes pendientes · 1 invitación de combate/}).waitFor();
   await b.getByText('Costa Azul te invita a combatir.',{exact:true}).waitFor();
   await b.getByRole('button',{name:'Aceptar combate'}).click();
   await Promise.all([a,b].map(page=>page.getByRole('heading',{name:'Lobby',exact:true}).waitFor()));

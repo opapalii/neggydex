@@ -111,7 +111,7 @@ export function createOnlineServer({
         social:!!p.contact?.settings,
         ranked:p.rankedSearch?{ladder:p.rankedSearch.ladder,range:searchRange(now()-p.rankedSearch.at)}:null,
         outgoing:challenges.get(p.id)?.to.name||null,
-        invites:[...challenges.values()].filter(i=>i.to===p).map(i=>i.friend?{id:i.from.id,name:i.from.contact.settings.alias,friend:true}:entry(i.from))});
+        invites:[...challenges.values()].filter(i=>i.to===p&&i.expires>now()).map(i=>i.friend?{id:i.from.id,name:i.from.contact.settings.alias,friend:true}:entry(i.from))});
     }
   }
   function clearSearch(p) {
@@ -309,6 +309,8 @@ export function createOnlineServer({
           return;
         }
         if(!rooms.has(room)||closed)return;
+        await refreshContacts(host,guest);
+        if(!rooms.has(room)||closed)return;
         if(!canMeetPlayers(host,guest)){release(room,'La sala no está disponible.');return}
         if(now()>=rankedMatch.endsAt){release(room,'La temporada Ranked ha terminado.');return}
         const format=rankedMatch.format;
@@ -332,7 +334,7 @@ export function createOnlineServer({
         directory();
         return;
       }
-      if(!match||!room.rankedStarted||serverFailure||room.people.every(q=>!players.has(q.id))){
+      if(!match||!room.rankedStarted||serverFailure||room.people.some(q=>q.serverDropped)||room.people.every(q=>!players.has(q.id))){
         release(room,'La sala Ranked se ha cerrado.');
         return;
       }
@@ -371,9 +373,13 @@ export function createOnlineServer({
     check(typeof token==='string' && /^[a-f0-9-]{36}$/.test(token),'La reconexión ha caducado.');
     const room=[...rooms].find(r=>r.expires>now() && r.people.some(q=>q.resume===token && q.room===r && !q.socket));
     check(room,'La reconexión ha caducado.');
-    return enqueue(room,()=>{
+    return enqueue(room,async()=>{
       const p=room.people.find(q=>q.resume===token && q.room===room && !q.socket);
       check(p && rooms.has(room) && connection.socket.readyState===WebSocket.OPEN,'La reconexión ha caducado.');
+      if(room.ranked){
+        check(await progression.verify(p.identity),'La reconexión ha caducado.');
+        check(rooms.has(room)&&p.room===room&&room.expires>now()&&online(connection),'La reconexión ha caducado.');
+      }
       clearTimeout(p.disconnectTimer);
       players.delete(connection.id);
       Object.assign(p,{socket:connection.socket,alive:true,serverDropped:false,tokens:connection.tokens,refill:now(),activity:now()});
@@ -389,13 +395,14 @@ export function createOnlineServer({
       check(msg.type==='hello' && typeof msg.name==='string' && /^[\p{L}\p{M}\p{N} _-]{1,24}$/u.test(msg.name.trim()),'Usa un alias de 1 a 24 letras, números, espacios, guiones o guiones bajos.');
       const name=msg.name.trim().normalize('NFC');
       check(name.length<=24,'El alias puede tener hasta 24 caracteres.');
-      check(![...players.values()].some(q=>q.name?.toLowerCase()===name.toLowerCase()),'Ese alias está en uso.');
       if(progression&&typeof msg.ticket==='string'){
         try{p.identity=await progression.consume(msg.ticket)}catch{p.identity=null}
       }
       if(p.identity&&social){
         try{assignContact(p,await social.get(p.identity.accountId))}catch{}
       }
+      check(online(p),'La conexión ya se ha cerrado.');
+      check(![...players.values()].some(q=>q.name?.toLowerCase()===name.toLowerCase()),'Ese alias está en uso.');
       p.name=name;p.resumable=msg.resume===true;directory();return;
     }
     if(msg.type==='chat'){

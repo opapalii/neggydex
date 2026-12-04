@@ -47,6 +47,7 @@ export function setupSocial(api,{visible,league,open,sprite,online}){
     readVersion++;clearTimeout(timer);
     try{
       await api.changeSocial(body);
+      document.dispatchEvent(new Event('trainer-social-updated'));
       if(current===version){await refresh(body.action==='settings');if(current===version)status(success)}
       return true;
     }catch(error){if(current===version)status(error.message);return false}
