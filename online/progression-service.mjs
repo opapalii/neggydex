@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {equippedRewards,experienceFor,levelInfo,progressState,unlockAchievements} from './progression.mjs';
-import {creditMatch,equipReward,saveActivity} from './progression-store.mjs';
+import {equipReward,saveActivity} from './progression-store.mjs';
+import {TrainerError} from './trainer-errors.mjs';
 
 export function createProgression({store,accounts,now}){
   const tickets=new Map();
@@ -14,6 +15,11 @@ export function createProgression({store,accounts,now}){
       return project(state,identity.account.userId);
     },
     async save(identity,body){
+      const [action]=Object.keys(body);
+      if(Object.keys(body).length!==1||!['activity','equip'].includes(action)||
+        action==='equip'&&(!body.equip||Object.keys(body.equip).length!==2)){
+        throw new TrainerError(400,'La actualización de progresión no es válida.');
+      }
       const id=identity.account.userId;
       const state=Object.hasOwn(body,'equip')
         ?await equipReward(store,id,body.equip?.kind,body.equip?.id,now())
@@ -43,9 +49,6 @@ export function createProgression({store,accounts,now}){
     },
     async verify(identity){
       return identity&&await accounts.battleIdentity(identity.session.id);
-    },
-    async credit(identity,rival,matchId,won){
-      await creditMatch(store,identity.account.userId,rival.account.userId,matchId,won,now());
     }
   };
 }

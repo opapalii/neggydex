@@ -36,6 +36,7 @@ class MemoryStore {
     if(pk!==undefined) rows=rows.filter(item=>item.pk===pk);
     if(params['@userId']) rows=rows.filter(item=>item.userId===params['@userId']);
     if(params['@type']) rows=rows.filter(item=>item.type===params['@type']);
+    if(spec.query?.includes('SELECT TOP 20'))rows=rows.sort((a,b)=>a.at-b.at).slice(0,20);
     return structuredClone(rows);
   }
   async batch(pk,operations) {
@@ -576,6 +577,7 @@ test('card designs isolate private fields and validate artwork at the account bo
 test('progression preserves provenance, account ownership and idempotent rewards',async t=>{
   const {store,accounts,createTrainerApi}=await setup();
   const {createProgression}=await import('../online/progression-service.mjs');
+  const {creditMatch}=await import('../online/progression-store.mjs');
   const a=await accounts.register('ProgresoA',password),b=await accounts.register('ProgresoB',password);
   const old=process.env.TRAINER_FOUNDER_ID;
   process.env.TRAINER_FOUNDER_ID=a.account.userId;
@@ -594,10 +596,14 @@ test('progression preserves provenance, account ownership and idempotent rewards
   assert.equal((await request(null)).status,401);
   assert.equal((await request(b.session,{equip:{kind:'title',id:'dev'}})).status,400);
   assert.equal((await request(b.session,{activity:['competitive:win']})).status,400);
+  assert.equal((await request(b.session,{verified:{wins:99},activity:['dex:1']})).status,400);
+  assert.equal((await request(b.session,{equip:{kind:'intro',id:'league-intro'}})).status,400);
   const boot=await (await request(a.session)).json();
   assert.ok(boot.earned.dev);
+  assert.equal((await (await request(a.session,{equip:{kind:'title',id:'dev'}})).json()).equipped.title,'dev');
   assert.equal(boot.level,1);
   const discoveries=Array.from({length:12},(_,i)=>'dex:'+(i+1));
+  await store.delete('stats',b.account.userId);
   const body={activity:discoveries};
   await Promise.all([request(b.session,body),request(b.session,body)]);
   const bProgress=await (await request(b.session)).json();
@@ -613,22 +619,38 @@ test('progression preserves provenance, account ownership and idempotent rewards
   const expiring=progression.ticket(await accounts.authenticate(a.session.token));now+=45001;
   assert.equal(await progression.consume(expiring),null);
   const ai=await accounts.authenticate(a.session.token),bi=await accounts.authenticate(b.session.token);
-  await Promise.all([progression.credit(ai,bi,'match-a',true),progression.credit(ai,bi,'match-a',true)]);
-  await progression.credit(ai,bi,'match-b',false);
+  const credit=(id,won)=>creditMatch(store,ai.account.userId,bi.account.userId,id,won,now);
+  await Promise.all([credit('match-a',true),credit('match-a',true)]);
+  await credit('match-b',false);
   const ri=await accounts.login('progresoa',password);
   const settled=await (await request(ri.session)).json();
   assert.deepEqual(settled.verified,{matches:2,wins:1,rivals:1,rivalWins:1});
   assert.equal(settled.experience,100);
+  delete process.env.TRAINER_FOUNDER_ID;
+  const revoked=await (await request(ri.session)).json();
+  assert.equal(revoked.earned.dev,undefined);
+  assert.equal(revoked.equipped.title,undefined);
+  const revokedTicket=await (await request(ri.session,{},'/ticket')).json();
+  assert.equal((await progression.consume(revokedTicket.ticket)).presentation.title,undefined);
   await accounts.logout(a.session.token);
   assert.equal(await progression.verify(ai),null);
   await accounts.deleteAccount(ri.session.token);
   assert.equal(await store.get('progress-match:match-a',ai.account.userId),null);
 });
 
-test('server awards a completed Online competitive battle to the two ticket owners',async t=>{
+test('server awards a completed Online competitive battle to the two ticket owners',{timeout:15000},async t=>{
   const {WebSocket}=require('ws');
   const {createOnlineServer}=await import('../online/server.mjs');
   const {store,accounts}=await setup();
+  const create=store.create.bind(store);
+  let releaseWrite,writing;
+  const waitingForWrite=new Promise(resolve=>writing=resolve);
+  const holdResult=new Promise(resolve=>releaseWrite=resolve);
+  t.after(releaseWrite);
+  store.create=async doc=>{
+    if(doc.type==='progress-result'){writing(doc);await holdResult}
+    return create(doc);
+  };
   const a=await accounts.register('LigaRojo',password),b=await accounts.register('LigaAzul',password);
   const server=createOnlineServer({trainerEnabled:true,trainerStore:store,trustHttpsProxy:true}).listen(0,'127.0.0.1');
   t.after(()=>server.close());
@@ -658,7 +680,7 @@ test('server awards a completed Online competitive battle to the two ticket owne
     }
     send('hello',{name,ticket});
     await take('directory');
-    return {send,take};
+    return {send,take,inbox};
   }
   const red=await connect(a,'LigaRojo'),blue=await connect(b,'LigaAzul');
   red.send('private');
@@ -681,7 +703,15 @@ test('server awards a completed Online competitive battle to the two ticket owne
       const choice=req.teamPreview?'team 123':req.forceSwitch?'switch '+replacement++:'move 1';
       p.send('action',{room,match:match.id,revision,kind:'competitive',choice});
     }
-    boards=await results(s=>s.match?.revision>revision);
+    const updated=results(s=>s.match?.revision>revision);
+    const doc=await Promise.race([updated.then(()=>null),waitingForWrite]);
+    if(doc){
+      assert.deepEqual(doc.players,[a.account.userId,b.account.userId]);
+      assert.equal(doc.winner,0);
+      assert.ok([red,blue].every(player=>player.inbox.every(msg=>!msg.match?.state.over)));
+      releaseWrite();
+    }
+    boards=await updated;
   }
   assert.equal(boards[0].match.state.over,'p');
   await Promise.all([red.take('progression'),blue.take('progression')]);
@@ -689,4 +719,37 @@ test('server awards a completed Online competitive battle to the two ticket owne
   const rival=(await store.get('stats',b.account.userId)).progress.verified;
   assert.deepEqual(winner,{matches:1,wins:1,rivals:1,rivalWins:1});
   assert.deepEqual(rival,{matches:1,wins:0,rivals:1,rivalWins:0});
+  assert.equal(await store.get(boards[0].match.id,'progression-results'),null);
+});
+
+test('a restarted server recovers a durable result after one account has already received it',async t=>{
+  const {createProgressionResults}=await import('../online/progression-results.mjs');
+  const {creditMatch}=await import('../online/progression-store.mjs');
+  const {createOnlineServer}=await import('../online/server.mjs');
+  const {store,accounts}=await setup();
+  const a=(await accounts.register('ReinicioA',password)).account.userId;
+  const b=(await accounts.register('ReinicioB',password)).account.userId;
+  const id='match-restart',at=Date.now();
+  const results=createProgressionResults(store);
+  await Promise.all([results.record(id,[a,b],0,at),results.record(id,[a,b],0,at)]);
+  await assert.rejects(results.record(id,[a,b],1,at),{statusCode:409});
+  await creditMatch(store,a,b,id,true,at);
+  // Start with a new store instance and an empty in-memory server.
+  const restarted=new MemoryStore();
+  restarted.documents=new Map(structuredClone([...store.documents]));
+  const server=createOnlineServer({trainerEnabled:true,trainerStore:restarted}).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  for(let i=0;i<100&&await restarted.get(id,'progression-results');i++){
+    await new Promise(resolve=>setTimeout(resolve,10));
+  }
+  assert.equal(await restarted.get(id,'progression-results'),null);
+  assert.deepEqual((await restarted.get('stats',a)).progress.verified,{matches:1,wins:1,rivals:1,rivalWins:1});
+  assert.deepEqual((await restarted.get('stats',b)).progress.verified,{matches:1,wins:0,rivals:1,rivalWins:0});
+  const replay=createProgressionResults(restarted);
+  await replay.record(id,[a,b],0,at);
+  await Promise.all([replay.recover(),replay.recover()]);
+  assert.equal(await restarted.get(id,'progression-results'),null);
+  assert.equal((await restarted.get('stats',a)).progress.verified.matches,1);
+  assert.equal((await restarted.get('stats',b)).progress.verified.matches,1);
 });

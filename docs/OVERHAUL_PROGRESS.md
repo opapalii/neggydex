@@ -175,3 +175,28 @@ La actividad personal se registra desde el navegador y se identifica como local 
 Para habilitar DEV en un entorno autorizado, configurar TRAINER_FOUNDER_ID con el identificador de cuenta Cosmos ya existente. Los tickets viajan por el WebSocket existente sin exponer el token Bearer. Las compuertas actuales de API y registro siguen aplicándose. La prueba de Cosmos usa un almacén transaccional en memoria. Una caída del servidor entre el fin del combate y el guardado puede perder el resultado de progresión. No se contrató infraestructura adicional.
 
 Regresión local con almacenamiento de prueba: 86 casos aprobados, incluidos dos casos nuevos de progreso, permisos y concesión por WebSocket. Se comprobó el pasaporte de invitado y de cuenta con Chromium a 390 y 1440 px, en claro y oscuro, y la persistencia del título local al recargar. La prueba visual de DEV usa una cuenta simulada. Hallmark detectó reglas heredadas en la hoja Trainer League, entre ellas el degradado cian y violeta del título DEV que forma parte de la dirección aprobada. Se reutilizaron Web Audio, GSAP y CSS sin añadir dependencias.
+
+### 17H · Recuperación de recompensas competitivas
+
+El servidor guarda un resultado compacto en la partición progression-results del contenedor existente antes de enviar el estado final a los jugadores. El registro contiene el ID de partida, los dos identificadores de cuenta comprobados, el resultado del simulador y su fecha. Los fallos de guardado se reintentan mientras el proceso sigue vivo.
+
+El servidor recupera resultados pendientes al arrancar y tras guardar uno nuevo. Procesa lotes de hasta 20 y aplica espera progresiva ante fallos. Cada cuenta recibe su actualización y recibo de partido dentro de una transacción de su propia partición. El resultado compartido se retira cuando ambas entregas terminan. Una cuenta eliminada se omite para poder entregar la recompensa al rival. Si el primer jugador ya había cobrado, su recibo hace idempotente la recuperación. Una cuenta antigua sin documento stats lo crea en la primera actualización. Los campos de resultados competitivos se rechazan en las escrituras HTTP del cliente y DEV requiere TRAINER_FOUNDER_ID, incluso con un título guardado previamente.
+
+Cosmos ofrece transacciones dentro de una partición lógica. La entrega a dos cuentas usa dos transacciones y un registro recuperable porque sus particiones son distintas. No se crean recursos, se ajustan cuotas ni se requiere Always On. El coste adicional normal es una escritura y un borrado del registro de partida, más la consulta acotada para entregarlo. [Transacciones Cosmos](https://learn.microsoft.com/en-us/azure/cosmos-db/transactional-batch) · [Cuota gratuita](https://learn.microsoft.com/en-us/azure/cosmos-db/free-tier)
+
+Si el proceso termina antes de guardar el resultado, el combate sigue siendo volátil y el servidor aún no habrá confirmado su final. Recuperar una partida en ese punto requeriría persistir también las entradas o el estado del simulador durante el combate. Los resultados confirmados pueden recuperarse al volver a arrancar la aplicación.
+
+#### Comprobación en Cosmos DB real
+
+Usar un contenedor existente de prueba con clave /pk y permisos de datos para lectura, creación, consulta, batch y borrado. Usar COSMOS_ENDPOINT, COSMOS_DATABASE y COSMOS_CONTAINER del entorno de prueba. En un entorno con identidad administrada, omitir --azure-cli. En una estación de trabajo con Azure CLI, usar una cuenta que ya tenga permisos de datos sobre el contenedor. Los comandos generan documentos temporales aislados con el identificador de ejecución y no crean recursos de Azure.
+
+```powershell
+az login
+$run = '17h-' + [guid]::NewGuid().ToString('N')
+node scripts/check-cosmos-progression.mjs seed $run --confirm-fixtures --azure-cli
+node scripts/check-cosmos-progression.mjs recover $run --confirm-fixtures --azure-cli
+node scripts/check-cosmos-progression.mjs cleanup $run --confirm-fixtures --azure-cli
+```
+
+Seed guarda un resultado y entrega solo al primer jugador. Recover abre una conexión nueva, completa la entrega y repite el resultado en paralelo. Comprueba los recibos y contadores de ambos jugadores. Cleanup elimina únicamente los documentos del identificador de prueba, incluso si un paso anterior falla. La prueba con Cosmos real queda preparada y requiere un entorno con credenciales y permisos ya configurados.
+Regresión local: 87 pruebas aprobadas. Se repitieron los casos de permisos, recuperación tras reinicio y confirmación de partida con la escritura del resultado pausada.

@@ -1,10 +1,11 @@
 import {owns,progressState,unlockAchievements,validActivity} from './progression.mjs';
 import {TrainerError} from './trainer-errors.mjs';
 
-async function changeProgress(store,userId,change,now){
+async function changeProgress(store,userId,change,now,skipDeleted=false){
   for(let attempt=0;attempt<5;attempt++){
     const [stats,account]=await Promise.all([store.get('stats',userId),store.get('account',userId)]);
-    if(account?.status!=='active'||!stats)throw new TrainerError(409,'La progresión de la cuenta no está disponible.');
+    if(skipDeleted&&account?.status!=='active')return null;
+    if(account?.status!=='active')throw new TrainerError(409,'La progresión de la cuenta no está disponible.');
     const state=progressState(stats);
     const founder=userId===process.env.TRAINER_FOUNDER_ID;
     unlockAchievements(state,now,founder);
@@ -13,14 +14,17 @@ async function changeProgress(store,userId,change,now){
     unlockAchievements(state,now,founder);
     try{
       // Check the account version in the same transaction so deletion cannot miss a new receipt.
+      const progressDoc={id:'stats',pk:userId,type:'stats',userId,matches:0,wins:0,losses:0,
+        experience:0,level:1,rating:1000,rankedMatches:0,...stats,progress:state};
       await store.batch(userId,[
         {operationType:'Replace',id:account.id,ifMatch:account._etag,resourceBody:account},
-        {operationType:'Replace',id:stats.id,ifMatch:stats._etag,resourceBody:{...stats,progress:state}},
+        stats?{operationType:'Replace',id:stats.id,ifMatch:stats._etag,resourceBody:progressDoc}:
+          {operationType:'Create',resourceBody:progressDoc},
         ...operations
       ]);
       return state;
     }catch(error){
-      if(![409,412].includes(Number(error.statusCode??error.code)))throw error;
+      if(![404,409,412].includes(Number(error.statusCode??error.code)))throw error;
     }
   }
   throw new TrainerError(409,'El progreso cambió. Vuelve a intentarlo.');
@@ -67,5 +71,5 @@ export async function creditMatch(store,accountId,opponentId,matchId,won,now){
         {operationType:'Replace',id:rival,ifMatch:known._etag,resourceBody:{...known,won:true}}
       ]:[])
     ];
-  },now);
+  },now,true);
 }

@@ -8,6 +8,7 @@ import {createTeamLoader} from './data.mjs';
 import {createTrainerApi} from './trainer-api.mjs';
 import {createTrainerAccounts} from './accounts.mjs';
 import {createProgression} from './progression-service.mjs';
+import {createProgressionResults} from './progression-results.mjs';
 import {createCosmosStore} from './store.mjs';
 
 const MINUTE=60000;
@@ -31,6 +32,7 @@ export function createOnlineServer({
   check(Number.isInteger(limit) && limit>0,'MAX_WS_CONNECTIONS debe ser un entero positivo.');
   const accounts=trainerEnabled&&trainerStore?.enabled&&createTrainerAccounts({store:trainerStore});
   const progression=accounts&&createProgression({store:trainerStore,accounts,now});
+  const results=progression&&createProgressionResults(trainerStore);
   const trainer=accounts&&createTrainerApi({
     accounts,progression,
     ready:()=>trainerStore.ready(),allowedOrigin:origin,trustHttpsProxy,trustAzureClientIp
@@ -42,6 +44,7 @@ export function createOnlineServer({
   });
   const wss=new WebSocketServer({noServer:true,maxPayload:8192});
   const players=new Map(), codes=new Map(), challenges=new Map(), rooms=new Set();
+  const unsaved=new Map();
   const send=(p,msg)=>{
     if(p.socket?.readyState===WebSocket.OPEN) {
       if(p.socket.bufferedAmount>256*1024) p.socket.terminate();
@@ -66,6 +69,7 @@ export function createOnlineServer({
     for(const [id,i] of challenges) if(i.from===p || i.to===p) challenges.delete(id);
   }
   function publish(room) {
+    if(unsaved.has(room))return;
     for(const p of room.people) {
       if(p.room!==room || !players.has(p.id)) continue;
       const snapshot=room.session.snapshot(p.id);
@@ -95,14 +99,61 @@ export function createOnlineServer({
     room.queue=task.catch(()=>{});
     return task;
   }
-  async function awardMatch(room,match){
-    const connected=await Promise.all(room.people.map(p=>progression.verify(p.identity)));
-    if(connected.some(p=>!p)||connected[0].account.userId===connected[1].account.userId)return;
-    await Promise.all(connected.map(async(identity,i)=>{
-      const player=room.people[i];
-      await progression.credit(identity,connected[1-i],match.id,match.sides[match.state.over]===player.id);
-      send(player,{type:'progression'});
-    }));
+  let recoveryTimer,recovering=false,recoveryRequested=false,closed=false,retryDelay=5000;
+  function recover(){
+    if(closed)return;
+    recoveryRequested=true;
+    if(recovering)return;
+    clearTimeout(recoveryTimer);
+    recovering=true;
+    recoveryRequested=false;
+    void results.recover(id=>{
+      for(const room of rooms)if(room.session.match?.id===id){
+        for(const player of room.people)send(player,{type:'progression'});
+      }
+    }).catch(error=>{
+      console.error('Recuperación de progresión:',error.name);
+      return {failed:true};
+    }).then(({more,failed})=>{
+      recovering=false;
+      if(closed)return;
+      if(recoveryRequested||more&&!failed){retryDelay=5000;recover();return}
+      if(failed){
+        recoveryTimer=setTimeout(recover,retryDelay);
+        recoveryTimer.unref();
+        retryDelay=Math.min(retryDelay*2,60000);
+      }else retryDelay=5000;
+    });
+  }
+  if(results)server.once('listening',recover);
+
+  async function persistReward(room,pending){
+    if(pending.saving)return;
+    pending.saving=true;
+    let recorded=false;
+    try{
+      if(!pending.players){
+        const identities=await Promise.all(room.people.map(p=>progression.verify(p.identity)));
+        pending.players=identities.map(identity=>identity?.account.userId);
+      }
+      const ids=pending.players;
+      if(ids.every(Boolean)&&ids[0]!==ids[1]){
+        await results.record(pending.id,ids,pending.winner,pending.at);
+        recorded=true;
+      }
+      unsaved.delete(room);
+      if(rooms.has(room)){
+        room.expires=now()+roomTTL;
+        publish(room);
+      }
+      if(recorded)recover();
+    }catch(error){
+      if(!pending.reported){
+        pending.reported=true;
+        for(const player of room.people)send(player,{type:'notice',message:'Guardando el resultado de la Liga. Se reintentará automáticamente.'});
+      }
+      console.error('Guardado de progresión:',error.name);
+    }finally{pending.saving=false}
   }
   function pair(host,guest) {
     const room={id:randomUUID(),host,people:[host,guest],session:new Session(battle.createBattleEngine,prepareTeam,battle.battleRecorder,battle.battleRandom),
@@ -182,14 +233,19 @@ export function createOnlineServer({
       check(room && msg.room===room.id && room.expires>now(),'Esa sala ya no está disponible.');
       await enqueue(room,async()=>{
         check(rooms.has(room) && p.room===room && room.session.players.size===2,'El rival ha salido de la sala.');
+        check(!unsaved.has(room),'El resultado todavía se está guardando.');
         check(msg.kind==='resign'||room.people.every(q=>players.has(q.id)),'Esperando la reconexión del rival.');
         const before=room.session.match?.state.over;
         await room.session.receive(p.id,msg,p===room.host);
         const match=room.session.match;
-        if(progression&&!before&&match?.competition&&match.state.over&&match.state.turn>=3&&msg.kind==='competitive'){
-          awardMatch(room,match).catch(error=>console.error('Resultado de progresión pendiente:',error.name));
-        }
         room.expires=now()+(room.session.match&&!room.session.match.state.over?2*roomTTL:roomTTL);
+        if(results&&!before&&match?.competition&&match.state.over&&match.state.turn>=3&&
+          msg.kind==='competitive'&&room.people.every(player=>player.identity)){
+          const pending={id:match.id,at:now(),winner:room.people.findIndex(player=>player.id===match.sides[match.state.over])};
+          unsaved.set(room,pending);
+          await persistReward(room,pending);
+          return;
+        }
         publish(room);
       });
       return;
@@ -278,6 +334,7 @@ export function createOnlineServer({
   const timer=setInterval(()=>{
     let changed=false;
     const time=now();
+    for(const [room,pending] of unsaved)void persistReward(room,pending);
     for(const {host,expires} of codes.values()) if(time>=expires) {
       clearSearch(host);send(host,{type:'notice',message:'El código de sala ha caducado.'});changed=true;
     }
@@ -291,6 +348,7 @@ export function createOnlineServer({
   },15000);
   timer.unref();
   server.on('close',()=>{
+    closed=true;clearTimeout(recoveryTimer);
     clearInterval(timer);
     for(const room of rooms)for(const p of room.people)clearTimeout(p.disconnectTimer);
     for(const client of wss.clients) client.terminate();
