@@ -30,6 +30,15 @@ test('evolution retry, team order and manual damage input', async () => {
     await page.getByText('Nivel 16',{exact:false}).first().waitFor();
     await page.locator('#evo .en').nth(1).press('Enter');
     await page.getByRole('button',{name:'Añadir al equipo'}).click();
+    await page.locator('.slot-training summary').click();
+    await page.getByLabel('Ataque EV',{exact:true}).fill('252');
+    await page.getByLabel('Velocidad EV',{exact:true}).fill('252');
+    await page.getByLabel('PS EV',{exact:true}).fill('10');
+    await page.getByRole('button',{name:'Aplicar ajustes'}).click();
+    await page.getByText('El total de EV supera 510.').waitFor();
+    await page.getByLabel('PS EV',{exact:true}).fill('4');
+    await page.getByRole('button',{name:'Aplicar ajustes'}).click();
+    assert.equal(await page.evaluate(()=>TEAM.m[0].evs.atk),252);
     await page.locator('#t-name').fill('Ruta verde');
     await page.getByRole('button',{name:'Mover a la posición siguiente'}).click();
     await page.reload();

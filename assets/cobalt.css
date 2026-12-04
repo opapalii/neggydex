@@ -17,3 +17,22 @@ html[data-quality=low] .arena::after{animation:none}
 .calc-species{font:inherit;color:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:.18em;cursor:pointer}
 .league-species{background:var(--panel2);border:1px solid var(--line);margin:2px;cursor:pointer}
 @media(prefers-reduced-motion:no-preference){html:not(.calm):not([data-quality=low]) .mh .stage{animation:deck-enter .22s ease-out}}
+#v-battle .arena-cover h2,#v-battle .arena-cover-copy p.hint{color:#fff8df;text-shadow:0 2px 3px #101a2d}
+#v-team .thead h2,#v-games .thead h2,#v-calc .field-section-heading h2{color:#fff8df}
+@media(prefers-reduced-motion:no-preference){
+ html[data-quality=high]:not(.calm):not(.noamb) #ar:not(.still) .arena-landscape{animation:stadium-lights 5s ease-in-out infinite alternate}
+ @keyframes stadium-lights{from{filter:brightness(.93)}to{filter:brightness(1.09) saturate(1.12)}}
+}
+html[data-theme=light] #v-battle :is(#bt-modes .md,#bt-diffs .dc){background:#f6f1e4;color:#203448;--text:#203448;--muted:#415667}
+html[data-theme=light] #v-battle :is(#bt-modes .md.on,#bt-diffs .dc.on){background:#dce7f8;border-color:#255498}
+html[data-theme=light] #v-battle :is(#bt-modes .hint,#bt-diffs small){color:#415667}
+html[data-theme=light] #v-dex .trail-links button{color:#243849;--muted:#485e69;--sky:#265676}
+#v-dex .seo-about{color:#f3f5e9;--text:#f3f5e9;--muted:#c8d8d1}
+.slot-training{padding:.65rem;background:var(--surface-reading);color:var(--reading-ink);border:1px solid var(--stroke)}
+.slot-training summary{cursor:pointer}.slot-training form{display:grid;gap:.45rem;margin-top:.7rem}.slot-training label{display:grid;grid-template-columns:6em 1fr}.slot-training input{width:100%;min-width:0;padding:.4em}.slot-training th{text-align:start}.slot-training td{width:23%}
+#v-games .gprev{position:relative;isolation:isolate;overflow:hidden;border:0;border-bottom:3px solid #f4ba73;border-radius:4px 4px 0 0}
+#v-games .arcade-screen{position:absolute;inset:10% 12%;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid #dfcfb4;background:#191d32b8;box-shadow:4px 4px #19162988;transform:skew(-3deg)}
+#v-games .kge .arcade-screen,#v-games .kgr .arcade-screen{transform:rotate(-3deg);border:4px double #cda66e}
+#v-games .kgc .arcade-screen{border-radius:50%;inset:4% 25%;border-color:#5ce7c4}
+#v-games .kgz .arcade-screen{inset:15% 28%;outline:1px dashed #ffc967;outline-offset:4px}
+#v-dex .seo-about details{background:#233743;color:#f3f5e9}#v-dex .seo-about summary{background:transparent;color:inherit}

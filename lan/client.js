@@ -1,7 +1,7 @@
 // Keep this version in sync with the entry URL in index.html.
-import {Session} from './session.mjs?v=5';
-import {LanPeer} from './peer.mjs?v=5';
-import {prepareTeam} from './teams.mjs?v=5';
+import {Session} from './session.mjs?v=6';
+import {LanPeer} from './peer.mjs?v=6';
+import {prepareTeam} from './teams.mjs?v=6';
 
 const el=id=>document.getElementById('lan-'+id);
 const content=el('content');
@@ -35,6 +35,7 @@ function chatEvent(msg){
   if(!own&&!el('chat').open&&!el('mute').checked)el('unread').textContent='('+ ++unread+')';
   return true;
 }
+el('mute').addEventListener('change',()=>{el('messages').setAttribute('aria-live',el('mute').checked?'off':'polite');if(el('mute').checked){unread=0;el('unread').textContent=''}});
 el('chat').addEventListener('toggle',()=>{if(el('chat').open){unread=0;el('unread').textContent=''}});
 el('compose').addEventListener('keydown',e=>e.stopPropagation());
 el('compose').addEventListener('submit',e=>{e.preventDefault();const input=el('message');

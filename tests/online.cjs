@@ -253,6 +253,13 @@ test('two browsers open Online PvP and play in the existing arena over real HTTP
   await a.getByRole('button',{name:'Iniciar partida'}).click();
   await b.getByLabel('Velocidad',{exact:true}).selectOption('instant');
   await a.getByLabel('Velocidad',{exact:true}).selectOption('fast');
+  await a.locator('#lan-chat summary').click();
+  await a.getByLabel('Mensaje al rival').fill('<b>Durante el combate</b>');
+  await a.getByLabel('Mensaje al rival').press('Enter');
+  await b.locator('#lan-unread').filter({hasText:'(1)'}).waitFor();
+  await b.locator('#lan-chat summary').click();
+  assert.match(await b.locator('#lan-messages').innerText(),/Rojo · <b>Durante el combate<\/b>/);
+  assert.equal(await b.locator('#lan-messages b').count(),0);
   await b.reload({waitUntil:'domcontentloaded'});
   await b.locator('#bt-ctl .mc').first().waitFor();
   assert.equal(await b.getByLabel('Velocidad',{exact:true}).inputValue(),'instant');

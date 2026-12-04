@@ -129,3 +129,29 @@ Consultado con el comando local de listado el catálogo de Hallmark 2.0.0 (50 te
 Las seis guías solicitadas están accesibles. Hallmark ofrece operaciones separadas para listar, generar, descargar y activar hooks; para esta selección se ejecutó únicamente el listado. El lanzador Windows de Impeccable contempla descargar y verificar un motor mediante SHA-256. Se consultó su guía local. Se conservaron los procesos Playwright existentes. Las nueve librerías gráficas figuran en el manifiesto del directorio personal; Puppeteer Core y Lighthouse están instalados globalmente. Antes de incorporar una dependencia comprobar paquete oficial, licencia, peso y compatibilidad en el punto de uso.
 
 **Reanudación:** recoger dirección global y movimiento. Después, 16C menús y navegación, 16D animación por eventos y audio, 16E chat privado LAN/Online, 16F equipos, 16G Arcade, 16H integración de Pokédex, calculadora y perfil, 16I rendimiento, accesibilidad y regresión final. Mantener las reglas de autoridad del motor, privacidad, costes y despliegue. Ninguna de estas ampliaciones se ha marcado como terminada.
+
+### 16C–16I · Consola Cobalt
+
+| Subfase | Cambio en la rama |
+| --- | --- |
+| 16C · Navegación | Carcasa Cobalt, selección de ruta Furrow y acentos por sección. Intensidades baja, media y alta con media inicial. |
+| 16D · Combate y audio | El motor conserva la autoridad. La presentación utiliza los eventos de combate, efectos elementales, GSAP bajo demanda y audio sintetizado con volúmenes independientes. |
+| 16E · Chat | Canal privado de partida en WebRTC y WebSocket. El anfitrión o servidor identifica al emisor. Validación de sala, partida, longitud y frecuencia. Panel plegable, contador, silencio y bloqueo locales. |
+| 16F · Equipos | Ordenación con SortableJS y flechas, selector de seis puestos y edición de objeto, habilidad, naturaleza, EV e IV. La validación competitiva y la importación/exportación siguen usando Showdown. |
+| 16G · Arcade | Modo experto, ajustes de intentos y exposición, selección de especies recientes, puntos y rachas. Se mantienen los récords locales anteriores. |
+| 16H · Integración | Acceso a fichas desde favoritos y equipo destacado del perfil y desde la calculadora. Los resultados distinguen los giros de daño suficientes para debilitar al defensor. |
+| 16I · Verificación | Revisión de ambos temas, contraste, teclado, caché de módulos, regresión multijugador y auditoría local. |
+
+**Comparación visual.** Seis secciones, dos temas y tres anchuras, con la misma muestra de especies y el movimiento reducido. Las capturas usan datos locales y la vista de perfil de invitado. El guion bloquea las peticiones externas, por lo que algunas imágenes remotas no aparecen en estas láminas.
+
+| Anchura | Inicio (77c6935) | Resultado |
+| --- | --- | --- |
+| 390 px | [Antes](experience-16/77c6935-390.jpg) | [Después](experience-16/actual-390.jpg) |
+| 768 px | [Antes](experience-16/77c6935-768.jpg) | [Después](experience-16/actual-768.jpg) |
+| 1440 px | [Antes](experience-16/77c6935-1440.jpg) | [Después](experience-16/actual-1440.jpg) |
+
+**Correcciones de la revisión.** Se ajustó el contraste de la arena, los controles de dificultad y los enlaces en modo claro. Una prueba con un módulo antiguo en caché detectó versiones distintas en el cliente PvP y su grafo de dependencias. Se sincronizaron las URL de los módulos del combate en v6. Las pruebas nuevas comprueban el límite total de EV, la identidad y el aislamiento de sala del chat y la entrega con Enter entre dos navegadores.
+
+**Resultado de las pruebas.** 84/84 en la suite completa, sin omisiones, incluidos Offline, LAN con Firefox y Online con Chromium. Después de endurecer la lectura de EV e IV de borradores se repitieron los tres casos de edición, cálculo y persistencia, todos aprobados. En las 72 capturas comparativas no se registraron excepciones de página ni desbordamientos horizontales.
+
+**Medición local.** Lighthouse 13.7.0 con Puppeteer Core, portada móvil, caché vacía, servidor estático local y peticiones externas bloqueadas. Tras ajustar el contraste del panel legal, accesibilidad 100/100, rendimiento 53/100, LCP 17,4 s y CLS 0. La primera carga continúa siendo el punto débil en esta simulación. La medición excluye CDN, compresión de producción, disponibilidad de sprites remotos y latencia real del servicio. Los cambios se conservan exclusivamente en la rama de trabajo.

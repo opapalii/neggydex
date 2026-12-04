@@ -14,7 +14,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://pokeapi.co" crossorigin>
 <link rel="preconnect" href="https://beta.pokeapi.co" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preload" as="style" href="assets/marea.css">
+<link rel="preload" as="style" href="assets/cobalt.css">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="NeggyDex">
@@ -1603,7 +1605,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 </section>
 <section class="view on" id="v-dex">
   <div class="marea-device"><div class="marea-cap"><i aria-hidden="true"></i><b aria-hidden="true">● ● ●</b><h1>Pokédex Marea</h1></div>
-  <div class="marea-wings"><div class="marea-monitor"><div class="daily" id="daily" role="button" tabindex="0" aria-label="Abrir Pokémon del día"></div><div class="hmsg" id="hero"></div></div>
+  <div class="marea-wings"><div class="marea-monitor"><div class="daily" id="daily" role="button" tabindex="0" aria-label="Pokémon del día"></div><div class="hmsg" id="hero"></div></div>
   <div class="marea-index">  <div class="catalog-heading"><div><h2>Explora la Pokédex</h2><p>Encuentra a tu próximo compañero.</p></div><div class="catalog-count" id="count"></div></div>
   <div class="search" id="sb">
     <div class="sbox">
@@ -1836,6 +1838,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
   <label class="tgl"><input type="checkbox" id="s-amb"> Luz ambiental del cursor</label>
   <label>Apariencia <select id="theme-choice"><option value="auto">Automático</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
   <label class="tgl"><input type="checkbox" id="s-fold"> Plegar menú en escritorio</label>
+  <label>Intensidad visual <select id="settings-quality" onchange="PREF.quality=this.value;applyPrefs();savePrefs()"><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option></select></label>
   <fieldset><legend>Audio de consola</legend><label>Volumen general <input id="audio-volume" type="range" min="0" max="1" step=".1" oninput="PREF.volume=this.valueAsNumber;savePrefs();updateMusic();gameTone(440)"></label><label>Efectos <input id="audio-effects" type="range" min="0" max="1" step=".1" oninput="PREF.effects=this.valueAsNumber;savePrefs();updateMusic();gameTone(440)"></label><label>Música ambiental <input id="audio-music" type="range" min="0" max="1" step=".1" oninput="PREF.music=this.valueAsNumber;savePrefs();updateMusic();gameTone(440)"></label></fieldset>
   <label class="tgl"><input type="checkbox" id="s-sound"> Permitir sonido de los juegos</label>
   <label class="tgl"><input type="checkbox" id="s-calm"> Reducir animaciones</label>
@@ -1846,7 +1849,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <button class="totop" id="top" aria-label="Volver arriba">↑</button>
 <div class="overlay" id="ov"><div class="modal" id="md" role="dialog" aria-modal="true" aria-labelledby="mh-name"></div></div>
 
-<script src="battle.js?v=5"></script>
+<script src="battle.js?v=6"></script>
 <script>
 const $=id=>document.getElementById(id);
 const API='https://pokeapi.co/api/v2/';
@@ -2132,6 +2135,7 @@ function dailyCard(){
   const el=$('daily');if(!el||!all.length)return;
   const id=1+(Math.floor(Date.now()/864e5)*7919)%all.length,p=all[id-1],c1=tc(mon1(p)),c2=p.types[1]?tc(p.types[1]):tl(mon1(p));
   el.style.cssText='--c1:'+c1+';--c2:'+c2;
+  el.removeAttribute('aria-label');
   el.innerHTML='<div class="dl">Pokémon del día</div><div class="dp"><img data-id="'+id+'" alt=""></div><div class="dn">'+p.es+'</div><div class="types">'+p.types.map(badge).join('')+'</div>';
   el.onclick=()=>openModal(id);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openModal(id)}};animInto(el.querySelector('img'),id,false,112);
 }
@@ -2550,8 +2554,8 @@ function focusTeamSlot(index){
 }
 async function enableTeamDrag(){
   const slots=$('slots');
-  if(!await loadVendor('Sortable.min.js')||Sortable.get(slots))return;
-  Sortable.create(slots,{handle:'.slot-grip',animation:document.documentElement.dataset.quality==='low'?0:120,
+  if(!await loadVendor('Sortable.min.js')||!window.Sortable||Sortable.get(slots))return;
+  Sortable.create(slots,{handle:'.slot-grip',animation:PREF.calm||matchMedia('(prefers-reduced-motion: reduce)').matches||PREF.quality==='low'?0:120,
     onEnd({oldIndex,newIndex}){
       if(oldIndex===newIndex)return;
       TEAM.m.splice(newIndex,0,TEAM.m.splice(oldIndex,1)[0]);renderTeam();focusTeamSlot(newIndex);
@@ -2571,6 +2575,24 @@ const STATK=[['hp','PS','#4ade80'],['attack','Atq','#f87171'],['defense','Def','
 const TABS=[['res','📋 Resumen'],['def','🛡️ Defensa'],['off','⚔️ Ataque'],['sta','📊 Estadísticas']];
 let ATAB='res';
 function setTab(k){ATAB=k;$('analysis').innerHTML=analysisHTML()}
+const trainingStats=[['hp','PS'],['atk','Ataque'],['def','Defensa'],['spa','At. especial'],['spd','Def. especial'],['spe','Velocidad']];
+function trainingEditor(slot,index){
+  const strongest=[...(cache[slot.id]?.stats||[])].sort((a,b)=>b.base_stat-a.base_stat)[0]?.stat.name;
+  const role=({'attack':'Ataque físico','special-attack':'Ataque especial',speed:'Velocidad',hp:'Aguante',defense:'Defensa física','special-defense':'Defensa especial'})[strongest];
+  return `<details class="slot-training"><summary>Ajustes competitivos${role?' · '+role:''}</summary>
+    <form onsubmit="return saveTraining(this,${index})">
+      ${[['item','Objeto'],['ability','Habilidad'],['nature','Naturaleza']].map(([key,label])=>`<label>${label}<input name="${key}" maxlength="60" value="${esc(slot[key]||'')}"></label>`).join('')}
+      <table><thead><tr><th>Estadística</th><th>EV</th><th>IV</th></tr></thead><tbody>${trainingStats.map(([key,label])=>`<tr><th>${label}</th>${['evs','ivs'].map(k=>`<td><input aria-label="${label} ${k==='evs'?'EV':'IV'}" type="number" min="0" max="${k==='evs'?252:31}" name="${k}-${key}" value="${Number.isInteger(slot[k]?.[key])?slot[k][key]:(k==='evs'?0:31)}" required></td>`).join('')}</tr>`).join('')}</tbody></table>
+      <button class="btn">Aplicar ajustes</button><p role="status"></p></form></details>`;
+}
+function saveTraining(form,index){
+  const data=new FormData(form),slot=TEAM.m[index];
+  const values=k=>Object.fromEntries(trainingStats.map(([key])=>[key,Number(data.get(k+'-'+key))]));
+  const evs=values('evs');
+  if(Object.values(evs).reduce((a,b)=>a+b,0)>510){form.querySelector('[role=status]').textContent='El total de EV supera 510.';return false}
+  for(const key of ['item','ability','nature']){const value=data.get(key).trim();if(value)slot[key]=value;else delete slot[key]}
+  slot.evs=evs;slot.ivs=values('ivs');renderTeam();focusTeamSlot(index);toast('Ajustes aplicados al borrador');return false;
+}
 function slotHTML(s,i){
   if(!s)return `<div class="slot empty"><div class="plus">＋</div><div class="sno">Pokémon ${i+1}</div><input id="sp${i}" placeholder="Buscar Pokémon…" autocomplete="off"></div>`;
   const p=all[s.id-1],ty=p.types,c1=tc(ty[0]||'normal'),c2=ty[1]?tc(ty[1]):tl(ty[0]||'normal'),d=cache[s.id];
@@ -2581,7 +2603,7 @@ function slotHTML(s,i){
     <div class="slot-order"><span class="slot-grip" title="Arrastrar para reordenar">⠿ Posición ${i+1} de 6</span>
       <button class="btn alt" aria-label="Mover a la posición anterior" onclick="shiftSlot(${i},${i-1})" ${i===0?'disabled':''}>←</button>
       <button class="btn alt" aria-label="Mover a la posición siguiente" onclick="shiftSlot(${i},${i+1})" ${i===5?'disabled':''}>→</button></div>
-    <div class="sbars">${bars}</div>
+    <div class="sbars">${bars}</div>${trainingEditor(s,i)}
     <div class="mh2">Movimientos <b>${s.mv.length}/4</b></div>
     <div class="mlist">${mv}</div>
     ${s.mv.length<4?`<input id="sm${i}" class="addm" placeholder="＋ Añadir movimiento (ataques y de estado)…" autocomplete="off">`:'<div class="full">Movimientos completos</div>'}</div>`;
@@ -3007,7 +3029,7 @@ const UI={
     await UI.anim(w,[{transform:BASE+' translateY(-70px) scale(.3)',opacity:0,filter:'brightness(3)'},{transform:BASE+' translateY(3px) scale(1.08,.92)',opacity:1,filter:'brightness(1.25)',offset:.7},{transform:BASE,opacity:1,filter:'none'}],{duration:520,easing:'cubic-bezier(.2,.8,.2,1)'});
   },
   async leave(s){const w=UI.wr(s);await UI.anim(w,[{transform:BASE,opacity:1,filter:'none'},{transform:BASE+` translate(${s==='p'?-70:70}px,10px) scale(.4)`,opacity:0,filter:'brightness(3)'}],{duration:380,easing:'ease-in'});w.style.opacity=0},
-  async faint(s){const w=UI.wr(s);await UI.anim(w,[{transform:BASE,opacity:1},{transform:BASE+' scaleY(.85)',filter:'saturate(.25)',offset:.42},{transform:BASE+' translateY(24px) scaleY(.2)',opacity:0}],{duration:600,easing:'ease-in'});w.style.opacity=0;UI.hud(s)},
+  async faint(s){gameTone(98,'effects',.28);const w=UI.wr(s);await UI.anim(w,[{transform:BASE,opacity:1},{transform:BASE+' scaleY(.85)',filter:'saturate(.25)',offset:.42},{transform:BASE+' translateY(24px) scaleY(.2)',opacity:0}],{duration:600,easing:'ease-in'});w.style.opacity=0;UI.hud(s)},
   /* --- efectos --- */
   hitAnim(s){return UI.anim(UI.wr(s),[{transform:BASE,filter:'none'},{transform:BASE+' translateX(-12px)',filter:'brightness(2.6)'},{transform:BASE+' translateX(9px)'},{transform:BASE+' translateX(-5px)',filter:'brightness(1.6)'},{transform:BASE,filter:'none'}],{duration:400})},
   lunge(s,target){const from=UI.pos(s),to=UI.pos(target),x=(to.x-from.x)*.28,y=(to.y-from.y)*.28;return UI.anim(UI.wr(s),[{transform:BASE},{transform:BASE+` translate(${x}px,${y}px)`,offset:.45},{transform:BASE}],{duration:340,easing:'ease-in-out'})},
@@ -3068,6 +3090,7 @@ const UI={
     return UI.anim(e,[{transform:`translate(${d.x}px,${d.y}px) scale(.3)`,opacity:1},{transform:`translate(${d.x}px,${d.y}px) scale(${sc||2.2})`,opacity:0}],{duration:380,easing:'ease-out'}).then(()=>e.remove());
   },
   async hit(o,i){
+    gameTone(i.crit?185:123,'effects',.08);
     const m=BE.act(o);
     UI.hitAnim(o);
     if(!UI.still())UI.anim(UI.hudEl(o),[{borderColor:'#ffd094'},{borderColor:'#d77676',offset:.35},{borderColor:'#657999'}],{duration:420});
@@ -3122,6 +3145,7 @@ const UI={
         }
         case 'hp': {
           const before=mon.hp,diff=arg-before;mon.hp=arg;
+          if(diff>0)gameTone(784,'effects',.16);
           if(diff>0&&!UI.still()&&!UI.instant())await UI.fx('ring','#78d795',s,s);
           await UI.hp(s);
           if(diff)UI.log(`${BE.nm(mon,s)} ${diff>0?'recuperó':'perdió'} ${teamOf(s)==='a'?UI.hpDelta(mon,before):Math.abs(diff)+' PS'}.`,diff>0?'heal':'damage');
@@ -3191,12 +3215,13 @@ const UI={
     }
   },
   async result(w,{message,againLabel='Volver a combatir'}={}){
+    gameTone(w==='p'?880:174,'effects',.4);
     UI.log(w==='draw'?'Empate.':w==='p'?'Victoria.':'Derrota.');
     await sleep(400);
     const win=w==='p',draw=w==='draw',again=againLabel?'<button class="btn" onclick="btAgain()">'+esc(againLabel)+'</button>':'',menu='<button class="btn alt" onclick="btMenu()">Volver al menú</button>';
     $('bt-res').innerHTML=`<div class="rc"><div class="big">${draw?'⚖️':win?'🏆':'💀'}</div><h2>${draw?'EMPATE':win?'VICTORIA':'DERROTA'}</h2><p>${esc(message??(draw?'El combate terminó en empate.':win?'Has derrotado a '+BE.tn()+'.':B.resigned?'Te has rendido.':'Todos tus Pokémon se han debilitado.'))}</p><p class="rs">Turnos: ${B.turn} · Pokémon en pie: ${B.competitive?B.p.remaining:BE.alive('p').length}${B.competitive?'':'/'+B.p.team.length}</p><div class="row2">${win?menu+again:again+menu}</div></div>`;
     $('bt-res').hidden=false;
-    if(win&&!UI.still()&&!UI.instant())for(let i=0;i<46;i++){const c=document.createElement('i');c.className='cf';
+    if(win&&!UI.still()&&!UI.instant())for(let i=0;i<(PREF.quality==='low'?0:PREF.quality==='high'?46:18);i++){const c=document.createElement('i');c.className='cf';
       c.style.cssText='left:'+Math.random()*100+'%;background:'+['#ff7a6b','#f6c76c','#7ddc9a','#8ab4ff','#c9a0ff'][i%5]+';animation-delay:'+(Math.random()*1.2)+'s;animation-duration:'+(2.4+Math.random()*1.8)+'s';$('bt-res').appendChild(c)}
   }
 };
@@ -3492,6 +3517,8 @@ const gStats=()=>{try{return JSON.parse(localStorage.getItem(GK)||'{}')}catch(e)
 function gSave(m,win,tries){
   const d=gStats(),s=d[m]||{played:0,won:0,streak:0,best:0};
   s.played++;if(win){s.won++;s.streak++;s.best=s.best?Math.min(s.best,tries):tries}else s.streak=0;
+  const points=win?Math.max(20,120-12*Math.max(0,tries-1))*(GM.expert?2:1)+Math.min(50,s.streak*5):0;
+  s.points=(s.points||0)+points;s.roundPoints=points;
   s.bs=Math.max(s.bs||0,s.streak);s.dist=s.dist||{};
   if(win){const k=m!=='g'?String(tries):tries<=3?'1-3':tries<=6?'4-6':tries<=9?'7-9':tries<=14?'10-14':'15+';s.dist[k]=(s.dist[k]||0)+1}
   d[m]=s;try{localStorage.setItem(GK,JSON.stringify(d))}catch(e){}return s;
@@ -3539,16 +3566,17 @@ function arcadePick(pool,mode){
   recentArcade.set(mode,[...recent.slice(-7),p.id]);return p;
 }
 function gHome(){
+  if(GM.mode==='c')XG.audio?.pause();
   GM.epoch++;GM.mode=null;$('gm-area').hidden=true;$('gm-home').hidden=false;
   const S=gStats(),pn=all.filter(gInPool).length;
-  const st=id=>{const t=S[id]||{};return id==='s'?`Mejor racha ${t.best||0} · Partidas ${t.played||0}`:`Victorias ${t.won||0}/${t.played||0} · Racha ${t.streak||0} · Mejor racha ${t.bs||t.streak||0}`};
+  const st=id=>{const t=S[id]||{};return id==='s'?`Mejor racha ${t.best||0} · Partidas ${t.played||0}`:`Victorias ${t.won||0}/${t.played||0} · Racha ${t.streak||0} · Mejor racha ${t.bs||t.streak||0} · ${t.points||0} puntos`};
   $('gm-home').innerHTML=`<div class="gpool"><label><input type="checkbox" onchange="GM.expert=this.checked" ${GM.expert?'checked':''}> Modo experto</label><span>Generaciones · ${pn} Pokémon</span><button class="gpc ${GM.gens.size?'':'on'}" aria-pressed="${!GM.gens.size}" data-generation="-1" onclick="gTog(-1)"><b>★</b>Todas</button>${GENS.map((g,i)=>`<button class="gpc ${GM.gens.has(i)?'on':''}" aria-pressed="${GM.gens.has(i)}" data-generation="${i}" onclick="gTog(${i})"><b>${g[0]}</b>${g[1]}</button>`).join('')}</div>
     <div class="memory-feature">
       <div><h3>Memoria Pokémon</h3><p>Da la vuelta a las cartas y encuentra todas las parejas.</p>
         <button class="btn" id="memory-play" onclick="gOpen('memory')">Jugar a Memoria</button></div>
       <div class="memory-art" aria-hidden="true"><span>?</span><span><img src="${mini(25)}" alt="" width="96" height="96"></span></div>
     </div>
-    <div class="gcards">${GCARDS.map(c=>`<button class="gcard ${c[1]}" onclick="gOpen('${c[0]}')"><div class="gprev">${c[5]()}</div><div class="gtl"><h3>${c[2]}</h3><em class="gtag t${c[3]}">${c[3]}</em></div><p>${c[4]}</p><div class="gst">${st(c[0])}</div></button>`).join('')}</div>`;
+    <div class="gcards">${GCARDS.map(c=>`<button class="gcard ${c[1]}" onclick="gOpen('${c[0]}')"><div class="gprev" aria-hidden="true"><div class="arcade-screen">${c[5]()}</div></div><div class="gtl"><h3>${c[2]}</h3><em class="gtag t${c[3]}">${c[3]}</em></div><p>${c[4]}</p><div class="gst">${st(c[0])}</div></button>`).join('')}</div>`;
 }
 function gStatsOpen(m){
   m=m||GM.mode||'w';
@@ -3832,7 +3860,7 @@ function loadVendor(file){
 }
 let soundContext,musicTimer;
 function gameTone(note,channel='effects',length=.12){
-  if(document.hidden||!navigator.userActivation?.hasBeenActive||!(PREF[channel]>0))return;
+  if(PREF.sound===false||PREF.volume===0||document.hidden||!navigator.userActivation?.hasBeenActive||!(PREF[channel]>0))return;
   try{soundContext??=new AudioContext();if(soundContext.state!=='running'){soundContext.resume().catch(()=>{});return}
     const o=soundContext.createOscillator(),g=soundContext.createGain(),t=soundContext.currentTime;
     o.frequency.value=note;o.type=channel==='music'?'sine':'triangle';g.gain.setValueAtTime(.0001,t);
@@ -3841,7 +3869,7 @@ function gameTone(note,channel='effects',length=.12){
   }catch{}
 }
 function updateMusic(){
-  clearInterval(musicTimer);if(!PREF.music||document.hidden||!navigator.userActivation?.hasBeenActive)return;
+  clearInterval(musicTimer);musicTimer=null;if(PREF.sound===false||!PREF.music||document.hidden||!navigator.userActivation?.hasBeenActive)return;
   let step=0;musicTimer=setInterval(()=>gameTone([196,246.94,293.66,220][step++%4],'music',1.1),1800);
 }
 document.addEventListener('visibilitychange',updateMusic);
@@ -3849,7 +3877,7 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))gameTone(440
 const savePrefs=()=>{try{localStorage.setItem(PREF_K,JSON.stringify(PREF))}catch(e){}};
 function mixHex(a,b,f){const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*f).toString(16).padStart(2,'0')).join('')}
 function applyAccent(c){const r=document.documentElement.style;r.setProperty('--accent',c);r.setProperty('--ac1',mixHex(c,'#ffffff',.2));r.setProperty('--ac2',mixHex(c,'#5a1a3a',.3));r.setProperty('--acg',c+'66')}
-function applyPrefs(){$("quality").value=PREF.quality||"medium";document.documentElement.dataset.quality=$("quality").value;const cl=document.documentElement.classList;cl.toggle('calm',!!PREF.calm);cl.toggle('noamb',PREF.amb===false);cl.toggle('no-type-decor',PREF.typeDecor===false);if(PREF.accent)applyAccent(PREF.accent)}
+function applyPrefs(){$("quality").value=PREF.quality||"medium";$("settings-quality").value=$("quality").value;document.documentElement.dataset.quality=$("quality").value;const cl=document.documentElement.classList;cl.toggle('calm',!!PREF.calm);cl.toggle('noamb',PREF.amb===false);cl.toggle('no-type-decor',PREF.typeDecor===false);if(PREF.accent)applyAccent(PREF.accent)}
 const modes={auto:'Automático',light:'Claro',dark:'Oscuro'};
 function applyAppearance(){
   const mode=Object.hasOwn(modes,PREF.appearance)?PREF.appearance:'auto';
@@ -4004,8 +4032,8 @@ const XM={
 function cryPlay(){
   if(PREF.sound===false){gSay('Activa el sonido en Ajustes para escuchar el grito.');return}
   const a=XG.audio;if(!a)return;
-  a.currentTime=0;$('c-btn').classList.add('play');$('c-eq').classList.add('on');
-  const stop=()=>{$('c-btn').classList.remove('play');$('c-eq').classList.remove('on')};
+  a.volume=PREF.volume??.6;a.currentTime=0;$('c-btn').classList.add('play');$('c-eq').classList.add('on');
+  const stop=()=>{$('c-btn')?.classList.remove('play');$('c-eq')?.classList.remove('on')};
   a.onended=stop;a.onerror=()=>{stop();gSay('Tu navegador no puede reproducir este sonido. Prueba con otro Pokémon.')};
   a.play().catch(()=>{stop();gSay('No se pudo reproducir el sonido.')});
   XG.plays++;$('c-n').textContent='Escuchado '+XG.plays+' '+(XG.plays===1?'vez':'veces');
@@ -4123,9 +4151,10 @@ function quizStart(mode){
   }else{
     QUIZ.answer=GENS.findIndex(g=>p.id>=g[2]&&p.id<=g[3]);
     question=`¿En qué región se descubrió ${esc(p.es)}?`;
-    options=GENS.map((g,i)=>`<button class="quiz-choice" data-value="${i}" onclick="quizAnswer(${i})">${g[1]}</button>`).join('');
+    if(GM.expert)question=`¿En qué generación debutó ${esc(p.es)}?`;
+    options=GENS.map((g,i)=>`<button class="quiz-choice" data-value="${i}" onclick="quizAnswer(${i})">${GM.expert?'Generación '+g[0]:g[1]}</button>`).join('');
   }
-  $('gm-area').innerHTML=gBar(GT[mode],'',`quizStart('${mode}')`)+`<div class="quiz-panel"><div class="quiz-meta">${mode==='t'?'EFICACIA / TIPOS':'PASAPORTE / REGIONES'}</div><div class="quiz-mon"><div class="quiz-sprite"><img data-id="${p.id}" alt=""></div><div><span class="quiz-number">#${String(p.id).padStart(4,'0')}</span><h2>${esc(p.es)}</h2><div class="types">${GM.expert?'':p.types.map(badge).join('')}</div></div></div><h3>${question}</h3><p>${mode==='t'?'Sin habilidades, objetos ni otros modificadores.':'Elige la región de su primera aparición.'}</p><div class="quiz-choices">${options}</div><div id="quiz-result" class="quiz-result" role="status" aria-live="polite"></div></div>`;
+  $('gm-area').innerHTML=gBar(GT[mode],'',`quizStart('${mode}')`)+`<div class="quiz-panel"><div class="quiz-meta">${mode==='t'?'EFICACIA / TIPOS':'PASAPORTE / REGIONES'}</div><div class="quiz-mon"><div class="quiz-sprite"><img data-id="${p.id}" alt=""></div><div><span class="quiz-number">#${String(p.id).padStart(4,'0')}</span><h2>${esc(p.es)}</h2><div class="types">${GM.expert?'':p.types.map(badge).join('')}</div></div></div><h3>${question}</h3><p>${mode==='t'?'Sin habilidades, objetos ni otros modificadores.':GM.expert?'Elige la generación de su primera aparición.':'Elige la región de su primera aparición.'}</p><div class="quiz-choices">${options}</div><div id="quiz-result" class="quiz-result" role="status" aria-live="polite"></div></div>`;
   animInto($('gm-area').querySelector('.quiz-sprite img'),p.id,false,128);
 }
 function quizAnswer(value){
@@ -4134,7 +4163,7 @@ function quizAnswer(value){
   document.querySelectorAll('.quiz-choice').forEach(b=>{b.disabled=true;if(Number(b.dataset.value)===QUIZ.answer)b.classList.add('correct');else if(Number(b.dataset.value)===value)b.classList.add('incorrect')});
   const answer=QUIZ.mode==='t'?'×'+String(QUIZ.answer).replace('.',','):GENS[QUIZ.answer][1];
   const why=QUIZ.mode==='t'?`El ataque ${tn(QUIZ.attack)} frente a ${p.types.map(tn).join(' / ')} tiene multiplicador ${answer}.`:`${p.es} apareció por primera vez en ${answer}.`;
-  $('quiz-result').innerHTML=`<strong>${ok?'¡Correcto!':'Casi…'}</strong><p>${esc(why)}</p><small>Victorias ${stats.won}/${stats.played} · Racha ${stats.streak}</small><div class="quiz-actions"><button class="btn" onclick="quizStart('${QUIZ.mode}')">Siguiente Pokémon</button><button class="btn alt" onclick="openModal(${p.id})">Ver ficha</button></div>`;
+  $('quiz-result').innerHTML=`<strong>${ok?'¡Correcto!':'Casi…'}</strong><p>${esc(why)}</p><small>Victorias ${stats.won}/${stats.played} · Racha ${stats.streak} · +${stats.roundPoints} puntos</small><div class="quiz-actions"><button class="btn" onclick="quizStart('${QUIZ.mode}')">Siguiente Pokémon</button><button class="btn alt" onclick="openModal(${p.id})">Ver ficha</button></div>`;
 }
 
 /* Memoria usa el mismo filtro regional y almacena récords por tamaño de tablero. */
@@ -4353,7 +4382,7 @@ function fSprite(img,f,shiny){
 })();
 init();
 </script>
-<script type="module" src="lan/client.js?v=5"></script>
+<script type="module" src="lan/client.js?v=6"></script>
 <script type="module" id="trainer-client">
 const TRAINER_API='https://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net';
 
