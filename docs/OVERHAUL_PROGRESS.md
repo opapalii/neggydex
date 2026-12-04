@@ -111,3 +111,21 @@ La fuente de las restricciones es el conjunto histórico de formatos incluido en
 | Móvil | [Selección](competitive-phase14/390-light-vgc.jpg) · [Arena](competitive-phase14/390-light-arena.jpg) | [Selección](competitive-phase14/390-dark-vgc.jpg) · [Arena](competitive-phase14/390-dark-arena.jpg) |
 
 **Pendientes.** La práctica VGC no incluye hojas abiertas completas, reloj de torneo ni series al mejor de tres. Las partidas de práctica tienen un límite de 120 turnos. Hay sucesos poco frecuentes del protocolo que aún carecen de animación o texto propio. El clima y el terreno muestran el tiempo transcurrido cuando la duración depende de información privada. La pérdida del canal LAN sigue requiriendo otra sesión. Online conserva la partida en memoria y no la recupera tras un reinicio. El combate libre mantiene los límites del motor de la fase 13. Azure y Cosmos en producción quedan fuera de esta verificación.
+
+## Fase 16.1 · Perfil de entrenador
+
+Tres [prototipos navegables](../prototipos/entrenador/index.html) con 40 avatares de Showdown y datos de muestra. La integración con cuentas, el branding global y la limpieza visual quedan pendientes de la elección artística. [Capturas, comprobaciones, créditos y alcance de las fases siguientes](trainer-phase16/README.md).
+
+### 16A · Punto de recuperación
+
+Trainer League aprobado y recuperado en el commit local 2f81884 de feature/trainer-profile-overhaul. Incluye la tarjeta de cuenta, editor, galería ampliada, arte local, exportación PNG, validación del servidor, aviso legal y logo del .ico. Hay capturas del perfil con datos de prueba en [tres anchuras y dos temas](trainer-league/). El perfil conserva la autenticación existente. [Opciones para conservar la sesión y alcance de las pruebas](trainer-league/README.md).
+
+La última corrida conjunta tuvo 84 casos, 82 aprobados, un timeout en la victoria de WebRTC y un caso VGC LAN omitido por configuración de Firefox. La repetición aislada de ambos casos pasó, con Firefox explícito para VGC. Conviene volver a vigilar ese timeout en 16I. Las capturas son de una cuenta de prueba local.
+
+### 16B · Elección global pendiente
+
+Consultado con el comando local de listado el catálogo de Hallmark 2.0.0 (50 temas). Selección sugerida: Cobalt para la carcasa de consola y la navegación, Sport para la Liga, Arcade para los minijuegos, Furrow para las rutas, Blueprint para el constructor y Almanac para la Pokédex. El usuario elegirá base, acentos e intensidad antes de 16C. Mantener el logo del .ico, el pixel art auténtico y Trainer League.
+
+Las seis guías solicitadas están accesibles. Hallmark ofrece operaciones separadas para listar, generar, descargar y activar hooks; para esta selección se ejecutó únicamente el listado. El lanzador Windows de Impeccable contempla descargar y verificar un motor mediante SHA-256. Se consultó su guía local. Se conservaron los procesos Playwright existentes. Las nueve librerías gráficas figuran en el manifiesto del directorio personal; Puppeteer Core y Lighthouse están instalados globalmente. Antes de incorporar una dependencia comprobar paquete oficial, licencia, peso y compatibilidad en el punto de uso.
+
+**Reanudación:** recoger dirección global y movimiento. Después, 16C menús y navegación, 16D animación por eventos y audio, 16E chat privado LAN/Online, 16F equipos, 16G Arcade, 16H integración de Pokédex, calculadora y perfil, 16I rendimiento, accesibilidad y regresión final. Mantener las reglas de autoridad del motor, privacidad, costes y despliegue. Ninguna de estas ampliaciones se ha marcado como terminada.
