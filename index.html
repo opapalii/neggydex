@@ -1496,7 +1496,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 @media(max-width:700px){.tabs .tab{border-radius:3px;padding-inline:2px}}
 @media(prefers-reduced-motion:reduce){.btn:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css">
+<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css"><link rel="stylesheet" href="assets/cobalt.css">
 </head>
 <body>
 <div class="splash" id="splash"><div class="spball"></div><p>Cargando NeggyDex…</p></div>
@@ -1802,7 +1802,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
         <summary>Información revelada en combate</summary><div id="bt-inspect-list"></div>
       </details>
       <div class="battle-settings">
-        <label for="bt-motion">Velocidad</label>
+        <label>Intensidad visual <select id="quality" onchange="PREF.quality=this.value;applyPrefs();savePrefs()"><option value="low">Baja</option><option value="medium" selected>Media</option><option value="high">Alta</option></select></label><label for="bt-motion">Velocidad</label>
         <select id="bt-motion" onchange="PREF.battleSpeed=this.value;B.fast=this.value==='fast';UI.motion();UI.refreshSprites();savePrefs()">
           <option value="normal">Normal</option><option value="fast">Rápida</option><option value="instant">Instantánea</option>
         </select>
@@ -3795,7 +3795,7 @@ let favOnly=false;
 const savePrefs=()=>{try{localStorage.setItem(PREF_K,JSON.stringify(PREF))}catch(e){}};
 function mixHex(a,b,f){const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*f).toString(16).padStart(2,'0')).join('')}
 function applyAccent(c){const r=document.documentElement.style;r.setProperty('--accent',c);r.setProperty('--ac1',mixHex(c,'#ffffff',.2));r.setProperty('--ac2',mixHex(c,'#5a1a3a',.3));r.setProperty('--acg',c+'66')}
-function applyPrefs(){const cl=document.documentElement.classList;cl.toggle('calm',!!PREF.calm);cl.toggle('noamb',PREF.amb===false);cl.toggle('no-type-decor',PREF.typeDecor===false);if(PREF.accent)applyAccent(PREF.accent)}
+function applyPrefs(){$("quality").value=PREF.quality||"medium";document.documentElement.dataset.quality=$("quality").value;const cl=document.documentElement.classList;cl.toggle('calm',!!PREF.calm);cl.toggle('noamb',PREF.amb===false);cl.toggle('no-type-decor',PREF.typeDecor===false);if(PREF.accent)applyAccent(PREF.accent)}
 const modes={auto:'Automático',light:'Claro',dark:'Oscuro'};
 function applyAppearance(){
   const mode=Object.hasOwn(modes,PREF.appearance)?PREF.appearance:'auto';
