@@ -1191,6 +1191,7 @@ main:has(.bintro:not([hidden])){z-index:100}
 
 @media(max-width:700px){#v-dex .hero::after{background:#17352dba}.view .thead{align-items:stretch}}
 .dex-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:18px}.dex-actions .calcgo{margin:0}
+#lan-chat[hidden]{display:none}#lan-messages{max-height:12rem;overflow:auto;overflow-wrap:anywhere}#lan-messages p{margin:.35em 0}#lan-chat label{display:inline-flex;align-items:center;margin:.4rem}#lan-compose{display:flex;gap:.4rem}#lan-message{min-width:0;flex:1}
 .slot-order{display:flex;align-items:center;gap:8px;margin-top:12px}.slot-order button{min-width:44px;min-height:44px}
 /* Arena del mirador */
 #bt-game{max-width:1050px;margin-inline:auto}
@@ -1794,6 +1795,13 @@ input::placeholder{color:#a7b6ce;opacity:1}
     <div class="ctl">
       <p class="battle-feed" id="bt-feed" role="status" aria-atomic="true"></p>
       <div class="cp battle-actions"><p id="bt-choice-error" role="alert"></p><div class="cbox" id="bt-ctl"></div></div>
+      <details class="cp battle-history" id="lan-chat" hidden>
+        <summary>Chat del combate <span id="lan-unread"></span></summary>
+        <div id="lan-messages" role="log" aria-label="Mensajes del combate"></div>
+        <label><input id="lan-mute" type="checkbox"> Silenciar avisos</label>
+        <label><input id="lan-block" type="checkbox"> Bloquear al rival</label>
+        <form id="lan-compose"><input id="lan-message" aria-label="Mensaje al rival" maxlength="240" autocomplete="off" placeholder="Mensaje al rival…"><button class="btn">Enviar</button></form>
+      </details>
       <details class="cp battle-history" id="bt-history">
         <summary>Registro de combate</summary>
         <div class="blog" id="bt-log" tabindex="0" role="region" aria-label="Historial del combate"></div>

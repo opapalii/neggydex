@@ -122,6 +122,14 @@ test('online WebSocket challenges, private rooms, simultaneous battles and remat
   assert.notEqual(left.room,local.room);
   const [game,other]=await Promise.all([startRoom(a,b,left,right),startRoom(c,d,local,remote)]);
   assert.notEqual(game.match.id,other.match.id);
+  a.send('chat',{room:left.room,match:game.match.id,from:right.id,text:' <b>Hola</b> '});
+  const message=await b.take('chat');
+  assert.equal(message.from,left.id);
+  assert.equal(message.text,'<b>Hola</b>');
+  a.send('chat',{room:left.room,match:game.match.id,text:'otro'});
+  assert.match((await a.take('chat-error')).message,/Espera/);
+  d.send('chat',{room:left.room,match:game.match.id,text:'otro'});
+  assert.match((await d.take('chat-error')).message,/Sala/);
   assert.equal(game.match.state.p.team.length,6);
   assert.equal(game.match.state.p.team[0].hp,181);
   const [first,second]=await Promise.all([

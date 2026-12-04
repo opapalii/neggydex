@@ -147,6 +147,13 @@ export function createOnlineServer({
       check(![...players.values()].some(q=>q.name?.toLowerCase()===name.toLowerCase()),'Ese alias está en uso.');
       p.name=name;p.resumable=msg.resume===true;directory();return;
     }
+    if(msg.type==='chat'){
+      const room=p.room;
+      try{check(room && rooms.has(room) && msg.room===room.id && room.expires>now() && room.people.every(q=>players.has(q.id)),'Sala no disponible.');
+        const event=room.session.chat(p.id,msg);for(const q of room.people)send(q,event);
+      }catch(e){send(p,{type:'chat-error',message:e.message})}
+      return;
+    }
     if(msg.type==='exit'){
       check(p.room && msg.room===p.room.id,'Esa sala ya no está disponible.');
       leave(p);return;
