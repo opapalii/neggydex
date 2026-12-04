@@ -70,7 +70,7 @@ function rateAddress(req,trustAzureClientIp) {
 }
 
 export function createTrainerApi({
-  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression
+  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression,ranked,social
 }={}) {
   const attempts=new Map();
   let passwordJobs=0,nextSweep=0;
@@ -124,7 +124,8 @@ export function createTrainerApi({
       try {await ready()} catch {return json(res,503,{error:'El almacén de cuentas no está disponible.'})}
     }
     try {
-      const path=new URL(req.url,'https://api.invalid').pathname;
+      const url=new URL(req.url,'https://api.invalid');
+      const path=url.pathname;
       if(path==='/api/trainer/auth/status'&&req.method==='GET') {
         return json(res,200,{available:accounts.available,registrationEnabled:accounts.registrationEnabled});
       }
@@ -145,6 +146,37 @@ export function createTrainerApi({
         return json(res,200,{token:result.session.token,expiresAt:result.session.expiresAt});
       }
       const token=bearer(req);
+      if(social&&path==='/api/trainer/social/inbox'&&req.method==='GET'){
+        if(rateLimited(req,'social-inbox',20,60000))throw new TrainerError(429,'Demasiadas consultas a Trainer League.');
+        const {account}=await accounts.authenticate(token);
+        return json(res,200,await social.inbox(account.userId));
+      }
+      if(social&&path==='/api/trainer/social/profile'&&req.method==='GET'){
+        if(rateLimited(req,'social-profile',30,60000))throw new TrainerError(429,'Demasiadas consultas a perfiles.');
+        const viewer=token?(await accounts.authenticate(token)).account.userId:undefined;
+        return json(res,200,await social.profile(url.searchParams.get('code'),viewer));
+      }
+      if(social&&path==='/api/trainer/social'&&['GET','POST'].includes(req.method)){
+        const write=req.method==='POST';
+        if(rateLimited(req,write?'social-write':'social-read',write?25:30,60000)){
+          throw new TrainerError(429,'Demasiadas solicitudes a Trainer League.');
+        }
+        const {account}=await accounts.authenticate(token);
+        if(!write)return json(res,200,await social.overview(account.userId));
+        await social.change(account.userId,await readJson(req,2048));
+        return json(res,200,{ok:true});
+      }
+      if(ranked&&path==='/api/trainer/ranked'&&req.method==='GET'){
+        if(rateLimited(req,'ranked',30,60000))throw new TrainerError(429,'Demasiadas consultas a Ranked.');
+        const {account}=await accounts.authenticate(token);
+        return json(res,200,await ranked.overview(account.userId,url.searchParams.get('season'),url.searchParams.get('ladder')??undefined,url.searchParams.get('before')));
+      }
+      if(ranked&&path==='/api/trainer/ranked/rewards'&&req.method==='POST'){
+        if(rateLimited(req,'ranked-rewards',15,60000))throw new TrainerError(429,'Demasiadas consultas a Ranked.');
+        const identity=await accounts.authenticate(token);
+        const body=await readJson(req);
+        return json(res,200,await ranked.claim(identity,body.season));
+      }
       if(progression&&path==='/api/trainer/progression/ticket'&&req.method==='POST'){
         const identity=await accounts.authenticate(token);
         return json(res,200,{ticket:progression.ticket(identity)});

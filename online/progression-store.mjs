@@ -73,3 +73,12 @@ export async function creditMatch(store,accountId,opponentId,matchId,won,now){
     ];
   },now,true);
 }
+
+export function creditRankedSeason(store,accountId,rewards,at){
+  return changeProgress(store,accountId,state=>{
+    const fresh=rewards.filter(reward=>!Object.hasOwn(state.earned,reward));
+    if(!fresh.length)return null;
+    for(const reward of fresh)state.earned[reward]=at;
+    return [];
+  },at,true);
+}
