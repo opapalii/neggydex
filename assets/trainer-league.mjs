@@ -71,7 +71,10 @@ export function createEditor(form,refresh,showSpecies){
     if(back){ctx.fillStyle='#172238e8';ctx.fillRect(12,18,width-24,height-98);ctx.fillStyle='white';ctx.font='bold 22px sans-serif';ctx.fillText('Ficha de entrenador',24,60);ctx.font='18px sans-serif';ctx.fillText(c.region+' · '+d.title,24,100);ctx.fillText('Compañero #'+c.avatarPokemon,24,140)}
     if(d.holo){const g=ctx.createLinearGradient(0,height,width,0);['#26e8ed00','#74f8ff55','#c285ea44','#ffffff00'].forEach((v,i)=>g.addColorStop(i/3,v));ctx.fillStyle=g;ctx.fillRect(0,0,width,height-61)}
     ctx.fillStyle=ink;ctx.font=pass?'bold 23px Georgia':'bold 23px sans-serif';ctx.fillText(c.displayName||'Entrenador',16,height-32,width-32);
-    ctx.font='14px monospace';ctx.fillText(d.title+' · '+c.region,16,height-11,width-32);
+    ctx.font='14px monospace';ctx.fillText((c.reward?.titleName||d.title)+' · '+c.region,16,height-11,width-32);
+    if(c.reward?.card){ctx.strokeStyle='#7ed9f5';ctx.lineWidth=1;for(let x=14;x<width;x+=14){ctx.beginPath();ctx.moveTo(x,4);ctx.lineTo(x,10);ctx.stroke()}}
+    if(c.reward?.badge){ctx.fillStyle='#ffe67e';ctx.font='bold 30px monospace';ctx.fillText('✧',width-45,height-28)}
+    if(c.reward?.frame||c.reward?.title==='dev'){ctx.strokeStyle=c.reward?.title==='dev'?'#9df4ff':'#c3e69e';ctx.lineWidth=2;ctx.strokeRect(6,6,width-12,height-12)}
     if(d.sticker!=='Ninguna'){ctx.font='30px sans-serif';ctx.fillStyle='#ffe67e';ctx.fillText({Estrella:'★',Rayo:'ϟ',Diamante:'◆'}[d.sticker],18,40)}
     ctx.strokeStyle=d.color;ctx.lineWidth=4;ctx.strokeRect(2,2,width-4,height-4);
     if(d.frame==='Doble'){ctx.strokeStyle='#eee6c5';ctx.lineWidth=1;ctx.strokeRect(6,6,width-12,height-12)}

@@ -29,10 +29,17 @@ export function createProgression({store,accounts,now}){
       tickets.set(ticket,{session:identity.session.id,expires:time+45_000});
       return ticket;
     },
-    consume(ticket){
+    async consume(ticket){
       const value=tickets.get(ticket);
       tickets.delete(ticket);
-      if(value?.expires>now())return accounts.battleIdentity(value.session);
+      if(!(value?.expires>now()))return null;
+      const identity=await accounts.battleIdentity(value.session);
+      if(!identity)return null;
+      const [stats,profile]=await Promise.all([
+        store.get('stats',identity.account.userId),store.get('profile',identity.account.userId)
+      ]);
+      const equipped=equippedRewards(progressState(stats),founder(identity.account.userId));
+      return {...identity,presentation:{title:equipped.title,style:equipped.intro,trainer:profile?.design?.trainer}};
     },
     async verify(identity){
       return identity&&await accounts.battleIdentity(identity.session.id);

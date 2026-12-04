@@ -1,7 +1,7 @@
 // Keep this version in sync with the entry URL in index.html.
-import {Session} from './session.mjs?v=6';
-import {LanPeer} from './peer.mjs?v=6';
-import {prepareTeam} from './teams.mjs?v=6';
+import {Session} from './session.mjs?v=7';
+import {LanPeer} from './peer.mjs?v=7';
+import {prepareTeam} from './teams.mjs?v=7';
 
 const el=id=>document.getElementById('lan-'+id);
 const content=el('content');
@@ -310,6 +310,26 @@ function choose(match,relative){
   });
 }
 
+function renderTitles(id,players,matchId){
+  const strip=$('arena-titles');strip.replaceChildren();
+  const current=socket;
+  void loadProgress().then(ui=>{
+    if(current!==socket||state?.match?.id!==matchId)return;
+    for(const player of players){
+      const look=current?player.presentation:player.id===id?trainerLook:null;
+      const title=ui.presentationTitle(look?.title);
+      if(!title&&!look?.trainer)continue;
+      const item=document.createElement('span');
+      if(look?.style==='league-intro')item.className='league-match-intro';
+      if(typeof look?.trainer==='string'&&/^[a-z0-9-]{1,48}$/.test(look.trainer)){
+        const avatar=new Image(32,32);avatar.src='assets/trainers/'+look.trainer+'.png';avatar.alt='';
+        avatar.onerror=()=>avatar.remove();item.append(avatar);
+      }
+      item.append(player.name+(title?' / '+title:''));
+      strip.append(item);
+    }
+  }).catch(()=>{});
+}
 async function showMatch({id,players,match,disconnected}){
   const next=match.state,own=match.sides.p===id?'p':'a';
   const relative=s=>own==='p'?s:(s[0]==='p'?'a':'p')+s.slice(1);
@@ -329,6 +349,7 @@ async function showMatch({id,players,match,disconnected}){
     for(const slot of ['p','a'].flatMap(BE.slots)){
       UI.hudEl(relative(slot)).querySelector('.hud-side').textContent=players.find(p=>p.id===match.sides[teamOf(slot)])?.name||'';
     }
+    renderTitles(id,players,match.id);
     await paintBattleState(true);
     for(const slot of ['p','a'].flatMap(BE.slots)){
       const mon=BE.act(slot);
@@ -487,12 +508,17 @@ function showDirectory(msg) {
 function connectOnline(alias,token,deadline=Date.now()+25_000){
   const current=new WebSocket(onlineEndpoint());
   socket=current;
-  current.onopen=()=>{if(current===socket)send(token?{type:'resume',token}:{type:'hello',name:alias,resume:true})};
+  current.onopen=async()=>{
+    let ticket;
+    if(!token)try{ticket=await trainerBattleTicket?.()}catch{el('status').textContent='Conectado como invitado'}
+    if(current===socket)send(token?{type:'resume',token}:{type:'hello',name:alias,resume:true,ticket});
+  };
   current.onmessage=({data})=>{
     if(current!==socket)return;
     try {
       const msg=JSON.parse(data);
       if(chatEvent(msg))return;
+      if(msg.type==='progression'){void loadProgress().then(ui=>ui.refresh()).catch(()=>{});return}
       if(msg.type==='directory') {
         el('error').textContent='';showDirectory(msg);
       } else if(msg.type==='notice')el('status').textContent=msg.message;

@@ -1571,11 +1571,11 @@ input::placeholder{color:#a7b6ce;opacity:1}
       </div>
     </section>
     <section class="trainer-panel" id="trainer-profile" aria-labelledby="trainer-name" hidden>
-      <header class="league-banner"><span>Trainer League</span><h2 id="trainer-name"></h2><p id="trainer-created"></p></header>
+      <header class="league-banner"><span>Trainer League</span><h2 id="trainer-name"></h2><p id="trainer-created"></p><span id="progress-title" hidden></span></header>
       <canvas id="trainer-card" aria-label="Tarjeta de entrenador"></canvas>
       <div id="league-actions"><button class="btn" id="card-edit" type="button">Editar tarjeta</button><button class="btn alt" id="card-flip" type="button">Girar</button><button class="btn alt" id="card-png" type="button">Exportar PNG</button></div>
       <p id="league-notice" role="status"></p><p id="trainer-level"></p><section id="league-library"></section><section><h3>Actividad reciente</h3><p id="league-activity"></p></section>
-      <details><summary>Pasaporte de medallas y logros</summary><p>Las medallas y los logros llegarán en la fase 17.</p><figure class="title-sample"><span class="dev-title">⌁ DEV</span><figcaption>Muestra del título exclusivo del fundador</figcaption></figure></details>      <form class="trainer-form" id="trainer-card-form" hidden>
+             <form class="trainer-form" id="trainer-card-form" hidden>
         <fieldset><legend>Editar tarjeta</legend><div id="league-options"></div>
           <label>Nombre en la tarjeta<input name="displayName" maxlength="24" required></label>
           <label for="avatar-search">Pokémon de la tarjeta</label><input id="avatar-search" placeholder="Buscar por nombre o número" autocomplete="off"><input type="hidden" name="avatarPokemon">
@@ -1602,6 +1602,13 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <button class="btn alt" id="trainer-logout" type="button">Cerrar sesión</button>
     </section>
   </div>
+  <section id="trainer-progress" hidden aria-labelledby="progress-heading">
+    <header class="progress-score"><div><h2 id="progress-heading">Pasaporte de la Liga</h2><p id="progress-counts"></p></div>
+      <label for="progress-meter" id="progress-level">Nivel de entrenador</label><progress id="progress-meter" value="0" max="50"></progress></header>
+    <p id="progress-status" role="status"></p>
+    <details open><summary>Medallas y títulos</summary><div id="progress-log"></div></details>
+    <details><summary>Recompensas cosméticas</summary><ul id="progress-rewards"></ul></details>
+  </section>
 </section>
 <section class="view on" id="v-dex">
   <div class="marea-device"><div class="marea-cap"><i aria-hidden="true"></i><b aria-hidden="true">● ● ●</b><h1>Pokédex Marea</h1></div>
@@ -1796,6 +1803,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <div class="hud hme" id="b-hp"><div class="hud-side">Tu equipo</div><div class="hh"><b class="nm"></b><span class="lv"></span><span class="stx"></span></div><div class="htp"></div><div class="hpb"><i></i></div><div class="hpt"><span class="ht"></span><span class="pips" role="img"></span></div></div>
     </div>
     <div class="ctl">
+      <div id="arena-titles"></div>
       <p class="battle-feed" id="bt-feed" role="status" aria-atomic="true"></p>
       <div class="cp battle-actions"><p id="bt-choice-error" role="alert"></p><div class="cbox" id="bt-ctl"></div></div>
       <details class="cp battle-history" id="lan-chat" hidden>
@@ -1849,7 +1857,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <button class="totop" id="top" aria-label="Volver arriba">↑</button>
 <div class="overlay" id="ov"><div class="modal" id="md" role="dialog" aria-modal="true" aria-labelledby="mh-name"></div></div>
 
-<script src="battle.js?v=6"></script>
+<script src="battle.js?v=7"></script>
 <script>
 const $=id=>document.getElementById(id);
 const API='https://pokeapi.co/api/v2/';
@@ -1937,7 +1945,16 @@ function attach(input,search,render,label,pick){
 /* ---------- Navegación ---------- */
 let curView='dex';
 function setHash(h){try{history.replaceState(null,'',h)}catch(e){}}
+let progressionUi,trainerBattleTicket,trainerLook={};
+function loadProgress(){
+  return progressionUi??=import('./assets/trainer-progression.mjs');
+}
+function trackProgress(key){
+  void loadProgress().then(()=>document.dispatchEvent(new CustomEvent('trainer-activity',{detail:key}))).catch(()=>{});
+}
 function view(v){
+  if(v==='trainer')void loadProgress().then(ui=>ui.show()).catch(()=>{});
+  if(['team','calc','battle','games'].includes(v))trackProgress('visit:'+v);
   ['dex','calc','team','battle','games','trainer'].forEach(n=>{
     $('v-'+n).classList.toggle('on',v===n);
     const tab=$('t-'+n);
@@ -2330,7 +2347,7 @@ async function openModal(id){
   clearTimeout(closeTm);$('ov').classList.remove('closing');$('md').scrollTop=0;$('ov').style.display='flex';document.body.style.overflow='hidden';
   document.querySelectorAll('main,#hd').forEach(el=>el.inert=true);
   $('md').querySelector('.x').focus({preventScroll:true});showSprite(id,false);
-  try{const m=await getMon(id);if(modalId===id){$('mbody').innerHTML=bodyHTML(m,tys)}}
+  try{const m=await getMon(id);if(modalId===id){$('mbody').innerHTML=bodyHTML(m,tys);trackProgress('dex:'+id)}}
   catch(e){if(modalId===id)$('mbody').innerHTML='<div class="none">No se pudieron cargar los datos. Comprueba tu conexión.<br><button class="btn alt" onclick="openModal('+id+')">Reintentar ficha</button></div>'}
 }
 let closeTm,modalTrigger;
@@ -2530,6 +2547,7 @@ function saveTeam(asNew){
   }
   if(t){t.name=TEAM.name;t.m=snap}else{t={id:'t-'+newTeamId(),name:TEAM.name,m:snap};TEAMS.push(t);TEAM.id=t.id}
   if(persist())toast('Equipo guardado');
+  if(snap.some(Boolean))trackProgress('team:save');
   renderSaved();refreshBattleImports();
 }
 function newTeam(){TEAM={id:null,name:'Mi equipo',m:Array(6).fill(null)};renderTeam()}
@@ -3215,6 +3233,12 @@ const UI={
     }
   },
   async result(w,{message,againLabel='Volver a combatir'}={}){
+    if(BT.mode==='ai'&&B.turn>=2&&!B.resigned){
+      const mode=B.competitive?'competitive':B.format;
+      trackProgress('practice:'+mode+':play');
+      if(w==='p')trackProgress('practice:'+mode+':win');
+    }
+    $('bt-res').dataset.rewardVictory=w==='p'?trainerLook.victory||'':'';
     gameTone(w==='p'?880:174,'effects',.4);
     UI.log(w==='draw'?'Empate.':w==='p'?'Victoria.':'Derrota.');
     await sleep(400);
@@ -3342,6 +3366,7 @@ async function btStart(){
     const [pt,plan]=await Promise.all([Promise.all(team.map(s=>BD.mon(s.id,s.mv.map(m=>m.slug),s.item))),BD.plan(BT.diff)]);
     const at=await Promise.all(plan.filter(x=>x.slugs.length).map(x=>BD.mon(x.id,x.slugs,x.item)));
     if(at.length<(format==='doubles'?2:1))throw Error('No hay suficientes Pokémon para el equipo rival.');
+    $('arena-titles').replaceChildren();
     B.trainer=newTrainer();B.diff=BT.diff;B.p={team:pt,i:0,megaUsed:false};B.a={team:at,i:0,megaUsed:false};B.aiLastSwitch=-9;B.turn=0;B.over=null;B.busy=false;B.resigned=false;B.field={};B.format=format;B.competitive=false;
     if(format==='doubles'){B.p.j=1;B.a.j=1}
     $('bt-modes').inert=false;go.disabled=false;go.textContent='⚔️ Comenzar combate';
@@ -3516,9 +3541,12 @@ const COL={black:'Negro',blue:'Azul',brown:'Marrón',gray:'Gris',green:'Verde',p
 const gStats=()=>{try{return JSON.parse(localStorage.getItem(GK)||'{}')}catch(e){return{}}};
 function gSave(m,win,tries){
   const d=gStats(),s=d[m]||{played:0,won:0,streak:0,best:0};
+  if(win&&(!s.best||tries<s.best))trackProgress('game:'+m+':1');
   s.played++;if(win){s.won++;s.streak++;s.best=s.best?Math.min(s.best,tries):tries}else s.streak=0;
   const points=win?Math.max(20,120-12*Math.max(0,tries-1))*(GM.expert?2:1)+Math.min(50,s.streak*5):0;
   s.points=(s.points||0)+points;s.roundPoints=points;
+  if(win&&s.streak>=4)trackProgress('game:'+m+':2');
+  if(win&&s.streak>=8)trackProgress('game:'+m+':3');
   s.bs=Math.max(s.bs||0,s.streak);s.dist=s.dist||{};
   if(win){const k=m!=='g'?String(tries):tries<=3?'1-3':tries<=6?'4-6':tries<=9?'7-9':tries<=14?'10-14':'15+';s.dist[k]=(s.dist[k]||0)+1}
   d[m]=s;try{localStorage.setItem(GK,JSON.stringify(d))}catch(e){}return s;
@@ -4128,7 +4156,7 @@ function sdAns(dir){
 }
 function sdAfter(ok){
   if(GM.mode!=='s'||!$('sd-end'))return;
-  if(ok){SD.streak++;$('sd-st').textContent='Racha: '+SD.streak;gSay(['¡Bien visto!','¡Acertaste!','Vas lanzado…','¡Qué ojo!'][SD.streak%4]);setTimeout(()=>{if(GM.mode==='s'&&$('sd-b'))sdRound()},1300)}
+  if(ok){SD.streak++;[1,4,8].forEach((value,i)=>{if(SD.streak===value)trackProgress('game:s:'+(i+1))});$('sd-st').textContent='Racha: '+SD.streak;gSay(['¡Bien visto!','¡Acertaste!','Vas lanzado…','¡Qué ojo!'][SD.streak%4]);setTimeout(()=>{if(GM.mode==='s'&&$('sd-b'))sdRound()},1300)}
   else{
     const d=gStats(),s=d.s||{played:0,best:0};s.played++;s.best=Math.max(s.best||0,SD.streak);d.s=s;try{localStorage.setItem(GK,JSON.stringify(d))}catch(e){}
     gSay(`Era ${sdFmt(SD.k[0],SD.rv)}. Has terminado con una racha de ${SD.streak}.`);
@@ -4244,6 +4272,7 @@ function memoryFlip(i){
   const best=stats.memory[memory.size];
   const record=best==null||turns<best;
   if(record){
+    trackProgress('game:memory:'+([4,6,8].indexOf(memory.size)+1));
     stats.memory[memory.size]=turns;
     try{localStorage.setItem(GK,JSON.stringify(stats))}catch(e){}
   }
@@ -4382,7 +4411,7 @@ function fSprite(img,f,shiny){
 })();
 init();
 </script>
-<script type="module" src="lan/client.js?v=6"></script>
+<script type="module" src="lan/client.js?v=7"></script>
 <script type="module" id="trainer-client">
 const TRAINER_API='https://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net';
 
@@ -4438,6 +4467,9 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
     login:(username,password)=>authenticate('login',username,password),
     register:(username,password)=>authenticate('register',username,password),
     me,
+    progress:()=>request('progression'),
+    saveProgress:body=>request('progression',{method:'POST',body}),
+    battleTicket:()=>request('progression/ticket',{method:'POST'}),
     library:()=>request('library'),
     saveLibrary:body=>request('library',{method:'POST',body}),
     async changePassword(body){
@@ -4461,6 +4493,7 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
 if(typeof document!=='undefined') {
   const $=id=>document.getElementById(id);
   const client=createTrainerClient();
+  trainerBattleTicket=()=>client.authenticated?client.battleTicket().then(data=>data.ticket):null;
   const auth=$('trainer-auth'),profile=$('trainer-profile'),service=$('trainer-service');
   const loginFields=$('trainer-login-fields'),registerFields=$('trainer-register-fields');
   const loginForm=$('trainer-login-form'),registerForm=$('trainer-register-form');
@@ -4476,10 +4509,14 @@ if(typeof document!=='undefined') {
   const cardForm=$('trainer-card-form');
   const fields=cardForm.elements;
   let editor;
+  document.addEventListener('trainer-appearance',async()=>{
+    trainerLook=(await loadProgress()).appearance();
+    if(savedCard)previewCard();
+  });
   function previewCard(){
     const card=cardValues();
     $('trainer-name').textContent=card.displayName;
-    editor.render(card);
+    editor.render({...card,reward:trainerLook});
   }
   let cardVersion=0,savedCard;
   const cardValues=()=>({displayName:fields.displayName.value,avatarPokemon:Number(fields.avatarPokemon.value),cardTheme:fields.cardTheme.value,region:fields.region.value,design:editor.value()});
@@ -4525,6 +4562,7 @@ if(typeof document!=='undefined') {
 
     $('trainer-created').textContent='Cuenta creada · '+new Intl.DateTimeFormat('es',{dateStyle:'long'}).format(identity.createdAt);
     auth.hidden=true;profile.hidden=false;
+    if(identity.progressKey)void loadProgress().then(ui=>ui.activate(identity.progressKey,client));
     service.textContent='Sesión activa en este navegador. Al recargar, tendrás que iniciar sesión de nuevo.';
   }
   const snapshot=()=>({favorites:[...FAV].sort((a,b)=>a-b),teams:structuredClone(TEAMS)});
@@ -4554,7 +4592,7 @@ if(typeof document!=='undefined') {
   }
   function stopCloud(){
     $('team-showdown').value='';$('team-comp-status').textContent='';
-    savedCard=null;loginForm.reset();registerForm.reset();cardForm.reset();
+    savedCard=null;void loadProgress().then(ui=>ui.activate(null,client));loginForm.reset();registerForm.reset();cardForm.reset();
     editor?.clear();cardForm.hidden=true;$('league-activity').textContent='';
     $('lobby-avatar').hidden=true;$('lobby-avatar').removeAttribute('src');
     for(const id of ['trainer-name','trainer-created','trainer-level','trainer-card-status'])$(id).textContent='';

@@ -73,6 +73,10 @@ export function createOnlineServer({
         const missing=room.people.find(q=>q!==p);
         snapshot.players.push({...entry(missing),ready:false});
       }
+      const matchPlayers=room.people;
+      if(snapshot.match)for(const player of snapshot.players){
+        player.presentation=matchPlayers.find(q=>q.id===player.id)?.identity?.presentation;
+      }
       send(p,{...snapshot,host:room.host.id,room:room.id,canRematch:room.session.players.size===2,
         resume:p.resume??null,disconnected:room.people.some(q=>!players.has(q.id))});
     }
@@ -157,7 +161,9 @@ export function createOnlineServer({
       const name=msg.name.trim().normalize('NFC');
       check(name.length<=24,'El alias puede tener hasta 24 caracteres.');
       check(![...players.values()].some(q=>q.name?.toLowerCase()===name.toLowerCase()),'Ese alias está en uso.');
-      if(progression&&typeof msg.ticket==='string')p.identity=await progression.consume(msg.ticket);
+      if(progression&&typeof msg.ticket==='string'){
+        try{p.identity=await progression.consume(msg.ticket)}catch{p.identity=null}
+      }
       p.name=name;p.resumable=msg.resume===true;directory();return;
     }
     if(msg.type==='chat'){
