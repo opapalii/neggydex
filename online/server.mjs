@@ -11,7 +11,8 @@ import {createProgression} from './progression-service.mjs';
 import {createProgressionResults} from './progression-results.mjs';
 import {createCosmosStore} from './store.mjs';
 import {createRanked} from './ranked.mjs';
-import {rankedSeasons} from './ranked-rules.mjs';
+import {rankedFormats,rankedSeasons,searchRange} from './ranked-rules.mjs';
+import {simulator,validateRoster} from './competitive.mjs';
 
 const MINUTE=60000;
 const matchCommands=new Set(['ready','start','action','lobby']);
@@ -48,7 +49,7 @@ export function createOnlineServer({
   });
   const wss=new WebSocketServer({noServer:true,maxPayload:8192});
   const players=new Map(), codes=new Map(), challenges=new Map(), rooms=new Set();
-  const unsaved=new Map();
+  const unsaved=new Map(),rankedPending=new Map();
   const send=(p,msg)=>{
     if(p.socket?.readyState===WebSocket.OPEN) {
       if(p.socket.bufferedAmount>256*1024) p.socket.terminate();
@@ -56,24 +57,25 @@ export function createOnlineServer({
     }
   };
   const error=(p,message)=>send(p,{type:'error',message});
-  const free=p=>p?.name && !p.room && !p.code && !p.queued;
+  const free=p=>p?.name && !p.room && !p.code && !p.queued && !p.rankedSearch;
   const entry=({id,name})=>({id,name});
   function directory() {
     const available=[...players.values()].filter(free).map(entry);
     for(const p of players.values()) {
       if(!p.name || p.room) continue;
       send(p,{type:'directory',players:available.filter(r=>r.id!==p.id),code:p.code,queued:p.queued,
+        ranked:p.rankedSearch?{ladder:p.rankedSearch.ladder,range:searchRange(now()-p.rankedSearch.at)}:null,
         outgoing:challenges.get(p.id)?.to.name||null,
         invites:[...challenges.values()].filter(i=>i.to===p).map(i=>entry(i.from))});
     }
   }
   function clearSearch(p) {
     if(p.code) codes.delete(p.code);
-    p.code=null;p.queued=false;
+    p.code=null;p.queued=false;p.rankedSearch=null;
     for(const [id,i] of challenges) if(i.from===p || i.to===p) challenges.delete(id);
   }
   function publish(room) {
-    if(unsaved.has(room))return;
+    if(unsaved.has(room)||rankedPending.has(room))return;
     for(const p of room.people) {
       if(p.room!==room || !players.has(p.id)) continue;
       const snapshot=room.session.snapshot(p.id);
@@ -85,7 +87,9 @@ export function createOnlineServer({
       if(snapshot.match)for(const player of snapshot.players){
         player.presentation=matchPlayers.find(q=>q.id===player.id)?.identity?.presentation;
       }
-      send(p,{...snapshot,host:room.host.id,room:room.id,canRematch:room.session.players.size===2,
+      send(p,{...snapshot,host:room.host.id,room:room.id,canRematch:!room.ranked&&room.session.players.size===2,
+        ...(room.ranked?{ranked:{ladder:room.ranked.ladder,season:room.ranked.season,
+          result:room.rankedResult?.entries[room.people.indexOf(p)]}}:{}),
         resume:p.resume??null,disconnected:room.people.some(q=>!players.has(q.id))});
     }
   }
@@ -159,21 +163,99 @@ export function createOnlineServer({
       console.error('Guardado de progresión:',error.name);
     }finally{pending.saving=false}
   }
-  function pair(host,guest) {
+  async function persistRanked(room,pending){
+    if(pending.saving)return;
+    pending.saving=true;
+    try{
+      room.rankedResult=await ranked.record(pending.result);
+      rankedPending.delete(room);
+      room.expires=now()+roomTTL;
+      publish(room);
+    }catch(error){
+      if(!pending.reported){
+        pending.reported=true;
+        for(const p of room.people)send(p,{type:'notice',message:'Guardando el resultado Ranked. Se reintentará automáticamente.'});
+      }
+      console.error('Guardado Ranked:',error.name);
+    }finally{pending.saving=false}
+  }
+  function finishRanked(room,reason){
+    const match=room.session.match;
+    const side=match.state.over;
+    const pending={result:{...room.ranked,id:match.id,reason,turns:match.state.turn,at:now(),
+      winner:side==='draw'?null:room.people.findIndex(p=>p.id===match.sides[side])}};
+    rankedPending.set(room,pending);
+    return persistRanked(room,pending);
+  }
+  function matchRanked(){
+    const season=ranked&&ranked.active();
+    const time=now();
+    let expired=false;
+    for(const player of players.values()){
+      const search=player.rankedSearch;
+      if(search&&(search.season!==season?.id||time-search.at>=roomTTL)){
+        clearSearch(player);expired=true;send(player,{type:'notice',message:'La búsqueda Ranked ha caducado.'});
+      }
+    }
+    const waiting=[...players.values()].filter(p=>p.rankedSearch).sort((a,b)=>a.rankedSearch.at-b.rankedSearch.at);
+    for(const player of waiting){
+      const search=player.rankedSearch;
+      if(!search)continue;
+      let best,nearest=Infinity;
+      for(const rival of waiting){
+        const other=rival.rankedSearch;
+        if(rival===player||other?.ladder!==search.ladder)continue;
+        const distance=Math.abs(other.rating-search.rating);
+        if(distance<nearest&&distance<=Math.min(searchRange(time-search.at),searchRange(time-other.at))){
+          best=rival;nearest=distance;
+        }
+      }
+      if(best)pair(player,best,{
+        season:season.id,ladder:search.ladder,format:season.formats[search.ladder],
+        players:[search.player,best.rankedSearch.player]
+      });
+    }
+    return expired||waiting.length>0;
+  }
+  function pair(host,guest,rankedMatch) {
     const room={id:randomUUID(),host,people:[host,guest],session:new Session(battle.createBattleEngine,prepareTeam,battle.battleRecorder,battle.battleRandom),
-      queue:Promise.resolve(),expires:now()+roomTTL};
-    for(const p of room.people) {clearSearch(p);p.room=room;p.resume=p.resumable?randomUUID():null}
+      queue:Promise.resolve(),expires:now()+roomTTL,ranked:rankedMatch};
+    const teams=rankedMatch&&room.people.map(p=>p.rankedSearch.team);
+    for(const p of room.people) {clearSearch(p);p.room=room;p.resume=p.resumable||rankedMatch?randomUUID():null}
     rooms.add(room);
     enqueue(room,async()=>{
       await room.session.receive(host.id,{type:'create',name:host.name},true);
       await room.session.receive(guest.id,{type:'join',name:guest.name},false);
+      if(rankedMatch){
+        const format=rankedMatch.format;
+        for(const [index,p] of room.people.entries()){
+          await room.session.receive(p.id,{type:'ready',ready:true,team:teams[index],competitive:format},p===host);
+        }
+        await room.session.receive(host.id,{type:'start',format,rival:guest.id},true);
+        room.expires=now()+2*roomTTL;
+      }
       publish(room);
     }).catch(()=>release(room,'No se pudo abrir la sala.'));
+  }
+  function leaveRanked(room,p,reason){
+    return enqueue(room,async()=>{
+      if(!rooms.has(room)||closed)return;
+      if(rankedPending.has(room))return;
+      const match=room.session.match;
+      if(!match||match.state.over||room.people.every(q=>!players.has(q.id))){
+        release(room,'La sala Ranked se ha cerrado.');
+        return;
+      }
+      await room.session.receive(p.id,{type:'action',match:match.id,revision:match.competition.revision,kind:'resign'},false);
+      if(reason==='disconnect')match.notice='El rival no se ha reconectado a tiempo.';
+      await finishRanked(room,reason);
+    });
   }
   function leave(p) {
     clearSearch(p);
     const room=p.room;
     if(!room) {directory();return}
+    if(room.ranked)return leaveRanked(room,p,'resign');
     p.room=null;clearTimeout(p.disconnectTimer);p.resume=null;
     enqueue(room,()=>{
       if(!rooms.has(room)) return;
@@ -187,7 +269,7 @@ export function createOnlineServer({
     const room=p.room;
     if(!p.resume||!room){leave(p);return}
     p.socket=null;
-    p.disconnectTimer=setTimeout(()=>leave(p),reconnectTTL);
+    p.disconnectTimer=setTimeout(()=>room.ranked?void leaveRanked(room,p,'disconnect'):leave(p),reconnectTTL);
     p.disconnectTimer.unref();
     enqueue(room,()=>{if(rooms.has(room))publish(room)});
     directory();
@@ -230,19 +312,24 @@ export function createOnlineServer({
     }
     if(msg.type==='exit'){
       check(p.room && msg.room===p.room.id,'Esa sala ya no está disponible.');
-      leave(p);return;
+      await leave(p);return;
     }
     if(matchCommands.has(msg.type)) {
       const room=p.room;
       check(room && msg.room===room.id && room.expires>now(),'Esa sala ya no está disponible.');
       await enqueue(room,async()=>{
         check(rooms.has(room) && p.room===room && room.session.players.size===2,'El rival ha salido de la sala.');
-        check(!unsaved.has(room),'El resultado todavía se está guardando.');
+        check(!room.ranked||msg.type==='action','Ranked usa el formato y el equipo confirmados en la cola.');
+        check(!unsaved.has(room)&&!rankedPending.has(room),'El resultado todavía se está guardando.');
         check(msg.kind==='resign'||room.people.every(q=>players.has(q.id)),'Esperando la reconexión del rival.');
         const before=room.session.match?.state.over;
         await room.session.receive(p.id,msg,p===room.host);
         const match=room.session.match;
         room.expires=now()+(room.session.match&&!room.session.match.state.over?2*roomTTL:roomTTL);
+        if(room.ranked&&!before&&match.state.over){
+          await finishRanked(room,msg.kind==='resign'?'resign':'played');
+          return;
+        }
         if(results&&!before&&match?.competition&&match.state.over&&match.state.turn>=3&&
           msg.kind==='competitive'&&room.people.every(player=>player.identity)){
           const pending={id:match.id,at:now(),winner:room.people.findIndex(player=>player.id===match.sides[match.state.over])};
@@ -272,6 +359,25 @@ export function createOnlineServer({
         const target=codes.get(msg.code);
         check(target && target.host!==p && target.expires>now(),'Código inválido o caducado.');
         pair(target.host,p);
+        break;
+      }
+      case 'ranked-queue': {
+        check(ranked&&free(p),'Ranked no está disponible o ya estás buscando partida.');
+        const season=ranked.active();
+        check(season,'No hay una temporada Ranked activa.');
+        const ladder=msg.ladder;
+        check(typeof ladder==='string'&&Object.hasOwn(rankedFormats,ladder),'Formato Ranked desconocido.');
+        const identity=await progression.verify(p.identity);
+        check(identity,'Inicia sesión con una cuenta de entrenador para jugar Ranked.');
+        const player={id:identity.account.userId,alias:p.name};
+        validateRoster(await simulator(),msg.team,season.formats[ladder]);
+        const rating=await ranked.score(season.id,ladder,player.id);
+        check(players.has(p.id)&&free(p)&&ranked.active()?.id===season.id,'La búsqueda ya no está disponible.');
+        check(![...players.values()].some(q=>q.rankedSearch?.player.id===player.id)&&
+          ![...rooms].some(r=>r.ranked?.players.some(q=>q.id===player.id)),'Esta cuenta ya está en Ranked.');
+        clearSearch(p);
+        p.rankedSearch={season:season.id,ladder,player,rating,team:msg.team,at:now()};
+        matchRanked();
         break;
       }
       case 'queue': {
@@ -336,14 +442,15 @@ export function createOnlineServer({
   });
 
   const timer=setInterval(()=>{
-    let changed=false;
+    let changed=matchRanked();
     const time=now();
     for(const [room,pending] of unsaved)void persistReward(room,pending);
+    for(const [room,pending] of rankedPending)void persistRanked(room,pending);
     for(const {host,expires} of codes.values()) if(time>=expires) {
       clearSearch(host);send(host,{type:'notice',message:'El código de sala ha caducado.'});changed=true;
     }
     for(const [id,i] of challenges) if(time>=i.expires) {challenges.delete(id);changed=true}
-    for(const room of rooms) if(time>=room.expires) release(room,'La sala ha caducado.');
+    for(const room of rooms) if(time>=room.expires&&!rankedPending.has(room)) release(room,'La sala ha caducado.');
     if(changed) directory();
     for(const p of players.values()) {
       if(!p.alive || (time-p.activity>=(p.name?15*MINUTE:MINUTE))) p.socket.terminate();

@@ -222,3 +222,7 @@ Cada temporada tendrá una partición lógica para confirmar en una sola transac
 ### 18B · Clasificación
 
 Cada escalera comienza en 1.000 ELO y usa K=32, con empate puntuado como media victoria. Bronce, Plata, Oro y Cobalto tienen tres divisiones. Maestro queda por encima de 2.000. La clasificación general usa la media de Individual y VGC, con 1.000 para la escalera aún sin jugar. La API autenticada devuelve hasta 30 puestos y las últimas 20 partidas de la cuenta en el filtro seleccionado, junto con su puntuación actual y máxima. El historial identifica a los rivales por su distintivo de entrenador.
+
+### 18C · Matchmaking
+
+El WebSocket existente acepta una cola Ranked autenticada por formato. El servidor valida el equipo antes de emparejar, busca el rival elegible más cercano y amplía la diferencia permitida de ±100 a ±400 ELO conforme esperan ambos jugadores. La búsqueda caduca a los cinco minutos. El equipo y el formato quedan fijados al emparejar y el servidor inicia el combate con Showdown. La sala Ranked concede 30 segundos para reconectar, permite rendirse y cierra al salir sin ofrecer revancha directa. Se mantiene el límite de conexiones vigente.

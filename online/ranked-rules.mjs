@@ -49,3 +49,5 @@ export function eloChange(left,right,score){
   const expected=1/(1+10**((right-left)/400));
   return Math.max(-left,Math.min(right,Math.round(32*(score-expected))));
 }
+
+export const searchRange=elapsed=>Math.min(400,100+50*Math.floor(Math.max(0,elapsed)/10_000));
