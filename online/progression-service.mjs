@@ -1,12 +1,16 @@
 import {randomUUID} from 'node:crypto';
-import {experienceFor,levelInfo,progressState} from './progression.mjs';
+import {experienceFor,levelInfo,progressState,unlockAchievements} from './progression.mjs';
 import {creditMatch,saveActivity} from './progression-store.mjs';
 
 export function createProgression({store,accounts,now}){
   const tickets=new Map();
   const project=state=>({...state,...levelInfo(experienceFor(state))});
   return {
-    read:identity=>project(progressState(identity.stats)),
+    read(identity){
+      const state=progressState(identity.stats);
+      unlockAchievements(state,now(),identity.account.userId===process.env.TRAINER_FOUNDER_ID);
+      return project(state);
+    },
     async save(identity,body){
       return project(await saveActivity(store,identity.account.userId,body.activity,now()));
     },

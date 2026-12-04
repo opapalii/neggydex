@@ -34,3 +34,27 @@ export function experienceFor(state){
   return a.discoveries*3+a.records*24+a.practice*20+a.practiceWins*30+a.teams*20+
     state.verified.rivals*45+state.verified.rivalWins*55;
 }
+
+export const achievements=[
+  {id:'route',group:'Pokédex',icon:'◈',name:'Explorador Pokémon',description:'Descubre especies distintas abriendo sus fichas.',metric:'discoveries',goal:12,rarity:'Común'},
+  {id:'collection',group:'Pokédex',icon:'✦',name:'Coleccionista',description:'Amplía tu registro de especies descubiertas.',metric:'discoveries',goal:60,rarity:'Épico'},
+  {id:'strategy',group:'Construcción de equipos',icon:'⬢',name:'Estratega',description:'Guarda un equipo que contenga al menos un Pokémon.',metric:'teams',goal:1,rarity:'Común'},
+  {id:'practice',group:'Combate',icon:'⟐',name:'Pulso de combate',description:'Gana un combate de práctica.',metric:'practiceWins',goal:1,rarity:'Raro'},
+  {id:'types',group:'Minijuegos',icon:'✧',name:'Maestro de tipos',description:'Alcanza tres marcas del Laboratorio de tipos con una racha de ocho aciertos.',metric:'typeRecords',goal:3,rarity:'Épico'},
+  {id:'arcade',group:'Minijuegos',icon:'✷',name:'Maestro del Arcade',description:'Consigue ocho marcas entre los minijuegos.',metric:'records',goal:8,rarity:'Épico'},
+  {id:'console',group:'Exploración',icon:'▪',name:'Bitácora de viaje',description:'Visita la calculadora, el constructor, la arena y Arcade.',metric:'features',goal:4,rarity:'Común'},
+  {id:'specialist',group:'Competición',icon:'⬟',name:'Especialista competitivo',description:'Completa combates Online competitivos con tres rivales distintos y cuenta activa.',metric:'rivals',goal:3,rarity:'Raro',verified:true},
+  {id:'champion',group:'Competición',icon:'✹',name:'Campeón de la Liga',description:'Gana contra cinco rivales distintos en Online competitivo con cuenta activa.',metric:'rivalWins',goal:5,rarity:'Legendario',verified:true},
+  {id:'dev',group:'Liga',icon:'⌁',name:'DEV',description:'Título del fundador de NeggyDex.',metric:'founder',goal:1,rarity:'Exclusivo',verified:true}
+];
+
+export function achievementStats(state,founder=false){
+  return {...activityStats(state),...state.verified,founder:Number(founder)};
+}
+
+export function unlockAchievements(state,now,founder=false){
+  const values=achievementStats(state,founder);
+  for(const a of achievements){
+    if(values[a.metric]>=a.goal && !Object.hasOwn(state.earned,a.id))state.earned[a.id]=now;
+  }
+}
