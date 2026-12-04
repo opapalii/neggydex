@@ -9,7 +9,7 @@ const go=$('bt-go');
 const ONLINE_URL='wss://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net/ws';
 const onlineEndpoint=()=>['localhost','127.0.0.1'].includes(location.hostname)
   ? (location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws' : ONLINE_URL;
-let socket=null;
+let socket=null,rankedPrep=null,rankedBusy=false,rankedWaiting=false;
 let peer=null, role=null, session=null, state=null, queue=Promise.resolve(), painting=Promise.resolve();
 let ownId, guestId, name, shownMatch, shownRevision, chosenRevision, pending=null, retry;
 const resumeKey='neggydex_battle_resume';
@@ -46,9 +46,13 @@ function sync() {
   const pvp=BT.mode==='pvp';
   const me=state?.players.find(p=>p.id===state.id);
   const waiting=pending!==null;
-  $('bt-team').inert=pvp && (waiting || !!me?.ready);
-  $('bt-format').disabled=pvp&&(waiting||!!me?.ready);
-  go.hidden=pvp && !el('panel').hidden && (!state || !!state.match);
+  $('bt-team').inert=pvp && (waiting || !!me?.ready || rankedBusy || rankedWaiting);
+  $('bt-format').disabled=pvp&&(waiting||!!me?.ready||!!rankedPrep);
+  el('transport').disabled=!!rankedPrep;
+  el('ranked-mode').hidden=!rankedPrep;
+  el('ranked-start').hidden=!rankedPrep||rankedWaiting;
+  el('ranked-start').disabled=rankedBusy;
+  go.hidden=pvp && (!!rankedPrep||!el('panel').hidden && (!state || !!state.match));
   if(pvp) {
     go.disabled=waiting;
     go.textContent=waiting?'Validando equipo…':me?.ready?'Editar equipo':me?'Marcar equipo como preparado':'⚔️ Crear o aceptar desafío';
@@ -59,6 +63,7 @@ function reset(status='Sin conexión') {
   const connection=socket;
   if(connection?.readyState===WebSocket.OPEN&&state?.room)send({type:'exit'});
   socket=null;connection?.close();
+  rankedPrep=null;rankedBusy=rankedWaiting=false;
   peer=null;role=null;session=null;state=null;queue=Promise.resolve();
   shownMatch=null;shownRevision=null;chosenRevision=null;pending=null;
   el('panel').hidden=true;
@@ -90,7 +95,7 @@ function lost(reason) {
   }
 }
 function reject(message) {
-  pending=null;
+  pending=null;rankedBusy=false;
   el('error').textContent=message;
   sync();
   if(state?.match && !state.match.state.over) {
@@ -262,6 +267,7 @@ function render() {
   const current=state;
   el('directory').hidden=true;
   const me=current.players.find(p=>p.id===current.id);
+  rankedBusy=rankedWaiting=false;
   if(pending===me.ready) pending=null;
   el('error').textContent='';sync();
   if(current.match) {
@@ -330,7 +336,7 @@ function renderTitles(id,players,matchId){
     }
   }).catch(()=>{});
 }
-async function showMatch({id,players,match,disconnected}){
+async function showMatch({id,players,match,disconnected,ranked}){
   const next=match.state,own=match.sides.p===id?'p':'a';
   const relative=s=>own==='p'?s:(s[0]==='p'?'a':'p')+s.slice(1);
   const first=shownMatch!==match.id, changed=shownRevision!==match.revision;
@@ -376,6 +382,12 @@ async function showMatch({id,players,match,disconnected}){
     UI.lock();
     if(match.notice)await UI.say(match.notice);
     await UI.result(B.over,{message:match.notice|| (B.over==='draw'?'El desafío terminó en empate.':B.over==='p'?'Has ganado el desafío.':'Tu rival ha ganado el desafío.'),againLabel:peer || (socket && state?.canRematch)?'Volver al lobby':null});
+    if(ranked?.result&&valid()){
+      const {showRankedResult}=await import('../assets/ranked.mjs');
+      if(!valid())return;
+      showRankedResult($('bt-res').querySelector('.rc'),ranked.result);
+      button('Ver clasificación',()=>{btMenu();view('ranked')},false,$('bt-res').querySelector('.row2'));
+    }
   } else if(disconnected || match.request?.wait || match.submitted || chosenRevision===match.revision || match.replacement&&!match.required.length) {
     waitForRival(match,disconnected?'Esperando la reconexión del rival…':match.replacement&&!match.required.length?'El rival está eligiendo un sustituto…':'Esperando al rival…');
   } else if(!UI._res) {
@@ -474,7 +486,7 @@ function onlineLeft(message,closed=false) {
   if(closed) {
     reset(message);el('panel').hidden=false;sync();
   } else {
-    el('status').textContent=message;
+    el('status').textContent=message;sync();
   }
   if(wasInArena) painting=painting.then(()=>{if(!state?.match) btShowPrep()});
 }
@@ -484,12 +496,15 @@ function showDirectory(msg) {
   if(!el('connect').hidden || el('status').textContent==='Conectando…') el('status').textContent='Conectado online';
   el('connect').hidden=el('room').hidden=true;
   el('directory').hidden=el('leave').hidden=false;
-  const waiting=!!msg.code || msg.queued || !!msg.outgoing;
+  rankedBusy=false;rankedWaiting=!!msg.ranked;
+  const waiting=!!msg.code || msg.queued || !!msg.outgoing || rankedWaiting;
   el('waiting').hidden=!waiting;
   // A trainer with a pending outgoing challenge can still answer an incoming one.
-  el('search').hidden=!!msg.code || msg.queued;
-  el('wait-note').textContent=msg.code?'Código de sala: '+msg.code:msg.queued?'Buscando partida…':
+  el('search').hidden=!!rankedPrep || !!msg.code || msg.queued || rankedWaiting;
+  el('wait-note').textContent=msg.ranked?'Buscando Ranked · ±'+msg.ranked.range+' ELO':msg.code?'Código de sala: '+msg.code:msg.queued?'Buscando partida…':
     msg.outgoing?'Desafiaste a '+msg.outgoing+'.':'';
+  sync();
+  if(rankedPrep)return;
   const list=el('available');
   list.replaceChildren();
   if(!msg.players.length) add('li','No hay otros jugadores disponibles.',list);
@@ -561,12 +576,36 @@ el('online-open').onclick=()=>{
 el('private').onclick=()=>send({type:'private'});
 el('casual').onclick=()=>send({type:'queue'});
 el('cancel-search').onclick=()=>send({type:'idle'});
+el('ranked-start').onclick=async()=>{
+  const prep=rankedPrep,current=socket;
+  if(!prep||current?.readyState!==WebSocket.OPEN||rankedBusy||rankedWaiting)return;
+  rankedBusy=true;el('error').textContent='';sync();
+  try{
+    const {rosterForBattle}=await loadCompetitive();
+    if(prep!==rankedPrep||current!==socket)return;
+    send({type:'ranked-queue',ladder:prep.ladder,team:rosterForBattle(prep.format,BT.team)});
+  }catch(error){reject(error.message)}
+};
+el('ranked-back').onclick=()=>{btMenu();view('ranked')};
+function prepareRanked(ladder,format,label){
+  if(state?.match&&!state.match.state.over)return false;
+  const alias=el('name').value;
+  btMenu();view('battle');btMode('pvp');
+  rankedPrep={ladder,format};
+  el('panel').hidden=false;
+  el('name').value=alias;
+  el('transport').value='online';changeTransport();
+  $('bt-format').value=format;
+  el('ranked-rules').textContent=label;
+  sync();el('ranked-heading').focus({preventScroll:true});
+  return true;
+}
 el('code-form').onsubmit=event=>{
   event.preventDefault();
   send({type:'code',code:el('code').value.trim()});
 };
 
-battlePvp={start:()=>start().catch(e=>reject(e.message)),sync,reset,rematch:()=>send({type:'lobby'})};
+battlePvp={start:()=>start().catch(e=>reject(e.message)),sync,reset,prepareRanked,rematch:()=>send({type:'lobby'})};
 if(sessionStorage.getItem(resumeKey)){
   BT.mode='pvp';el('panel').hidden=false;el('transport').value='online';changeTransport();
   connectOnline('',sessionStorage.getItem(resumeKey));

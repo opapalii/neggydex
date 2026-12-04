@@ -238,3 +238,7 @@ Ejemplo de `RANKED_SEASONS` en un entorno autorizado, con un identificador perma
 ```
 
 Conservar las entradas históricas para ofrecer su archivo y sus premios. Los identificadores y los formatos de una temporada que ya ha empezado deben mantenerse estables. El calendario de ejemplo no activa Ranked en ningún entorno.
+
+### 18E · Interfaz Ranked
+
+Trainer League y la Arena enlazan a `#/ranked`. La pantalla Sport sobre Cobalt muestra el calendario, las dos escaleras, la clasificación general y el historial de la cuenta. Las insignias geométricas originales distinguen los cinco rangos. La pantalla inicia la preparación de Ranked en la Arena, reutiliza la importación de equipos y muestra el estado de búsqueda. El marcador de la partida muestra el cambio de ELO y el ascenso confirmado por el servidor, con animación condicionada a la preferencia de movimiento.
