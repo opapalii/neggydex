@@ -31,6 +31,8 @@ class MemoryStore {
     if(pk!==undefined) rows=rows.filter(item=>item.pk===pk);
     if(params['@userId']) rows=rows.filter(item=>item.userId===params['@userId']);
     if(params['@type']) rows=rows.filter(item=>item.type===params['@type']);
+    const contacts=Object.entries(params).filter(([key])=>key.startsWith('@contact')).map(([,value])=>value);
+    if(contacts.length)rows=rows.filter(item=>contacts.includes(item.id));
     if(params['@id'])rows=rows.filter(item=>item.id===params['@id']);
     if(params['@player'])rows=rows.filter(item=>item.players.includes(params['@player']));
     if(params['@before'])rows=rows.filter(item=>item.historyKey<params['@before']);

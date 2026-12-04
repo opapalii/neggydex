@@ -70,7 +70,7 @@ function rateAddress(req,trustAzureClientIp) {
 }
 
 export function createTrainerApi({
-  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression,ranked
+  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression,ranked,social
 }={}) {
   const attempts=new Map();
   let passwordJobs=0,nextSweep=0;
@@ -146,6 +146,21 @@ export function createTrainerApi({
         return json(res,200,{token:result.session.token,expiresAt:result.session.expiresAt});
       }
       const token=bearer(req);
+      if(social&&path==='/api/trainer/social/profile'&&req.method==='GET'){
+        if(rateLimited(req,'social-profile',30,60000))throw new TrainerError(429,'Demasiadas consultas a perfiles.');
+        const viewer=token?(await accounts.authenticate(token)).account.userId:undefined;
+        return json(res,200,await social.profile(url.searchParams.get('code'),viewer));
+      }
+      if(social&&path==='/api/trainer/social'&&['GET','POST'].includes(req.method)){
+        const write=req.method==='POST';
+        if(rateLimited(req,write?'social-write':'social-read',write?25:30,60000)){
+          throw new TrainerError(429,'Demasiadas solicitudes a Trainer League.');
+        }
+        const {account}=await accounts.authenticate(token);
+        if(!write)return json(res,200,await social.overview(account.userId));
+        await social.change(account.userId,await readJson(req,2048));
+        return json(res,200,{ok:true});
+      }
       if(ranked&&path==='/api/trainer/ranked'&&req.method==='GET'){
         if(rateLimited(req,'ranked',30,60000))throw new TrainerError(429,'Demasiadas consultas a Ranked.');
         const {account}=await accounts.authenticate(token);
