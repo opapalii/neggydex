@@ -1574,7 +1574,9 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <header class="league-banner"><span>Trainer League</span><h2 id="trainer-name"></h2><p id="trainer-created"></p><span id="progress-title" hidden></span></header>
       <canvas id="trainer-card" aria-label="Tarjeta de entrenador"></canvas>
       <div id="league-actions"><button class="btn" id="card-edit" type="button">Editar tarjeta</button><button class="btn alt" id="card-flip" type="button">Girar</button><button class="btn alt" id="card-png" type="button">Exportar PNG</button></div>
-      <p id="league-notice" role="status"></p><p id="trainer-level"></p><section id="league-library"></section><section><h3>Actividad reciente</h3><p id="league-activity"></p></section>
+      <p id="league-notice" role="status"></p><p id="trainer-level"></p>
+      <button class="btn alt" type="button" onclick="$('progress-heading').focus()">Ver progresión</button>
+      <section id="league-library"></section><section><h3>Actividad reciente</h3><p id="league-activity"></p></section>
              <form class="trainer-form" id="trainer-card-form" hidden>
         <fieldset><legend>Editar tarjeta</legend><div id="league-options"></div>
           <label>Nombre en la tarjeta<input name="displayName" maxlength="24" required></label>
@@ -1603,7 +1605,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
     </section>
   </div>
   <section id="trainer-progress" hidden aria-labelledby="progress-heading">
-    <header class="progress-score"><div><h2 id="progress-heading">Pasaporte de la Liga</h2><p id="progress-counts"></p></div>
+    <header class="progress-score"><div><h2 id="progress-heading" tabindex="-1">Pasaporte de la Liga</h2><p id="progress-counts"></p><strong id="progress-guest-title" hidden></strong></div>
       <label for="progress-meter" id="progress-level">Nivel de entrenador</label><progress id="progress-meter" value="0" max="50"></progress></header>
     <p id="progress-status" role="status"></p>
     <details open><summary>Medallas y títulos</summary><div id="progress-log"></div></details>
@@ -4567,7 +4569,7 @@ if(typeof document!=='undefined') {
     $('league-activity').textContent='Alta de la cuenta · '+new Date(identity.createdAt).toLocaleDateString('es');
     showCard(identity.card??{displayName:identity.username,avatarPokemon:25,cardTheme:'mar'});
     $('trainer-card-status').textContent='';
-    const stats=identity.stats;
+    const stats=identity.progressKey?null:identity.stats;
     $('trainer-level').textContent=stats?'Nivel '+stats.level+' · '+stats.experience+' EXP · '+stats.wins+' victorias en '+stats.matches+' combates':'';
 
     $('trainer-created').textContent='Cuenta creada · '+new Intl.DateTimeFormat('es',{dateStyle:'long'}).format(identity.createdAt);

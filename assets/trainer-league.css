@@ -86,3 +86,6 @@
   .progress-medal .btn{grid-column:2;justify-self:start}
 }
 html:is(.calm,[data-quality=low]) .dev-title,html:is(.calm,[data-quality=low]) .dev-title::after{animation:none}
+#progress-guest-title:not([hidden]){display:inline-block;margin-top:.5rem;color:var(--league-volt)}
+.progress-score h2{text-wrap:balance}
+#progress-heading{scroll-margin-block-start:5rem}

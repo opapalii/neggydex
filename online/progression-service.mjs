@@ -39,7 +39,7 @@ export function createProgression({store,accounts,now}){
         store.get('stats',identity.account.userId),store.get('profile',identity.account.userId)
       ]);
       const equipped=equippedRewards(progressState(stats),founder(identity.account.userId));
-      return {...identity,presentation:{title:equipped.title,style:equipped.intro,trainer:profile?.design?.trainer}};
+      return {session:{id:identity.session.id},presentation:{title:equipped.title,style:equipped.intro,trainer:profile?.design?.trainer}};
     },
     async verify(identity){
       return identity&&await accounts.battleIdentity(identity.session.id);

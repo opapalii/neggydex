@@ -12,9 +12,9 @@ async function changeProgress(store,userId,change,now){
     if(!operations)return state;
     unlockAchievements(state,now,founder);
     try{
-      // The stats document already exists. Its conditional replacement also prevents
-      // a delayed match result from recreating documents after account deletion.
+      // Check the account version in the same transaction so deletion cannot miss a new receipt.
       await store.batch(userId,[
+        {operationType:'Replace',id:account.id,ifMatch:account._etag,resourceBody:account},
         {operationType:'Replace',id:stats.id,ifMatch:stats._etag,resourceBody:{...stats,progress:state}},
         ...operations
       ]);

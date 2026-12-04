@@ -155,3 +155,23 @@ Las seis guías solicitadas están accesibles. Hallmark ofrece operaciones separ
 **Resultado de las pruebas.** 84/84 en la suite completa, sin omisiones, incluidos Offline, LAN con Firefox y Online con Chromium. Después de endurecer la lectura de EV e IV de borradores se repitieron los tres casos de edición, cálculo y persistencia, todos aprobados. En las 72 capturas comparativas no se registraron excepciones de página ni desbordamientos horizontales.
 
 **Medición local.** Lighthouse 13.7.0 con Puppeteer Core, portada móvil, caché vacía, servidor estático local y peticiones externas bloqueadas. Tras ajustar el contraste del panel legal, accesibilidad 100/100, rendimiento 53/100, LCP 17,4 s y CLS 0. La primera carga continúa siendo el punto débil en esta simulación. La medición excluye CDN, compresión de producción, disponibilidad de sprites remotos y latencia real del servicio. Los cambios se conservan exclusivamente en la rama de trabajo.
+
+## Fase 17 · Progresión y recompensas
+
+Punto de partida 2e96f5c en feature/trainer-profile-overhaul. Se recuperó el pasaporte previsto por Trainer League y el título exclusivo del fundador. La barra usa una curva acumulada de 50 × (nivel − 1)² EXP. La EXP personal se concede una vez por especie, marca de Arcade, modalidad de práctica e hito aplicable. La EXP competitiva cuenta el primer combate y la primera victoria por rival distinto. El contador de combates verificados incluye las revanchas válidas.
+
+| Subfase | Resultado |
+| --- | --- |
+| 17A | Estado versionado por ETag en el documento de estadísticas de la partición de cuenta. |
+| 17B | EXP, nivel y contadores personales. Tickets Online de un solo uso con 45 segundos de vigencia. |
+| 17C | Catálogo de títulos y medallas con rareza, requisito, avance y fecha de obtención. |
+| 17D | Marco, diseño de tarjeta, insignia, fondo, variante de presentación y efecto de victoria equipables. |
+| 17E | Pasaporte en Trainer League y progreso desde Pokédex, constructor, Arcade y combate. |
+| 17F | Hoja Sport con carcasa Cobalt. Aviso de desbloqueo con audio existente y GSAP bajo demanda para intensidad alta. |
+| 17G | Verificación de permisos, idempotencia, persistencia, combate real y comprobación visual local. |
+
+La actividad personal se registra desde el navegador y se identifica como local aun cuando se sincroniza con la cuenta. Las recompensas competitivas proceden del motor Online. Se requieren dos cuentas activas distintas y un combate competitivo resuelto tras al menos tres turnos. Las rendiciones y desconexiones quedan fuera de ese cómputo. El resultado y su recibo se guardan en la misma transacción por cuenta. Los invitados tienen un pasaporte separado en el navegador. Los equipos y favoritos utilizan sus rutas actuales.
+
+Para habilitar DEV en un entorno autorizado, configurar TRAINER_FOUNDER_ID con el identificador de cuenta Cosmos ya existente. Los tickets viajan por el WebSocket existente sin exponer el token Bearer. Las compuertas actuales de API y registro siguen aplicándose. La prueba de Cosmos usa un almacén transaccional en memoria. Una caída del servidor entre el fin del combate y el guardado puede perder el resultado de progresión. No se contrató infraestructura adicional.
+
+Regresión local con almacenamiento de prueba: 86 casos aprobados, incluidos dos casos nuevos de progreso, permisos y concesión por WebSocket. Se comprobó el pasaporte de invitado y de cuenta con Chromium a 390 y 1440 px, en claro y oscuro, y la persistencia del título local al recargar. La prueba visual de DEV usa una cuenta simulada. Hallmark detectó reglas heredadas en la hoja Trainer League, entre ellas el degradado cian y violeta del título DEV que forma parte de la dirección aprobada. Se reutilizaron Web Audio, GSAP y CSS sin añadir dependencias.

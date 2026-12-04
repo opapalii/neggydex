@@ -572,3 +572,121 @@ test('card designs isolate private fields and validate artwork at the account bo
   const saved=await accounts.saveCard(session.token,{version:1,displayName:'Luna',avatarPokemon:7,cardTheme:'mar'});
   assert.deepEqual(saved.design,card.design);
 });
+
+test('progression preserves provenance, account ownership and idempotent rewards',async t=>{
+  const {store,accounts,createTrainerApi}=await setup();
+  const {createProgression}=await import('../online/progression-service.mjs');
+  const a=await accounts.register('ProgresoA',password),b=await accounts.register('ProgresoB',password);
+  const old=process.env.TRAINER_FOUNDER_ID;
+  process.env.TRAINER_FOUNDER_ID=a.account.userId;
+  t.after(()=>{if(old===undefined)delete process.env.TRAINER_FOUNDER_ID;else process.env.TRAINER_FOUNDER_ID=old});
+  let now=Date.now();
+  const progression=createProgression({store,accounts,now:()=>now});
+  const server=createServer(createTrainerApi({accounts,progression,requireHttps:false})).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const root='http://127.0.0.1:'+server.address().port+'/api/trainer/progression';
+  const request=(session,body,path='')=>fetch(root+path,{
+    method:body===undefined?'GET':'POST',
+    headers:{...(session?{Authorization:'Bearer '+session.token}:{}),'Content-Type':'application/json'},
+    body:body===undefined?undefined:JSON.stringify(body)
+  });
+  assert.equal((await request(null)).status,401);
+  assert.equal((await request(b.session,{equip:{kind:'title',id:'dev'}})).status,400);
+  assert.equal((await request(b.session,{activity:['competitive:win']})).status,400);
+  const boot=await (await request(a.session)).json();
+  assert.ok(boot.earned.dev);
+  assert.equal(boot.level,1);
+  const discoveries=Array.from({length:12},(_,i)=>'dex:'+(i+1));
+  const body={activity:discoveries};
+  await Promise.all([request(b.session,body),request(b.session,body)]);
+  const bProgress=await (await request(b.session)).json();
+  assert.equal(bProgress.experience,36);
+  assert.ok(bProgress.earned.route);
+  assert.equal(boot.earned.route,undefined);
+  assert.equal((await request(b.session,{equip:{kind:'title',id:'specialist'}})).status,400);
+  assert.equal((await (await request(b.session,{equip:{kind:'frame',id:'route-frame'}})).json()).equipped.frame,'route-frame');
+
+  const {ticket}=await (await request(a.session,{},'/ticket')).json();
+  assert.equal((await progression.verify(await progression.consume(ticket))).account.userId,a.account.userId);
+  assert.equal(await progression.consume(ticket),null);
+  const expiring=progression.ticket(await accounts.authenticate(a.session.token));now+=45001;
+  assert.equal(await progression.consume(expiring),null);
+  const ai=await accounts.authenticate(a.session.token),bi=await accounts.authenticate(b.session.token);
+  await Promise.all([progression.credit(ai,bi,'match-a',true),progression.credit(ai,bi,'match-a',true)]);
+  await progression.credit(ai,bi,'match-b',false);
+  const ri=await accounts.login('progresoa',password);
+  const settled=await (await request(ri.session)).json();
+  assert.deepEqual(settled.verified,{matches:2,wins:1,rivals:1,rivalWins:1});
+  assert.equal(settled.experience,100);
+  await accounts.logout(a.session.token);
+  assert.equal(await progression.verify(ai),null);
+  await accounts.deleteAccount(ri.session.token);
+  assert.equal(await store.get('progress-match:match-a',ai.account.userId),null);
+});
+
+test('server awards a completed Online competitive battle to the two ticket owners',async t=>{
+  const {WebSocket}=require('ws');
+  const {createOnlineServer}=await import('../online/server.mjs');
+  const {store,accounts}=await setup();
+  const a=await accounts.register('LigaRojo',password),b=await accounts.register('LigaAzul',password);
+  const server=createOnlineServer({trainerEnabled:true,trainerStore:store,trustHttpsProxy:true}).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const host='127.0.0.1:'+server.address().port,origin='https://neggy.dev';
+  async function connect(account,name){
+    const res=await fetch('http://'+host+'/api/trainer/progression/ticket',{
+      method:'POST',headers:{Origin:origin,Authorization:'Bearer '+account.session.token,'X-Forwarded-Proto':'https'}
+    });
+    assert.equal(res.status,200);
+    const {ticket}=await res.json();
+    const ws=new WebSocket('ws://'+host+'/ws',{origin});
+    t.after(()=>ws.terminate());
+    const inbox=[];
+    ws.on('message',data=>inbox.push(JSON.parse(data)));
+    await once(ws,'open');
+    const send=(type,body={})=>ws.send(JSON.stringify({type,...body}));
+    async function take(type,check=()=>true){
+      for(let i=0;i<240;i++){
+        const error=inbox.find(msg=>msg.type==='error');
+        assert.equal(error,undefined,error?.message);
+        const index=inbox.findIndex(msg=>msg.type===type&&check(msg));
+        if(index!==-1)return inbox.splice(0,index+1).at(-1);
+        await new Promise(resolve=>setTimeout(resolve,10));
+      }
+      assert.fail(name+' esperaba '+type);
+    }
+    send('hello',{name,ticket});
+    await take('directory');
+    return {send,take};
+  }
+  const red=await connect(a,'LigaRojo'),blue=await connect(b,'LigaAzul');
+  red.send('private');
+  const {code}=await red.take('directory',m=>m.code);
+  blue.send('code',{code});
+  const [left,right]=await Promise.all([red.take('state'),blue.take('state')]);
+  const format='gen9bssregi',room=left.room;
+  red.send('ready',{room,ready:true,competitive:format,team:[445,51,450].map(id=>({id,moves:['earthquake'],evs:{atk:252}}))});
+  blue.send('ready',{room,ready:true,competitive:format,team:[129,349,298].map(id=>({id,moves:['splash']}))});
+  await red.take('state',s=>s.players.every(p=>p.ready));
+  red.send('start',{room,rival:right.id,format});
+  const results=predicate=>Promise.all([red.take('state',predicate),blue.take('state',predicate)]);
+  let boards=await results(s=>s.match);
+  let replacement=2;
+  for(let turn=0;turn<8&&!boards[0].match.state.over;turn++){
+    const revision=boards[0].match.revision;
+    for(const [i,p] of [red,blue].entries()){
+      const match=boards[i].match,req=match.request;
+      if(!req||req.wait)continue;
+      const choice=req.teamPreview?'team 123':req.forceSwitch?'switch '+replacement++:'move 1';
+      p.send('action',{room,match:match.id,revision,kind:'competitive',choice});
+    }
+    boards=await results(s=>s.match?.revision>revision);
+  }
+  assert.equal(boards[0].match.state.over,'p');
+  await Promise.all([red.take('progression'),blue.take('progression')]);
+  const winner=(await store.get('stats',a.account.userId)).progress.verified;
+  const rival=(await store.get('stats',b.account.userId)).progress.verified;
+  assert.deepEqual(winner,{matches:1,wins:1,rivals:1,rivalWins:1});
+  assert.deepEqual(rival,{matches:1,wins:0,rivals:1,rivalWins:0});
+});

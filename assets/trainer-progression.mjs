@@ -25,8 +25,12 @@ function render(){
   document.getElementById('progress-level').textContent='Nivel '+level.level+' / '+level.experience+' EXP';
   const meter=document.getElementById('progress-meter');
   meter.max=level.next;meter.value=level.into;
+  meter.setAttribute('aria-valuetext',level.into+' de '+level.next+' EXP para el siguiente nivel');
   document.getElementById('progress-counts').textContent=stats.discoveries+' especies descubiertas · '+stats.records+' marcas de Arcade · '+stats.practiceWins+' modalidades de práctica ganadas · '+stats.matches+' combates verificados · '+stats.wins+' victorias verificadas';
   const title=appearance(data);
+  const guestTitle=document.getElementById('progress-guest-title');
+  guestTitle.textContent=title.titleName;
+  guestTitle.hidden=!!owner||!title.titleName;
   const titleElement=document.getElementById('progress-title');
   titleElement.textContent=title.titleName;titleElement.className=title.title==='dev'?'dev-title':'league-earned-title';
   titleElement.hidden=!title.titleName;
@@ -76,7 +80,7 @@ function rewardButton(kind,reward){
     try{
       if(current){
         const result=await client.saveProgress({equip:{kind,id}});
-        if(owner===current){accountState=result;render()}
+        if(owner===current){apply(result);void refresh()}
       }else{
         if(id)guest.equipped[kind]=id;
         else delete guest.equipped[kind];
