@@ -1,4 +1,4 @@
-import {achievementStats,achievements,cosmetics,equippedRewards,experienceFor,levelInfo,progressState,unlockAchievements,validActivity} from '../online/progression.mjs';
+import {achievementStats,achievements,cosmetics,equippedRewards,experienceFor,levelInfo,progressState,unlockAchievements,validActivity} from '../online/progression.mjs?v=18';
 
 const guestKey='neggydex_progress_guest';
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
@@ -36,6 +36,7 @@ function render(){
   titleElement.hidden=!title.titleName;
   document.getElementById('trainer-profile').dataset.rewardBackground=title.background||'';
   document.getElementById('trainer-card').dataset.rewardFrame=title.frame||'';
+  document.getElementById('progress-ranked-badge').hidden=title.badge!=='ranked-bronze-badge';
   const focused=document.activeElement?.dataset.reward;
   list.replaceChildren();
   for(const group of new Set(achievements.map(a=>a.group))){
@@ -50,7 +51,7 @@ function render(){
       const icon=document.createElement('span');icon.className='medal-icon';icon.textContent=a.icon;icon.setAttribute('aria-hidden','true');
       const info=document.createElement('div'),name=document.createElement('strong'),details=document.createElement('p'),meta=document.createElement('small');
       name.textContent=a.name;details.textContent=a.description;
-      meta.textContent=a.rarity+' · '+(a.verified?'Verificado por el servidor':'Actividad local')+' · '+Math.min(stats[a.metric],a.goal)+'/'+a.goal+
+      meta.textContent=a.rarity+' · '+(a.verified?'Verificado por el servidor':'Actividad local')+' · '+(a.metric?Math.min(stats[a.metric],a.goal)+'/'+a.goal:Number(earned)+'/1')+
         (earned?' · '+new Date(data.earned[a.id]).toLocaleDateString('es'):'');
       info.append(name,details,meta);row.append(icon,info);block.append(row);
       if(earned)row.append(rewardButton('title',a));

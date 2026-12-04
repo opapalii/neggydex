@@ -188,6 +188,8 @@ Si el proceso termina antes de guardar el resultado, el combate sigue siendo vol
 
 #### Comprobación en Cosmos DB real
 
+Para el cierre de 17H y Ranked, usa el procedimiento combinado con comprobación explícita de limpieza. [Validación aislada de Cosmos DB](AZURE_RANKED_CHECK.md)
+
 Usar un contenedor existente de prueba con clave /pk y permisos de datos para lectura, creación, consulta, batch y borrado. Usar COSMOS_ENDPOINT, COSMOS_DATABASE y COSMOS_CONTAINER del entorno de prueba. En un entorno con identidad administrada, omitir --azure-cli. En una estación de trabajo con Azure CLI, usar una cuenta que ya tenga permisos de datos sobre el contenedor. Los comandos generan documentos temporales aislados con el identificador de ejecución y no crean recursos de Azure.
 
 ```powershell
@@ -201,9 +203,9 @@ node scripts/check-cosmos-progression.mjs cleanup $run --confirm-fixtures --azur
 Seed guarda un resultado y entrega solo al primer jugador. Recover abre una conexión nueva, completa la entrega y repite el resultado en paralelo. Comprueba los recibos y contadores de ambos jugadores. Cleanup elimina únicamente los documentos del identificador de prueba, incluso si un paso anterior falla. La prueba con Cosmos real queda preparada y requiere un entorno con credenciales y permisos ya configurados.
 Regresión local: 87 pruebas aprobadas. Se repitieron los casos de permisos, recuperación tras reinicio y confirmación de partida con la escritura del resultado pausada.
 
-## Reanudación en Codex Cloud
+## Reanudación en Codex Cloud al cerrar 17H
 
-Seleccionar `opapalii/neggydex` y la rama `feature/trainer-profile-overhaul`. El punto de recuperación mínimo es `e85db69` (17H). La pull request en borrador reúne las fases 16 y 17H con base en `main`. El cambio siguiente debe continuar en esa rama y en la misma PR. [PR #29](https://github.com/opapalii/neggydex/pull/29)
+La rama `feature/trainer-profile-overhaul` de `opapalii/neggydex` conserva `e85db69` como mínimo para recuperar 17H. La PR #29 reunió las fases 16 y 17 y se integró en `main`. [PR #29](https://github.com/opapalii/neggydex/pull/29)
 
 - El repositorio incluye el código, el lockfile, las librerías gráficas incorporadas, el simulador, el favicon, los prototipos, las capturas comparativas y el guion para validar Cosmos. El seguimiento recoge las decisiones aplicadas, incluidas las que se tomaron después de los prototipos.
 - Para repetir la suite en Linux, usar Node.js 22 o superior y ejecutar `npm ci`. Con los navegadores instalados, indicar sus binarios mediante `CHROMIUM_PATH` y `FIREFOX_PATH` y ejecutar `npm test`. La prueba competitiva LAN se omite si falta `FIREFOX_PATH`. La suite local usa datos de prueba y funciona sin credenciales de Azure.
@@ -217,4 +219,86 @@ Base `5aea06f` de `feature/trainer-profile-overhaul`, sucesor de `e85db69` y rev
 
 Ranked reutiliza la sesión Online, los tickets de entrenador, el validador Showdown y el contenedor `/pk`. El calendario (`RANKED_SEASONS`, JSON, fechas UTC) selecciona un formato existente por escalera. Los valores iniciales son Individual OU (SV) y VGC Regulación I (SV). Sin calendario configurado, la cola Ranked queda cerrada. La configuración de cuentas y los límites de WebSocket aplican también a Ranked.
 
-Cada temporada tendrá una partición lógica para confirmar en una sola transacción el resultado, ambas puntuaciones y el control por pareja. Las salas y la cola permanecen en la memoria del proceso, como en Online. Un reinicio antes de confirmar el resultado dará por anulada la partida en curso. Los resultados confirmados serán consultables tras reiniciar. Este diseño usa el contenedor y el proceso existentes.
+Cada temporada usa una partición lógica para confirmar en una sola transacción el resultado, ambas puntuaciones y el control por pareja. Las salas y la cola viven en la memoria del proceso, como en Online. Un reinicio antes de confirmar el resultado anula la partida. Los resultados confirmados pueden consultarse tras reiniciar. Este diseño usa el contenedor y el proceso existentes.
+
+### 18B · Clasificación
+
+Cada escalera comienza en 1.000 ELO y usa K=32, con empate puntuado como media victoria. Bronce, Plata, Oro y Cobalto tienen tres divisiones. Maestro empieza en 2.000. La clasificación general usa la media de Individual y VGC, con 1.000 para la escalera aún sin jugar. La API autenticada devuelve hasta 30 puestos, la puntuación actual y máxima de la cuenta y su historial en páginas de 20 partidas. El historial identifica a los rivales por su distintivo de entrenador.
+
+### 18C · Matchmaking
+
+El WebSocket existente acepta una cola Ranked autenticada por formato. El servidor valida el equipo antes de emparejar, busca el rival elegible más cercano y amplía la diferencia permitida de ±100 a ±400 ELO conforme esperan ambos jugadores. La búsqueda caduca a los cinco minutos. El equipo y el formato quedan fijados al emparejar y el servidor inicia el combate con Showdown. La sala Ranked concede 30 segundos para reconectar, permite rendirse y cierra al salir sin ofrecer revancha directa. Se mantiene el límite de conexiones vigente.
+
+### 18D · Temporadas y pasaporte
+
+El calendario conserva las temporadas cerradas para consultar resultados y clasificaciones. La cola solo empareja en la temporada activa. Cada sala conserva la temporada en la que se abrió. Al vencer el plazo UTC se cierran las partidas pendientes de resolución sin ELO. Los resultados resueltos antes del corte pueden terminar de guardarse después. Las recompensas del pasaporte se conceden al consultar una temporada cerrada y reclamarlas con la cuenta. El servidor toma el pico de la mejor escalera jugada, con medallas y títulos acumulativos desde Bronce y cinco cosméticos equipables.
+
+Ejemplo de `RANKED_SEASONS` en un entorno autorizado, con un identificador permanente por temporada y fechas UTC:
+
+```json
+[{"id":"s01","name":"Circuito Cobalto","startsAt":"2027-01-01T00:00:00Z","endsAt":"2027-04-01T00:00:00Z","formats":{"individual":"gen9ou","vgc":"gen9vgc2025regi"}}]
+```
+
+El calendario admite hasta 24 entradas. Conservar las temporadas cerradas en la configuración permite consultar su archivo y reclamar sus premios. Los identificadores y los formatos de una temporada que ya ha empezado deben mantenerse estables. El calendario de ejemplo no activa Ranked en ningún entorno.
+
+### 18E · Interfaz Ranked
+
+Trainer League y la Arena enlazan a `#/ranked`. La pantalla Sport sobre Cobalt muestra el calendario, las dos escaleras, la clasificación general y el historial de la cuenta. Las insignias geométricas originales distinguen los cinco rangos. La pantalla inicia la preparación de Ranked en la Arena, reutiliza la importación de equipos y muestra el estado de búsqueda. El marcador de la partida muestra el cambio de ELO y el ascenso confirmado por el servidor, con animación condicionada a la preferencia de movimiento.
+
+### 18F · Seguridad y recuperación
+
+El cliente solo solicita acciones. La sala Ranked fija de antemano cuentas, formato y equipo. El servidor calcula el ELO y guarda de forma atómica el resultado, las puntuaciones y el contador de cruces. Crear el resultado con el ID de partida y condicionar las actualizaciones al ETag evita dobles cobros después de una respuesta perdida, una carrera de escritura o un reinicio. El estado final se publica tras la confirmación. Las escrituras pendientes se reintentan con espera progresiva mientras vive el proceso. Un resultado puntuable usa hasta cinco operaciones en el lote del contenedor existente cuando incluye una entrega de progresión. La aplicación conserva el cupo actual y necesita un calendario explícito para abrir la cola. Las RU reales de Ranked quedan pendientes de medición.
+
+Cada pareja puede puntuar dos veces por escalera en 24 horas. En una salida unilateral antes de resolver tres turnos, solo el jugador que abandona pierde ELO. La segunda cuenta no gana puntuación por esa salida. Las dos conexiones de una misma cuenta no pueden emparejarse. La búsqueda y las salas se acotan al cupo existente. Una sala anulada por cierre del proceso, fallo detectado del servidor o pérdida de ambos clientes no aplica ELO. El registro público sigue con su compuerta previa. Al borrar una cuenta se retira su alias de las clasificaciones y se conservan los resultados históricos con identificadores de partida y distintivos opacos.
+
+### 18G · Verificación
+
+Las pruebas nuevas cubren ELO y divisiones, configuración y archivo de temporadas, paginación, límites por pareja y cuenta, premios y borrado de alias. También simulan conflictos, pérdidas de respuesta y reinicios con documentos serializados. Dos clientes WebSocket jugaron Individual hasta el resultado. VGC se comprobó con selección de equipo, reconexión y desconexión prolongada. La búsqueda ampliada, la rendición y la anulación sin penalización se comprobaron por WebSocket.
+
+Dos navegadores Chromium recorrieron el inicio de sesión, la importación de equipos, la cola y un combate real hasta ver el ascenso. Ambos pudieron consultar su resultado después de salir de la sala. La pantalla se revisó en claro y oscuro, sin desbordamientos a 390 y 1440 px. Las capturas muestran cuentas y resultados de prueba.
+
+| Vista | Claro | Oscuro |
+| --- | --- | --- |
+| Escritorio | [1440 px](ranked-18/1440-light.jpg) | [1440 px](ranked-18/1440-dark.jpg) |
+| Móvil | [390 px](ranked-18/390-light.jpg) | [390 px](ranked-18/390-dark.jpg) |
+
+[Marcador de ascenso](ranked-18/ascenso.jpg). Para repetir la captura, ejecutar `RANKED_CAPTURE_DIR=docs/ranked-18 CHROMIUM_PATH=/usr/bin/chromium node --test tests/ranked-browser.cjs`.
+
+La prueba LAN personalizada tampoco produce una oferta ICE en Chromium sobre la base `5aea06f` en este entorno. Firefox ESR abrió, pero Playwright agotó el tiempo al conectarse al agente del navegador. La verificación LAN personalizada y VGC por WebRTC requieren un entorno con un navegador compatible y acceso ICE. Cosmos DB real sigue pendiente de la validación del operador.
+
+Pasaron las diez pruebas de Ranked y la prueba de caché del grafo PvP, cuyas URL se sincronizaron en v8. La política de Chromium bloquea `file://`. Las mismas comprobaciones del prototipo de entrenador pasaron por HTTP local con las peticiones externas bloqueadas.
+
+### Revisión de cierre de 17H y Ranked
+
+**Ramas.** `main` (`710004f`) y `feature/trainer-profile-overhaul` (`590a3d9`) tienen el mismo árbol Git. Los tres commits de `main` ausentes de `feature/ranked-update` (`5bab11b`, `590a3d9` y `710004f`) son commits de integración. El ancestro común con `main` es `b4e8301` (18A). La diferencia de archivos corresponde a Ranked y su integración con Trainer League. La PR #32 conserva la rama del perfil como base.
+
+**Resultados y progresión.** Ranked persiste el resultado, los ETag de las puntuaciones, el control por pareja y, cuando corresponde, la entrega de progresión en un solo lote de temporada. Una partida resuelta por el simulador con al menos tres turnos y ambas puntuaciones válidas se entrega por 17H. Rendiciones, desconexiones, partidas anuladas y cruces fuera del límite quedan fuera de ese cómputo. El reinicio recupera las entregas pendientes de Ranked incluso si el calendario está ausente o es inválido. Ambas modalidades usan `progress-match:<id>` en la partición de cuenta, con el recibo y los contadores en la misma transacción. Para optar a cosméticos Ranked se requiere una partida puntuable resuelta por el simulador en esa escalera. Los cosméticos del pico de temporada se conceden por identificador de logro, aunque se reclamen en paralelo o en temporadas sucesivas.
+
+**Acceso y temporada.** Showdown valida el equipo al entrar en cola y el servidor comprueba de nuevo las dos sesiones al asignar la sala. El ELO procede del motor y respeta dos cruces puntuables por pareja, escalera y ventana de 24 horas. El cierre UTC anula los combates aún sin resolver. Un calendario inválido cierra la cola y mantiene el arranque de cuentas y Online. El borrado de cuenta busca también sus alias en clasificaciones de temporadas retiradas del calendario. La consulta tiene el identificador de la cuenta como filtro. [Calendario de ejemplo y pruebas de límites UTC](examples/ranked-seasons.json)
+
+**Cosmos y publicación.** Cloud carece de credenciales o identidad de Azure autorizadas para esta validación. El procedimiento pasó con almacenamiento simulado, incluida la relectura, la escritura rechazada por ETag, la recuperación, la doble entrega del mismo ID y la comprobación de limpieza. La prueba real, los permisos de la identidad administrada y la comprobación de RU y 429 siguen pendientes. [Procedimiento local de prueba y criterios de publicación](AZURE_RANKED_CHECK.md)
+
+**Regresión de cierre.** `CHROMIUM_PATH=/usr/bin/chromium npm test` ejecutó 104 casos con 101 aprobados, dos fallidos por restricciones del entorno y uno omitido. El LAN personalizado se detuvo al no obtener una oferta ICE. VGC LAN quedó omitido tras agotar el tiempo de conexión de Playwright con Firefox ESR en la comprobación aislada. El prototipo de entrenador pasó el mismo recorrido por HTTP local con peticiones externas bloqueadas después del rechazo de `file://`. Las 20 pruebas focalizadas de Ranked y del adaptador de Cosmos también pasaron en Node.js 22.
+
+## Fase 19 · Friends & Social Update
+
+Base `d1f2c8a` de `feature/ranked-update`. La sección Amigos se abre desde Trainer League en `#/social`. Las cuentas existentes pueden usarla sin migración. Activar el código o enviar una solicitud crea la ficha social con el perfil privado y la presencia oculta.
+
+- **Amistades.** Las solicitudes, cancelaciones, rechazos, amistades y bloqueos se guardan en la partición `trainer-social` del contenedor Cosmos existente. Cada lote actualiza las dos fichas con ETag, de modo que no quedan relaciones a medias. El borrado de cuenta retira su ficha pública y sus vínculos; una marca conserva el bloqueo de escrituras tardías. Las fichas sociales usan códigos derivados del identificador de cuenta. Las respuestas no devuelven el identificador de cuenta, las credenciales ni datos del pasaporte.
+- **Presencia e invitaciones.** Los amigos mutuos pueden ver si el otro tiene una sesión Online verificada, cuando este comparte su presencia. La lista se actualiza al entrar, manualmente y cada 30 segundos mientras está visible. Los desafíos entre amigos se validan al enviar y aceptar. El WebSocket y la sala de batalla son los mismos que usa Online. Cada cuenta puede iniciar una invitación de amigos cada 30 segundos y estas caducan al minuto. El bloqueo retira la amistad, las solicitudes y los desafíos pendientes, e impide nuevos emparejamientos Online y el chat de combate entre esas cuentas autenticadas. Los invitados siguen sujetos a las reglas de las salas y del propio combate.
+- **Perfil y privacidad.** El enlace `#/social/<código>` muestra el alias, el Pokémon y la paleta elegidos, solo después de publicar el perfil. Cualquier visitante con el enlace puede consultar una ficha publicada. Entre cuentas autenticadas se aplican los bloqueos en ambas direcciones. Despublicar la ficha cierra su lectura. Hay controles independientes para solicitudes por código, presencia y desafíos directos.
+- **Abuso.** Cada código admite una solicitud del mismo remitente en 24 horas, con hasta diez envíos diarios por cuenta. Las solicitudes caducan en siete días. El máximo es de diez enviadas pendientes, veinte recibidas, treinta amistades y cincuenta bloqueos. Los intentos repetidos y los fallos de respuesta conservan un estado consistente. La API y el WebSocket reutilizan sus límites de tráfico y autenticación.
+
+La interfaz combina el panel de resultados Sport con la carcasa Cobalt. La conversación se conserva en las salas de combate. Se reutilizan las cuentas, el almacén y el cupo de conexiones existentes. La comprobación de Cosmos DB real y la regresión WebRTC LAN de las fases anteriores quedan aplazadas según lo acordado.
+
+**Verificación.** Pasaron las seis pruebas nuevas, incluido un recorrido de dos navegadores Chromium a 390 y 1440 px, en claro y oscuro. El recorrido cubrió la solicitud, la aceptación, la presencia, el enlace público con la Pokédex externa inaccesible, su retirada y el acceso a la sala Online mediante invitación. Las pruebas de servidor cubrieron salida de datos, caducidad, límites persistentes, carreras, borrado, bloqueos en Ranked y recuperación ante una confirmación perdida. Las 21 pruebas focalizadas de Social y Ranked pasaron también en Node.js 22.
+
+La corrida de regresión tuvo 105 aprobadas, dos tiempos de espera y VGC LAN omitido. El caso de exportar la tarjeta pasó al repetirlo por separado. El reintento de evolución reprodujo el fallo en `d1f2c8a`; se estabilizó la prueba esperando los datos de la ficha antes de cambiar de pestaña. Las tres pruebas de ese archivo pasaron después. La comprobación del prototipo de entrenador pasó por HTTP local con las peticiones externas bloqueadas. En total se verificaron 108 casos entre la corrida y las repeticiones. Las dos partidas WebRTC LAN y Cosmos DB real siguen aplazados.
+
+### Preparación de publicación
+
+Amigos tiene un acceso permanente en la cabecera y enlaces cruzados con Ranked. El contador y los avisos accesibles muestran las solicitudes recibidas y las invitaciones Online también fuera de Amigos. Las solicitudes se consultan cada 30 segundos con la pestaña visible y al volver a ella. Las invitaciones usan el WebSocket existente. El perfil compartido recupera su enlace al cerrar una ficha de la Pokédex.
+
+Ranked comprueba de nuevo la sesión al reconectar y los bloqueos al asignar la sala. Una salida de sala conserva la anulación cuando ya se detectó una caída del servidor. El servidor omite los desafíos vencidos del directorio y verifica la unicidad del alias al terminar la autenticación.
+
+Pasaron 27 casos focalizados de Ranked, Social, caché PvP y cabecera, incluido el recorrido de notificaciones entre dos navegadores y la recuperación simulada con limpieza de cinco particiones. La PR #33 apunta a la rama de la #32 y debe integrarse primero. Cosmos real y los dos casos WebRTC LAN siguen pendientes. [Procedimiento conjunto y orden de publicación](AZURE_RANKED_CHECK.md)

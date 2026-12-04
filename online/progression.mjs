@@ -45,6 +45,11 @@ export const achievements=[
   {id:'console',group:'Exploración',icon:'▪',name:'Bitácora de viaje',description:'Visita la calculadora, el constructor, la arena y Arcade.',metric:'features',goal:4,rarity:'Común'},
   {id:'specialist',group:'Competición',icon:'⬟',name:'Especialista competitivo',description:'Completa combates Online competitivos con tres rivales distintos y cuenta activa.',metric:'rivals',goal:3,rarity:'Raro',verified:true},
   {id:'champion',group:'Competición',icon:'✹',name:'Campeón de la Liga',description:'Gana contra cinco rivales distintos en Online competitivo con cuenta activa.',metric:'rivalWins',goal:5,rarity:'Legendario',verified:true},
+  ...[
+    ['bronze','Bronce','◈','Común'],['silver','Plata','⟐','Raro'],['gold','Oro','⬢','Épico'],
+    ['cobalt','Cobalto','✦','Épico'],['master','Maestro','✷','Legendario']
+  ].map(([tier,label,icon,rarity])=>({id:'ranked-'+tier,group:'Ranked',icon,name:'Emblema '+label,
+    description:'Alcanza '+label+' en una temporada Ranked cerrada.',rarity,verified:true})),
   {id:'dev',group:'Liga',icon:'⌁',name:'DEV',description:'Título del fundador de NeggyDex.',metric:'founder',goal:1,rarity:'Exclusivo',verified:true}
 ];
 
@@ -55,7 +60,7 @@ export function achievementStats(state,founder=false){
 export function unlockAchievements(state,now,founder=false){
   const values=achievementStats(state,founder);
   for(const a of achievements){
-    if(values[a.metric]>=a.goal && !Object.hasOwn(state.earned,a.id))state.earned[a.id]=now;
+    if(a.metric && values[a.metric]>=a.goal && !Object.hasOwn(state.earned,a.id))state.earned[a.id]=now;
   }
 }
 
@@ -65,7 +70,12 @@ export const cosmetics=[
   {id:'type-badge',kind:'badge',name:'Insignia del prisma',unlock:'types'},
   {id:'field-banner',kind:'background',name:'Fondo Bosque',unlock:'collection'},
   {id:'league-intro',kind:'intro',name:'Entrada de la Liga',unlock:'specialist'},
-  {id:'arcade-victory',kind:'victory',name:'Destellos de Arcade',unlock:'arcade'}
+  {id:'arcade-victory',kind:'victory',name:'Destellos de Arcade',unlock:'arcade'},
+  {id:'ranked-bronze-badge',kind:'badge',name:'Insignia de Bronce',unlock:'ranked-bronze'},
+  {id:'ranked-silver-frame',kind:'frame',name:'Marco de Plata',unlock:'ranked-silver'},
+  {id:'ranked-gold-frame',kind:'frame',name:'Marco de Oro',unlock:'ranked-gold'},
+  {id:'ranked-cobalt-banner',kind:'background',name:'Fondo Cobalto',unlock:'ranked-cobalt'},
+  {id:'ranked-master-victory',kind:'victory',name:'Destello Maestro',unlock:'ranked-master'}
 ];
 
 export function owns(state,kind,id,founder=false){
