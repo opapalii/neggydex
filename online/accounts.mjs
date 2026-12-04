@@ -1,3 +1,4 @@
+import {validDesign} from './card-design.mjs';
 import {createHash,randomBytes,randomUUID,scrypt as scryptCallback,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 import {readLibrary,writeLibrary} from './trainer-library.mjs';
@@ -142,7 +143,7 @@ export function createTrainerAccounts({
       const profile=account.library?null:await store.get('profile',account.userId);
       return readLibrary(account,profile);
     },
-    async saveCard(token,{displayName,avatarPokemon,cardTheme,region,version=0}) {
+    async saveCard(token,{displayName,avatarPokemon,cardTheme,region,design,version=0}) {
       const identity=await readSession(token);
       if(!identity) throw error(401,'La sesión no es válida o ha caducado.');
       const name=typeof displayName==='string' ? displayName.trim() : '';
@@ -154,6 +155,10 @@ export function createTrainerAccounts({
       if(version!==(profile?.cardVersion??0)) throw error(409,'La tarjeta cambió. Vuelve a iniciar sesión para cargarla.');
       const fields={displayName:name,avatarPokemon,cardTheme};
       if(region!==undefined)fields.region=region;
+      if(design!==undefined){
+        if(!validDesign(design,avatarPokemon))throw error(400,'Diseño de tarjeta desconocido.');
+        fields.design=design;fields.cardUpdatedAt=now();
+      }else if(profile?.design){fields.design={...profile.design,form:profile.avatarPokemon===avatarPokemon?profile.design.form:0};}
       try {
         if(profile){
           await store.replace({...profile,...fields,cardVersion:version+1},

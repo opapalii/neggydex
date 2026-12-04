@@ -265,6 +265,7 @@ test('trainer can sign in, customize the card and reopen it in a new session',as
   const page=await browser.newPage({reducedMotion:'reduce'});
   await page.route('https://**/*',async route=>{
     const url=new URL(route.request().url());
+    if(url.hostname==='raw.githubusercontent.com' && url.pathname.endsWith('.png'))return route.fulfill({path:require('node:path').join(__dirname,'../prototipos/pokedex/sprites/7.png'),headers:{'Access-Control-Allow-Origin':'*','Content-Type':'image/png'}});
     if(!url.pathname.startsWith('/api/trainer/'))return route.abort();
     const response=await route.fetch({url:base+url.pathname,headers:{...route.request().headers(),Origin:'https://neggy.dev','X-Forwarded-Proto':'https'}});
     await route.fulfill({response,headers:{...response.headers(),'Access-Control-Allow-Origin':base}});
@@ -279,20 +280,40 @@ test('trainer can sign in, customize the card and reopen it in a new session',as
     await page.locator('#trainer-card').waitFor();
   }
   await login();
+  await page.locator('#card-edit').click();
+  await page.getByLabel('Nombre en la tarjeta').fill('Descartar');
+  await page.locator('#card-cancel').click();
+  assert.equal(await page.locator('#trainer-name').textContent(),'bruma');
+  await page.locator('#card-edit').click();
   await page.getByLabel('Nombre en la tarjeta').fill('Marea');
   await page.getByLabel(/Pokémon de la tarjeta/).fill('7');
   await page.getByLabel(/Pokémon de la tarjeta/).press('Enter');
-  await page.getByLabel('Diseño regional').selectOption('Sinnoh');
-  assert.equal(await page.locator('#trainer-card').getAttribute('data-region'),'Sinnoh');
-  await page.getByLabel('Color',{exact:true}).selectOption('coral');
+  await page.getByLabel('Región de origen').selectOption('Sinnoh');
+  assert.equal(await page.getByLabel('Región de origen').inputValue(),'Sinnoh');
+  await page.getByLabel('Paleta base').selectOption('coral');
+  await page.locator('#league-options summary').filter({hasText:'Composición'}).click();
+  await page.locator('button[data-key=layout][data-value=Campo]').click();
   await page.getByRole('button',{name:'Guardar tarjeta'}).click();
   await page.getByText('Tarjeta guardada.').waitFor();
   await page.getByRole('button',{name:'Cerrar sesión'}).click();
   await login();
   assert.equal(await page.locator('#trainer-name').textContent(),'Marea');
-  assert.equal(await page.locator('#trainer-card').getAttribute('data-theme'),'coral');
-  assert.equal(await page.locator('#trainer-card').getAttribute('data-region'),'Sinnoh');
-  assert.match(await page.locator('#trainer-sprite').getAttribute('src'),/\/7\.png$/);
+  assert.equal(await page.getByLabel('Paleta base').inputValue(),'coral');
+  assert.equal(await page.getByLabel('Región de origen').inputValue(),'Sinnoh');
+  assert.equal(await page.locator('[name=avatarPokemon]').inputValue(),'7');
+  assert.equal(await page.locator('button[data-key=layout][data-value=Campo]').getAttribute('aria-pressed'),'true');
+  for(const width of [1440,768,390]){
+    await page.setViewportSize({width,height:900});
+    for(const theme of ['light','dark']){
+      await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(process.env.LEAGUE_CAPTURES){await page.locator('#trainer-profile').screenshot({path:require('node:path').join(process.env.LEAGUE_CAPTURES,width+'-'+theme+'.png')})}
+      await page.locator('#card-flip').click();
+      const download=page.waitForEvent('download',{timeout:5000});
+      await page.locator('#card-png').click();
+      assert.equal((await download).suggestedFilename(),'neggydex-tarjeta.png');
+    }
+  }
   await page.evaluate(()=>{btMode('pvp');btStart()});
   assert.equal(await page.locator('#lan-panel').evaluate(panel=>panel.hidden),false);
   await Promise.all([page.waitForNavigation(),page.locator('#trainer-logout').click()]);
@@ -419,7 +440,7 @@ test('two browsers import guest data and recover pending favorites without leaki
   assert.equal(await mobile.evaluate(()=>BT.team[0]?.id),7);
   assert.equal(await mobile.evaluate(()=>localStorage.getItem(BK)),oldBattle);
   await mobile.locator('#b-trainer').click();
-  await mobile.locator('#trainer-profile summary').click();
+  await mobile.getByText('Ajustes y seguridad',{exact:true}).click();
   await mobile.getByLabel('Contraseña actual').fill('sin-enviar');
   interrupted=true;
   await mobile.evaluate(()=>favToggle(1));
@@ -436,7 +457,7 @@ test('two browsers import guest data and recover pending favorites without leaki
   });
   await mobile.locator('#cloud-sync').click();
   await started;
-  await mobile.locator('#trainer-profile summary').click();
+  await mobile.getByText('Ajustes y seguridad',{exact:true}).click();
   await mobile.locator('#trainer-logout').click();
   await mobile.locator('#trainer-login-form').waitFor();
   delayRead=null;
@@ -449,7 +470,7 @@ test('two browsers import guest data and recover pending favorites without leaki
   await mobile.locator('#trainer-login-name').fill('Isla');
   await mobile.locator('#trainer-login-password').fill(password);
   await mobile.locator('#trainer-login-form button').click();
-  await mobile.locator('#trainer-profile summary').click();
+  await mobile.getByText('Ajustes y seguridad',{exact:true}).click();
   await mobile.getByLabel('Contraseña actual').fill(password);
   await mobile.getByLabel('Contraseña nueva').fill('nueva-isla-segura-2026');
   await mobile.getByRole('button',{name:'Cambiar contraseña'}).click();
@@ -537,4 +558,17 @@ test('Azure Client-IP rate limits normalize ports and ignore untrusted headers',
   assert.equal(await submit(azureV4,'10.0.0.12','[::ffff:198.51.100.2]:2000'),429);
   assert.equal(await submit(azureV4,'10.0.0.12','198.51.100.3:2000'),201);
   assert.equal(await submit(unknown,'10.0.0.12',undefined,'203.0.113.12'),429);
+});
+
+test('card designs isolate private fields and validate artwork at the account boundary',async()=>{
+  const {defaultDesign}=await import('../online/card-design.mjs');
+  const {accounts}=await setup();
+  const {session}=await accounts.register('CardDemo',password);
+  const card={displayName:'Luna',avatarPokemon:25,cardTheme:'mar',design:{...defaultDesign}};
+  for(const change of [{trainer:'https://example.org/a.png'},{color:'red'},{title:'DEV'},{x:-1},{scale:1.5},{shiny:'yes'},{form:10034},{script:'unused'}]){
+    await assert.rejects(accounts.saveCard(session.token,{...card,design:{...card.design,...change}}),{statusCode:400});
+  }
+  await accounts.saveCard(session.token,card);
+  const saved=await accounts.saveCard(session.token,{version:1,displayName:'Luna',avatarPokemon:7,cardTheme:'mar'});
+  assert.deepEqual(saved.design,card.design);
 });

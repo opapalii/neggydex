@@ -151,7 +151,7 @@ export function createTrainerApi({
         return json(res,200,{
           library:readLibrary(account,profile),
           username:account.username,createdAt:account.createdAt,
-          card:{version:profile?.cardVersion??0,displayName:profile?.displayName??account.username,avatarPokemon:profile?.avatarPokemon??25,cardTheme:profile?.cardTheme??'mar',region:profile?.region},
+          card:{version:profile?.cardVersion??0,displayName:profile?.displayName??account.username,avatarPokemon:profile?.avatarPokemon??25,cardTheme:profile?.cardTheme??'mar',region:profile?.region,design:profile?.design,cardUpdatedAt:profile?.cardUpdatedAt},
           stats:stats?{level:stats.level,experience:stats.experience,matches:stats.matches,wins:stats.wins}:null
         });
       }

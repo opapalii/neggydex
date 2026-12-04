@@ -214,8 +214,8 @@ body{background:radial-gradient(900px 420px at 50% -80px,#232b52 0,transparent 7
 
 /* ---- Buscador, icono, 5 columnas, colores por tipo, contorno bicolor y animaciones ---- */
 .bar,main{max-width:1400px}
-.logo svg{width:44px;height:44px;flex:none;filter:drop-shadow(0 4px 10px #ff7a6b66);transition:transform .9s cubic-bezier(.3,.8,.2,1)}
-.logo:hover svg{transform:rotate(360deg)}
+
+
 .logo{font-size:1.65rem;font-weight:600}.logo b{font-weight:800;color:var(--accent)}
 .prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:120;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#ff7a6b,#f5b301,#78c850,#6890f0,#a040a0);pointer-events:none}
 .search{max-width:820px;margin:0 auto}
@@ -252,7 +252,7 @@ body{background:radial-gradient(900px 420px at 50% -80px,#232b52 0,transparent 7
 
 /* ---- Logo NeggyDex y contorno bicolor rotatorio ---- */
 .logo{gap:12px;align-items:center;font-size:1.8rem;font-weight:800;letter-spacing:-.04em;line-height:1}
-.logo svg{width:50px;height:50px}
+
 .logo .wm{display:flex;flex-direction:column;gap:5px}
 .logo .n1{background:linear-gradient(90deg,#fff,#ffd6d2);-webkit-background-clip:text;background-clip:text;color:transparent}
 .logo b{background:linear-gradient(90deg,#ff7a6b,#ffb347,#ff7a6b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
@@ -485,7 +485,7 @@ body{background:var(--bg);font-size:16px;line-height:1.5}
 main{position:relative;z-index:1;padding:34px 28px 90px}
 
 .logo{cursor:pointer;user-select:none;transition:transform .25s}.logo:hover{transform:translateY(-2px)}.logo:active{transform:scale(.97)}
-.logo svg{animation:bob 5s ease-in-out infinite}
+
 .hero{margin:2px 4px 22px}
 .hero h1{font-size:clamp(1.6rem,3.2vw,2.3rem);letter-spacing:-.03em;font-weight:800;animation:riseIn .7s cubic-bezier(.2,.8,.2,1) both}
 .hero p{color:var(--muted);margin-top:6px;animation:riseIn .7s .12s cubic-bezier(.2,.8,.2,1) both}
@@ -863,8 +863,6 @@ html.noamb .amb,html.noamb .cglow{display:none}
 .mnav.l{left:10px}.mnav.r{right:10px}.mnav:hover{background:var(--accent);transform:scale(1.08)}
 .hbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;animation:riseIn .7s .2s both}
 .hbtns .kb{margin:0 0 0 8px}
-.foot{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.8rem;padding:10px 20px 120px}
-.foot kbd{font:700 .7rem inherit;border:1px solid #ffffff30;border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--text)}
 .splash{position:fixed;inset:0;z-index:500;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:22px;transition:opacity .55s,visibility .55s}
 .splash.off{opacity:0;visibility:hidden}
 .splash p{color:var(--muted);font-weight:600;letter-spacing:.04em}
@@ -913,7 +911,7 @@ html.noamb .amb,html.noamb .cglow{display:none}
 @media(max-width:1000px){.gcards{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:700px){.gcards{grid-template-columns:1fr}.xq{padding:28px 22px}.sdg{grid-template-columns:1fr 1fr}.sdvs{display:none}.setp{top:70px}}
 .gcard{align-content:start}.gprev{min-height:80px;align-items:center}.gcard .gtl h3{margin:0}
-@media(max-width:700px){.bar{flex-wrap:nowrap;padding:10px 14px}.logo small{display:none}.logo{font-size:1.5rem}.logo svg{width:42px;height:42px}.ib{width:40px;height:40px}.hacts{gap:6px;margin-left:auto}}
+@media(max-width:700px){.bar{flex-wrap:nowrap;padding:10px 14px}.logo small{display:none}.logo{font-size:1.5rem}.ib{width:40px;height:40px}.hacts{gap:6px;margin-left:auto}}
 @media(max-width:700px){.hbtns .kb{display:none}}
 
 .crow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 2px 16px}.crow .count{margin:0}
@@ -1037,7 +1035,7 @@ main:has(.bintro:not([hidden])){z-index:100}
 #v-dex .card .art{width:110px;height:106px;margin:0;padding:0;align-items:center;overflow:hidden;z-index:1}#v-dex .card .art img{max-width:100%;max-height:100%;object-fit:contain}
 #v-dex .card-info{min-width:0;position:relative;z-index:1;padding:6px 8px 6px 12px}#v-dex .card-info small{font:400 .72rem var(--pixel);letter-spacing:.13em;color:var(--sky);font-weight:800}#v-dex .card h3{font-size:1.1rem;margin:8px 0}#v-dex .card .types{justify-content:flex-start}#v-dex .card-more{display:block;color:var(--muted);font-size:.72rem;margin-top:14px}
 #v-dex .card .num{display:none}#v-dex .card .fav{top:10px;right:10px}#v-dex .card:hover,#v-dex .card:focus-visible{transform:translateY(-2px);border-color:var(--c);box-shadow:none}
-@media(min-width:1101px){.tab .tdx{display:none}.logo .t{font-size:1.15rem}#hd{position:fixed;inset:0 auto 0 0;width:210px;transform:none!important;border-right:1px solid #ffffff18}#hd .bar{height:100%;display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:28px 18px}.logo{margin-bottom:28px}.logo svg{width:42px;height:42px}.logo .wm{min-width:0}.tabs{position:static;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:0;background:none;margin:0}.tab{display:flex;align-items:center;text-align:left;padding:13px 14px;border-radius:10px;color:#c5c7bd}.tab.on{background:#dce8c4;color:#26302a}.tab .ti{width:24px}.hacts{margin-top:auto;display:flex;gap:8px}main{margin-left:210px;max-width:none;padding:28px 36px 90px}.foot{margin-left:210px}}
+@media(min-width:1101px){.tab .tdx{display:none}.logo .t{font-size:1.15rem}#hd{position:fixed;inset:0 auto 0 0;width:210px;transform:none!important;border-right:1px solid #ffffff18}#hd .bar{height:100%;display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:28px 18px}.logo{margin-bottom:28px}.logo .wm{min-width:0}.tabs{position:static;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:0;background:none;margin:0}.tab{display:flex;align-items:center;text-align:left;padding:13px 14px;border-radius:10px;color:#c5c7bd}.tab.on{background:#dce8c4;color:#26302a}.tab .ti{width:24px}.hacts{margin-top:auto;display:flex;gap:8px}main{margin-left:210px;max-width:none;padding:28px 36px 90px}.foot{margin-left:210px}}
 @media(max-width:1100px){#v-dex .expedition-intro{grid-template-columns:minmax(0,1fr);gap:12px}.trail-links{grid-template-columns:repeat(3,1fr)}.trail-links button{min-height:100px}#v-dex .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){#v-dex .expedition-intro{margin-bottom:48px}#v-dex .hero{grid-template-columns:1fr minmax(100px,35%);padding:24px 20px;min-height:255px;gap:10px}#v-dex .hero h1{font-size:clamp(2rem,8vw,2.8rem)}#v-dex .hero p{font-size:.85rem;line-height:1.45}#v-dex .daily{min-height:195px;padding:10px 5px;border-radius:70px 70px 14px 14px}#v-dex .daily .dp{width:90px;height:90px}#v-dex .daily .dp img{max-width:90px;max-height:90px}#v-dex .daily .dn{font-size:.9rem}#v-dex .daily .types{display:none}.dl{font-size:.55rem;letter-spacing:.05em}.trail-links{gap:6px}.trail-links button{padding:12px 9px;min-height:90px}.trail-links b{font-size:.78rem}.trail-links small{display:none}.trail-links span{font-size:.48rem}.trail-links i{right:9px;top:8px}#v-dex .grid{grid-template-columns:1fr}.catalog-heading{align-items:start}.catalog-heading h2{font-size:1.7rem}.filter-row{align-items:start}.filter-row>span{padding-top:11px}.catalog-count{font-size:.68rem}#v-dex .card{min-height:150px}.hbtns .btn{font-size:.78rem;padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){#v-dex .card:hover,#v-dex .daily:hover{transform:none}}
@@ -1069,13 +1067,6 @@ main:has(.bintro:not([hidden])){z-index:100}
 .trainer-identity-copy p,.trainer-note{margin:0;color:var(--muted);line-height:1.5}
 .trainer-section{margin-top:14px}
 .trainer-section h3{margin:0 0 8px;font-size:1rem}
-#trainer-card{--card-color:#244b70;background:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 5px),var(--card-color);color:var(--text);border:3px double #b9d1e4;border-radius:8px;padding:20px;max-width:560px;box-shadow:4px 4px var(--edge)}
-#trainer-card[data-theme=coral]{--card-color:#773e52}
-#trainer-card[data-theme=noche]{--card-color:#493c69}
-#trainer-card .trainer-avatar{width:96px;height:96px;border-radius:5px;background:#d5e0dc;border:3px double #768d9a}
-#trainer-sprite{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
-#trainer-card small{font:400 .75rem var(--pixel);color:#e6edf7}
-#trainer-card .trainer-identity-copy p{color:#e1e9f4}
 #trainer-level{flex-basis:100%;padding-top:12px;border-top:1px solid #ffffff50}
 #trainer-level:empty{display:none}
 #trainer-card-form{margin:24px 0}
@@ -1396,7 +1387,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 #sb{scroll-margin-top:82px}
 #hd{background:#1b263e;border-color:var(--line);box-shadow:none}
 #hd .logo{margin:0;gap:8px;cursor:pointer}
-#hd .logo svg{width:36px;height:36px;filter:none;animation:none}
+
 #hd .wm .t,#hd .wm b,#hd .wm .n1{font:400 18px/1 var(--pixel);letter-spacing:-.08em;background:none;color:var(--text);animation:none}
 #hd .wm b{color:#ff8790}
 #hd .wm small{font-size:.62rem;color:var(--muted);letter-spacing:.13em}
@@ -1505,7 +1496,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 @media(max-width:700px){.tabs .tab{border-radius:3px;padding-inline:2px}}
 @media(prefers-reduced-motion:reduce){.btn:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="assets/marea.css">
+<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css">
 </head>
 <body>
 <div class="splash" id="splash"><div class="spball"></div><p>Cargando NeggyDex…</p></div>
@@ -1515,7 +1506,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 
 <header id="hd">
   <div class="bar">
-    <div class="logo" id="logo" role="button" tabindex="0" title="Ir al inicio"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a8f"/><stop offset=".55" stop-color="#ff4d5e"/><stop offset="1" stop-color="#b5309a"/></linearGradient><linearGradient id="lgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c7cbe6"/></linearGradient><linearGradient id="lgR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".5" stop-color="#ff7a6b"/><stop offset="1" stop-color="#6890f0"/></linearGradient></defs><path d="M4 32a28 28 0 0 1 56 0z" fill="url(#lgT)"/><path d="M4 32a28 28 0 0 0 56 0z" fill="url(#lgB)"/><rect x="4" y="29" width="56" height="6" fill="#161927"/><circle cx="32" cy="32" r="29" fill="none" stroke="url(#lgR)" stroke-width="4"/><circle cx="32" cy="32" r="13" fill="#161927"/><circle cx="32" cy="32" r="10" fill="#fff"/><path d="M27 38V26l10 12V26" fill="none" stroke="#161927" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 22a23 23 0 0 1 13-11" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round" fill="none"/></svg><span class="wm"><span class="t"><span class="n1">Neggy</span><b>Dex</b></span><small>Guía de campo</small></span></div>
+    <div class="logo" id="logo" role="button" tabindex="0" title="Ir al inicio"><img src="neggydex-blue.ico" width="40" height="40" alt=""><span class="wm"><span class="t"><span class="n1">Neggy</span><b>Dex</b></span></span></div>
     <button id="fold" aria-label="Plegar menú" aria-expanded="true">◀</button><nav class="tabs" aria-label="Destinos">
       <button class="tab on" id="t-dex" aria-current="page"><span class="ti" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M2 1h10v2h2v11H2zM4 3v2h2V3zm0 4v5h8V7z"/></svg></span><span class="tl">Pokédex</span></button>
       <button class="tab" id="t-calc"><span class="ti" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M5 1h6v2h2v3h2v4h-2v3h-2v2H5v-2H3v-3H1V6h2V3h2zm0 4v2h6V5zm0 4v2h2V9zm4 0v2h2V9z"/></svg></span><span class="tl">Calculadora<span class="tdx"> de daño</span></span></button>
@@ -1537,7 +1528,6 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <section class="view" id="v-trainer" aria-labelledby="trainer-title">
   <div class="trainer-page">
     <header class="trainer-hero">
-      <small>CUADERNO DE CAMPO / ENTRENADOR</small>
       <h1 id="trainer-title">Tu viaje como entrenador</h1>
       <p>Accede a tu cuenta y consulta tu progreso en Neggydex.</p>
     </header>
@@ -1578,18 +1568,17 @@ input::placeholder{color:#a7b6ce;opacity:1}
       </div>
     </section>
     <section class="trainer-panel" id="trainer-profile" aria-labelledby="trainer-name" hidden>
-      <div class="trainer-identity" id="trainer-card" data-theme="mar">
-        <div class="trainer-avatar"><img id="trainer-sprite" alt="" width="96" height="96"></div>
-        <div class="trainer-identity-copy"><small>TARJETA DE ENTRENADOR</small><h2 id="trainer-name"></h2><p id="trainer-created"></p></div>
-        <p id="trainer-level"></p>
-      </div>
-      <form class="trainer-form" id="trainer-card-form">
-        <fieldset><legend>Personalizar tarjeta</legend>
+      <header class="league-banner"><span>Trainer League</span><h2 id="trainer-name"></h2><p id="trainer-created"></p></header>
+      <canvas id="trainer-card" aria-label="Tarjeta de entrenador"></canvas>
+      <div id="league-actions"><button class="btn" id="card-edit" type="button">Editar tarjeta</button><button class="btn alt" id="card-flip" type="button">Girar</button><button class="btn alt" id="card-png" type="button">Exportar PNG</button></div>
+      <p id="league-notice" role="status"></p><p id="trainer-level"></p><section id="league-library"></section><section><h3>Actividad reciente</h3><p id="league-activity"></p></section>
+      <details><summary>Pasaporte de medallas y logros</summary><p>Las medallas y los logros llegarán en la fase 17.</p><figure class="title-sample"><span class="dev-title">⌁ DEV</span><figcaption>Muestra del título exclusivo del fundador</figcaption></figure></details>      <form class="trainer-form" id="trainer-card-form" hidden>
+        <fieldset><legend>Editar tarjeta</legend><div id="league-options"></div>
           <label>Nombre en la tarjeta<input name="displayName" maxlength="24" required></label>
           <label for="avatar-search">Pokémon de la tarjeta</label><input id="avatar-search" placeholder="Buscar por nombre o número" autocomplete="off"><input type="hidden" name="avatarPokemon">
-          <label>Diseño regional<select name="region"><option>Kanto</option><option>Johto</option><option>Hoenn</option><option>Sinnoh</option><option>Teselia</option><option>Kalos</option><option>Alola</option><option>Galar</option><option>Paldea</option></select></label>
-          <div class="trainer-color"><label for="trainer-theme">Color</label><select id="trainer-theme" name="cardTheme"><option value="mar">Azul mar</option><option value="coral">Coral</option><option value="noche">Violeta noche</option></select></div>
-          <button class="btn" type="submit">Guardar tarjeta</button>
+          <label>Región de origen<select name="region"><option>Kanto</option><option>Johto</option><option>Hoenn</option><option>Sinnoh</option><option>Teselia</option><option>Kalos</option><option>Alola</option><option>Galar</option><option>Paldea</option></select></label>
+          <div class="trainer-color"><label for="trainer-theme">Paleta base</label><select id="trainer-theme" name="cardTheme"><option value="mar">Azul mar</option><option value="coral">Coral</option><option value="noche">Violeta noche</option></select></div>
+          <button class="btn" type="submit">Guardar tarjeta</button><button class="btn alt" id="card-cancel" type="button">Cancelar</button><button class="btn alt" id="card-default" type="button">Restaurar diseño</button>
         </fieldset>
         <p class="trainer-note" role="status" id="trainer-card-status"></p>
       </form>
@@ -1597,7 +1586,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
         <h3>Favoritos y equipos</h3>
         <p>Hasta 20 equipos por cuenta. Los datos del modo invitado se conservan en este navegador.</p>
         <button class="btn alt" id="trainer-import" type="button">Importar datos de invitado</button>
-        <details><summary>Seguridad de la cuenta</summary>
+        <details><summary>Ajustes y seguridad</summary>
           <form id="trainer-password-form" class="trainer-form"><fieldset>
             <label>Contraseña actual<input name="currentPassword" type="password" maxlength="128" autocomplete="current-password" required></label>
             <label>Contraseña nueva<input name="newPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
@@ -1640,7 +1629,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
     <p>Prepara tus estrategias con la calculadora de daño y el constructor de equipos. Puedes crear equipos de hasta seis Pokémon, añadir movimientos y revisar sus fortalezas, debilidades y cobertura de tipos.</p>
     <h3>Combates y minijuegos Pokémon</h3>
     <p>Prueba tus equipos en el modo de combate y disfruta de minijuegos como Pokéwordle y Adivina el Pokémon. NeggyDex reúne estas herramientas en una sola página para que puedas explorar, planificar y jugar.</p>
-    <p>NeggyDex es un proyecto independiente y no oficial; no está afiliado ni respaldado por The Pokémon Company, Nintendo o Game Freak.</p>
+    <details><summary>Información legal</summary><p>NeggyDex es un proyecto independiente y no oficial; no está afiliado ni respaldado por The Pokémon Company, Nintendo o Game Freak.</p></details>
   </section>
 </section>
 
@@ -1751,7 +1740,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <button class="go" id="bt-go" onclick="btStart()">⚔️ Comenzar combate</button>
       <div class="berr" id="bt-err"></div>
     </div>
-    <div class="panel" id="lan-panel" hidden>
+    <div class="panel" id="lan-panel" hidden><img id="lobby-avatar" width="80" height="80" alt="Tu entrenador" hidden>
       <div id="lan-connect">
         <label>Conexión <select id="lan-transport"><option value="lan">LAN</option><option value="online">Online</option></select></label>
         <label>Alias de entrenador <input id="lan-name" maxlength="24" autocomplete="nickname"></label>
@@ -1831,7 +1820,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
   <div class="bres" id="gm-dlg" hidden onclick="if(event.target===this)this.hidden=true"></div>
 </section>
 </main>
-<footer class="foot"><p>NeggyDex · Proyecto independiente y no oficial de fans de Pokémon.</p></footer>
+
 
 <div class="setp" id="setp" hidden>
   <h4>Color de acento</h4><div class="swatches" id="swatches"></div>
@@ -3442,6 +3431,7 @@ UI.intro=async function(tr){
     <div class="vs-mid">VS</div>
     <div class="vs-side vs-r"><div class="pkw"><img class="pk" data-id="${m.id}" alt=""></div><div class="who"><small>Primer Pokémon</small><b>${m.name}</b><div class="types">${m.types.map(badge).join('')}</div></div><div class="balls">${B.a.team.map(()=>'<i></i>').join('')}</div></div>
     <div class="quote">«${esc(tr.quote)}»</div><button class="skip" onclick="UI._skip&&UI._skip()">Saltar ▸</button></div>`;
+  const own=$('lobby-avatar');if(!own.hidden){const avatar=own.cloneNode();avatar.removeAttribute('id');avatar.className='intro-own';el.querySelector('.vs-mid').append(avatar)}
   el.hidden=false;animInto(el.querySelector('.pk'),m.id,false,170);
   await Promise.race([sleep(2100),new Promise(r=>UI._skip=r)]);
   UI._skip=null;el.classList.add('out');await sleep(250);el.hidden=true;
@@ -4399,27 +4389,27 @@ if(typeof document!=='undefined') {
   }
   const cardForm=$('trainer-card-form');
   const fields=cardForm.elements;
+  let editor;
   function previewCard(){
-    const id=Number(fields.avatarPokemon.value);
-    $('trainer-name').textContent=fields.displayName.value;
-    if($('trainer-sprite').getAttribute('src')!==mini(id))$('trainer-sprite').src=mini(id);
-    $('trainer-sprite').alt=all[id-1]?.es||'Pokémon nº '+id;
-    $('trainer-card').dataset.region=fields.region.value;
-    $('trainer-card').querySelector('.trainer-identity-copy small').textContent='Tarjeta de entrenador · '+fields.region.value;
-    $('trainer-card').dataset.theme=fields.cardTheme.value;
+    const card=cardValues();
+    $('trainer-name').textContent=card.displayName;
+    editor.render(card);
   }
   let cardVersion=0,savedCard;
-  const cardValues=()=>({displayName:fields.displayName.value,avatarPokemon:Number(fields.avatarPokemon.value),cardTheme:fields.cardTheme.value,region:fields.region.value});
+  const cardValues=()=>({displayName:fields.displayName.value,avatarPokemon:Number(fields.avatarPokemon.value),cardTheme:fields.cardTheme.value,region:fields.region.value,design:editor.value()});
   function showCard(card){
-    cardVersion=card.version??0;
+    if(card.cardUpdatedAt)$('league-activity').textContent='Edición de tarjeta · '+new Date(card.cardUpdatedAt).toLocaleString('es');
+    editor.load(card.design,card.cardTheme);cardVersion=card.version??0;
     for(const key of ['displayName','avatarPokemon','cardTheme'])fields[key].value=card[key];
     fields.region.value=card.region||GENS.find(([, ,first,last])=>card.avatarPokemon>=first&&card.avatarPokemon<=last)?.[1]||'Kanto';
     $('avatar-search').value=all[card.avatarPokemon-1]?.es||String(card.avatarPokemon);
-    savedCard=cardValues();previewCard();
+    savedCard=cardValues();previewCard();$('lobby-avatar').src='assets/trainers/'+savedCard.design.trainer+'.png';$('lobby-avatar').hidden=false;
   }
+  $('card-cancel').onclick=()=>{showCard({...savedCard,version:cardVersion});cardForm.hidden=true;$('card-edit').focus()};
   attach($('avatar-search'),q=>/^\d+$/.test(q)?all.filter(p=>p.id===Number(q)):rank(all,q,40),monRow,p=>p.es,p=>{
-    fields.avatarPokemon.value=p.id;$('avatar-search').value=p.es;previewCard();
+    editor.resetForm();fields.avatarPokemon.value=p.id;$('avatar-search').value=p.es;previewCard();
   });
+  fields.cardTheme.onchange=()=>{editor.setColor(({mar:'#244b70',coral:'#773e52',noche:'#493c69'})[fields.cardTheme.value]);previewCard()};
   cardForm.addEventListener('input',event=>{if(event.target!==$('avatar-search'))previewCard()});
   cardForm.addEventListener('submit',async event=>{
     event.preventDefault();
@@ -4432,14 +4422,16 @@ if(typeof document!=='undefined') {
     notice.textContent='Guardando…';
     try {
       const saved=await client.saveCard(card);
-      if(owner===trainerCloud){showCard(saved);notice.textContent='Tarjeta guardada.'}
+      if(owner===trainerCloud){showCard(saved);cardForm.hidden=true;$('league-notice').textContent='Tarjeta guardada.';notice.textContent=''}
     } catch(cause){if(owner===trainerCloud)notice.textContent=cause.message}
     finally{cardForm.querySelector('fieldset').disabled=false;$('trainer-logout').disabled=false}
   });
-  function showProfile(identity) {
+  async function showProfile(identity) {
     if(typeof identity.username!=='string'||!Number.isSafeInteger(identity.createdAt)) {
       throw Error('El perfil recibido no es válido.');
     }
+    if(!editor){const {createEditor}=await import('./assets/trainer-league.mjs');editor=createEditor(cardForm,previewCard)}
+    $('league-activity').textContent='Alta de la cuenta · '+new Date(identity.createdAt).toLocaleDateString('es');
     showCard(identity.card??{displayName:identity.username,avatarPokemon:25,cardTheme:'mar'});
     $('trainer-card-status').textContent='';
     const stats=identity.stats;
@@ -4464,7 +4456,7 @@ if(typeof document!=='undefined') {
   }
   let guest;
   function showLibrary(data){
-    FAV=new Set(data.favorites);
+    editor?.library(data);FAV=new Set(data.favorites);
     const previous=TEAMS.find(team=>team.id===TEAM.id);
     TEAMS=structuredClone(data.teams);
     if(TEAM.id&&!same(previous,TEAMS.find(team=>team.id===TEAM.id)))TEAM.id=null;
@@ -4477,8 +4469,8 @@ if(typeof document!=='undefined') {
   function stopCloud(){
     $('team-showdown').value='';$('team-comp-status').textContent='';
     savedCard=null;loginForm.reset();registerForm.reset();cardForm.reset();
-    $('trainer-sprite').removeAttribute('src');
-    $('trainer-sprite').alt='';
+    editor?.clear();cardForm.hidden=true;$('league-activity').textContent='';
+    $('lobby-avatar').hidden=true;$('lobby-avatar').removeAttribute('src');
     for(const id of ['trainer-name','trainer-created','trainer-level','trainer-card-status'])$(id).textContent='';
     $('trainer-password-form').reset();
     $('trainer-security-status').textContent='';
@@ -4680,7 +4672,7 @@ if(typeof document!=='undefined') {
       const identity=kind==='login'
         ? await client.login(values.get('username').trim(),values.get('password'))
         : await client.register(values.get('username').trim(),values.get('password'));
-      form.reset();showProfile(identity);startCloud(identity.library);
+      form.reset();await showProfile(identity);startCloud(identity.library);
     } catch(cause) {
       error.textContent=cause.message||'No se pudo completar la solicitud.';
     } finally {

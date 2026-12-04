@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Perfil de entrenador · NeggyDex</title>
+  <link rel="icon" href="../../neggydex-blue.ico">
+  <link rel="stylesheet" href="perfil.css">
+  <script defer src="perfil.js"></script>
+  <script defer src="avatares.js"></script>
+</head>
+<body>
+  <a class="skip" href="#perfil">Saltar al perfil</a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="compass" viewBox="0 0 64 64"><path d="m32 3 6 22 22 7-22 6-6 23-7-23L3 32l22-7z" fill="none" stroke="currentColor" stroke-width="3"/><path d="m32 9 1 24-23-1 16-5zm0 46-1-23 23 1-17 5z" fill="currentColor"/></symbol>
+    <symbol id="leaf" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="3"><path d="M12 47C6 20 33 12 53 9c2 30-10 48-37 41M9 55 44 19M23 41l-1-13m9 6 13-1"/></g></symbol>
+    <symbol id="waves" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="32" cy="21" r="9"/><path d="M4 35q7-7 14 0t14 0 14 0 14 0M4 45q7-7 14 0t14 0 14 0 14 0M11 54q6-5 12 0t12 0 12 0"/></g></symbol>
+    <symbol id="peak" viewBox="0 0 64 64"><g stroke="currentColor" stroke-width="3" fill="none"><path d="M4 49 23 21l8 13 9-21 20 36zM16 32l7 2 4-5m8-5 6 3 4-3M8 55h47"/></g></symbol>
+    <symbol id="bolt" viewBox="0 0 64 64"><path d="M34 4 9 36h18l-3 24 31-37H36l7-19z" fill="currentColor"/></symbol>
+  </svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <span class="brand"><img src="../../neggydex-blue.ico" width="40" height="40" alt=""><span>Neggy<b>Dex</b></span></span>
+      <nav aria-label="Dirección artística">
+        <a href="#hub">Trainer Hub</a><a href="#passport">Trainer Passport</a><a href="#league">Trainer League</a>
+      </nav>
+      <button id="theme" type="button" aria-label="Modo oscuro" aria-pressed="false"><span aria-hidden="true">◐</span> <span>Tema</span></button>
+    </div>
+  </header>
+  <main id="perfil" tabindex="-1">
+    <div class="folio"><button id="choose-avatar">Elegir entrenador</button><span>Datos de muestra</span></div>
+    <section id="view-hub" aria-labelledby="hub-title" hidden>
+      <div class="heading"><div><p class="eyebrow">Cuaderno de Hoenn</p><h1 id="hub-title">Trainer Hub</h1></div><svg aria-hidden="true"><use href="#compass"/></svg></div>
+      <div class="hub-grid">
+        <article class="field-card">
+          <div class="card-strip"><span>Tarjeta de campo</span><span>ID 0417</span></div>
+          <div class="landscape"><span class="map-label">⌖ &nbsp; Ruta 119</span><div class="travellers"><img class="trainer" data-avatar alt=""><img class="partner" alt=""></div></div>
+          <div class="field-id"><div><h2>Lúa</h2><div class="title-slot" data-title="explorer"></div></div><span class="home">Región de origen<strong>Hoenn</strong></span></div>
+        </article>
+        <aside class="log"><p class="eyebrow">Registro de expedición</p><h2>En la mochila</h2>
+          <dl class="tallies"><div><dt>Especies registradas</dt><dd>128</dd></div><div><dt>Favoritos</dt><dd>12</dd></div><div><dt>Equipos guardados</dt><dd>03</dd></div></dl>
+          <div class="note"><svg aria-hidden="true"><use href="#leaf"/></svg><div><p class="eyebrow">Último avistamiento</p><strong>Bulbasaur</strong><small>La hierba alta de la ruta 119</small></div></div>
+        </aside>
+      </div>
+      <section class="team-section"><div class="section-head"><h2>Compañeros de ruta</h2><span>Elige quién aparece en la tarjeta</span></div><div class="team" data-team="hub"></div></section>
+      <details class="framing"><summary>Encuadre de la tarjeta</summary><div class="filters">
+        <label>Posición del grupo<select id="position"><option value="start">Izquierda</option><option value="center">Centro</option><option value="end" selected>Derecha</option></select></label>
+        <label>Entrenador<select id="trainer-scale"><option value="1">1×</option><option value="2" selected>2×</option></select></label>
+        <label>Pokémon<select id="partner-scale"><option value="1">1×</option><option value="2" selected>2×</option></select></label>
+      </div></details>
+    </section>
+    <section id="view-passport" aria-labelledby="passport-title" hidden>
+      <div class="heading"><div><p class="eyebrow">Archivo de Alola</p><h1 id="passport-title">Trainer Passport</h1></div><svg aria-hidden="true"><use href="#waves"/></svg></div>
+      <div class="book">
+        <article class="paper identity-page">
+          <p class="page-tag">Pasaporte de entrenadora</p>
+          <div class="passport-id"><div class="portrait"><img data-avatar alt=""></div><div><p class="eyebrow">Titular · N.º 0417</p><h2>Lúa</h2><div class="title-slot" data-title="voyager"></div></div></div>
+          <dl class="entries"><div><dt>Región de origen</dt><dd>Hoenn</dd></div><div><dt>Destino</dt><dd>Alola</dd></div><div><dt>Compañero</dt><dd>Bulbasaur</dd></div></dl>
+          <div class="signature"><span>Lúa</span><small>Firma de la titular</small></div>
+        </article>
+        <article class="paper stamp-page">
+          <p class="page-tag">Visados insulares</p>
+          <div class="stamp" aria-hidden="true"><span>ARCHIPIÉLAGO</span><svg><use href="#waves"/></svg><b>MELEMELE</b></div>
+          <div aria-live="polite"><h2 id="island-name">Isla Melemele</h2><p id="island-note">Primer desembarco en el puerto de Hauoli.</p></div>
+          <div class="pager"><button id="prev" aria-label="Sello anterior">←</button><span id="page-number"></span><button id="next" aria-label="Sello siguiente">→</button></div>
+        </article>
+      </div>
+      <section class="team-section"><div class="section-head"><h2>Sellos del viaje</h2><span>Abre una isla del pasaporte</span></div><div id="stamps" class="team"></div></section>
+    </section>
+    <section id="view-league" aria-labelledby="league-title" hidden>
+      <div class="heading"><div><p class="eyebrow">Circuito de Galar</p><h1 id="league-title">Trainer League</h1></div><svg aria-hidden="true"><use href="#bolt"/></svg></div>
+      <div class="league-grid">
+        <article class="league-card">
+          <div class="card-strip"><span>Tarjeta de liga</span><span>Galar</span></div>
+          <div id="league-front"><div class="bib">0417</div><div class="league-photo"><img data-avatar alt=""></div><div class="league-name"><h2>Lúa</h2><div class="title-slot" data-title="founder"></div></div></div>
+          <div id="league-back" hidden><p class="eyebrow">Ficha de inscripción</p><h2>Lúa</h2><dl class="entries"><div><dt>Dorsal</dt><dd>0417</dd></div><div><dt>Procedencia</dt><dd>Hoenn</dd></div><div><dt>Equipo</dt><dd>Marea</dd></div></dl></div>
+          <button id="flip" aria-pressed="false">Girar tarjeta <span aria-hidden="true">↻</span></button>
+        </article>
+        <section class="lineup"><p class="eyebrow">Alineación titular</p><h2>Equipo Marea</h2><div class="team" data-team="league"></div></section>
+      </div>
+      <div class="match"><span class="eyebrow">Último combate</span><strong>Marea <i>vs.</i> Centella</strong><span>Victoria &nbsp; <b>2 – 1</b></span></div>
+    </section>
+    <details class="battle-preview"><summary>Vista previa en lobby y combate</summary><div class="battle-samples">
+      <div class="lobby-sample"><img data-avatar alt=""><div><p class="eyebrow">Lobby</p><strong>Lúa</strong><small>Equipo Marea</small></div></div>
+      <div class="versus-sample"><div><p class="eyebrow">Presentación de combate</p><strong>Lúa</strong></div><img data-avatar alt=""><b aria-hidden="true">VS</b></div>
+    </div></details>
+  </main>
+  <dialog id="species" aria-labelledby="species-name"><button id="close" aria-label="Cerrar ficha">×</button><p class="eyebrow">Equipo Marea</p><img id="species-art" alt=""><h2 id="species-name"></h2><p id="species-detail"></p></dialog>
+  <dialog id="wardrobe" aria-labelledby="wardrobe-title"><div class="wardrobe-head"><div><p class="eyebrow">Pokémon Showdown</p><h2 id="wardrobe-title">Elegir entrenador</h2></div><form method="dialog"><button aria-label="Cerrar catálogo">×</button></form></div>
+    <div class="filters"><label>Región<select id="region"><option value="">Todas</option></select></label><label>Generación<select id="generation"><option value="">Todas</option></select></label></div>
+    <p id="catalog-count" aria-live="polite"></p><div id="avatars" class="avatar-grid"></div>
+    <p class="credit">Pixel art de Brumirage y Beliot419. Personajes de Pokémon. <a href="https://play.pokemonshowdown.com/sprites/trainers/?filter=credited" target="_blank" rel="noreferrer">Créditos de Showdown</a></p>
+  </dialog>
+</body>
+</html>
