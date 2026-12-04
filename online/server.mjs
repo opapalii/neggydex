@@ -13,6 +13,7 @@ import {createCosmosStore} from './store.mjs';
 import {createRanked} from './ranked.mjs';
 import {rankedFormats,rankedSeasons,searchRange} from './ranked-rules.mjs';
 import {simulator,validateRoster} from './competitive.mjs';
+import {canInvite,canMeet,createSocial,socialCode} from './social.mjs';
 
 const MINUTE=60000;
 const matchCommands=new Set(['ready','start','action','lobby']);
@@ -41,11 +42,12 @@ export function createOnlineServer({
     catch{console.error('RANKED_SEASONS inválido. La cola Ranked queda cerrada.')}
   }
   const ranked=trainerAvailable&&createRanked({store:trainerStore,seasons,now});
-  const accounts=ranked&&createTrainerAccounts({store:trainerStore,anonymizeRanked:ranked.anonymize});
+  const social=trainerAvailable&&createSocial({store:trainerStore,now,presence:friendPresence,onChange:socialChanged});
+  const accounts=ranked&&createTrainerAccounts({store:trainerStore,anonymizeRanked:ranked.anonymize,removeSocial:social.remove});
   const progression=accounts&&createProgression({store:trainerStore,accounts,now});
   const results=progression&&createProgressionResults(trainerStore);
   const trainer=accounts&&createTrainerApi({
-    accounts,progression,ranked,
+    accounts,progression,ranked,social,
     ready:()=>trainerStore.ready(),allowedOrigin:origin,trustHttpsProxy,trustAzureClientIp
   });
   const server=createServer((req,res)=>{
@@ -55,7 +57,7 @@ export function createOnlineServer({
   });
   const wss=new WebSocketServer({noServer:true,maxPayload:8192});
   const players=new Map(), codes=new Map(), challenges=new Map(), rooms=new Set();
-  const unsaved=new Map(),rankedPending=new Map();
+  const unsaved=new Map(),rankedPending=new Map(),friendCooldowns=new Map();
   const send=(p,msg)=>{
     if(p.socket?.readyState===WebSocket.OPEN) {
       if(p.socket.bufferedAmount>256*1024){p.serverDropped=true;p.socket.terminate()}
@@ -65,14 +67,51 @@ export function createOnlineServer({
   const error=(p,message)=>send(p,{type:'error',message});
   const free=p=>p?.name && !p.room && !p.code && !p.queued && !p.rankedSearch;
   const entry=({id,name})=>({id,name});
+  const canMeetPlayers=(a,b)=>a&&b&&a.contact?.type!=='social-retired'&&b.contact?.type!=='social-retired'&&
+    (!a.identity||!b.identity||canMeet(a.contact,b.contact));
+  const online=p=>p.socket?.readyState===WebSocket.OPEN&&players.get(p.id)===p;
+  async function friendPresence(code){
+    const candidates=[...players.values()].filter(p=>p.contact?.id===code&&online(p));
+    for(const p of candidates){
+      if(await progression.verify(p.identity)&&online(p))return {available:!!free(p)};
+    }
+    return null;
+  }
+  function assignContact(p,doc){
+    if(!p.contact||(doc.revision??0)>=(p.contact.revision??0))p.contact=doc;
+  }
+  async function refreshContacts(a,b){
+    if(a.identity&&b.identity){
+      const members=await Promise.all([a,b].map(p=>social.get(p.identity.accountId)));
+      [a,b].forEach((p,index)=>assignContact(p,members[index]));
+    }
+  }
+  function socialChanged(documents){
+    const activePlayers=new Set([...players.values(),...[...rooms].flatMap(room=>room.people)]);
+    for(const p of activePlayers){
+      const doc=p.identity&&documents.find(doc=>doc.id===socialCode(p.identity.accountId));
+      if(doc)assignContact(p,doc);
+    }
+    for(const [id,invite] of challenges){
+      if(!canMeetPlayers(invite.from,invite.to)||invite.friend&&!canInvite(invite.from.contact,invite.to.contact)||
+        invite.to.contact?.settings?.invites===false)challenges.delete(id);
+    }
+    directory();
+  }
+  async function friendSessions(sender,recipient){
+    const [verified]=await Promise.all([Promise.all([progression.verify(sender.identity),progression.verify(recipient.identity)]),
+      refreshContacts(sender,recipient)]);
+    return verified.every(Boolean)&&online(sender)&&online(recipient)&&canInvite(sender.contact,recipient.contact);
+  }
   function directory() {
-    const available=[...players.values()].filter(free).map(entry);
+    const available=[...players.values()].filter(free);
     for(const p of players.values()) {
       if(!p.name || p.room) continue;
-      send(p,{type:'directory',players:available.filter(r=>r.id!==p.id),code:p.code,queued:p.queued,
+      send(p,{type:'directory',players:available.filter(r=>r!==p&&canMeetPlayers(p,r)).map(entry),code:p.code,queued:p.queued,
+        social:!!p.contact?.settings,
         ranked:p.rankedSearch?{ladder:p.rankedSearch.ladder,range:searchRange(now()-p.rankedSearch.at)}:null,
         outgoing:challenges.get(p.id)?.to.name||null,
-        invites:[...challenges.values()].filter(i=>i.to===p).map(i=>entry(i.from))});
+        invites:[...challenges.values()].filter(i=>i.to===p&&i.expires>now()).map(i=>i.friend?{id:i.from.id,name:i.from.contact.settings.alias,friend:true}:entry(i.from))});
     }
   }
   function clearSearch(p) {
@@ -94,7 +133,7 @@ export function createOnlineServer({
       if(snapshot.match)for(const player of snapshot.players){
         player.presentation=matchPlayers.find(q=>q.id===player.id)?.identity?.presentation;
       }
-      send(p,{...snapshot,host:room.host.id,room:room.id,canRematch:!room.ranked&&room.session.players.size===2,
+      send(p,{...snapshot,host:room.host.id,room:room.id,canRematch:!room.ranked&&room.session.players.size===2&&canMeetPlayers(...room.people),
         ...(room.ranked?{ranked:{ladder:room.ranked.ladder,season:room.ranked.season,
           result:room.rankedResult?.entries[room.people.indexOf(p)]}}:{}),
         resume:p.resume??null,disconnected:room.people.some(q=>!players.has(q.id))});
@@ -237,7 +276,7 @@ export function createOnlineServer({
       let best,nearest=Infinity;
       for(const rival of waiting){
         const other=rival.rankedSearch;
-        if(rival===player||other?.ladder!==search.ladder)continue;
+        if(rival===player||other?.ladder!==search.ladder||!canMeetPlayers(player,rival))continue;
         const distance=Math.abs(other.rating-search.rating);
         if(distance<nearest&&distance<=Math.min(searchRange(time-search.at),searchRange(time-other.at))){
           best=rival;nearest=distance;
@@ -258,8 +297,11 @@ export function createOnlineServer({
     for(const p of room.people) {clearSearch(p);p.room=room;p.resume=p.resumable||rankedMatch?randomUUID():null}
     rooms.add(room);
     enqueue(room,async()=>{
+      await refreshContacts(host,guest);
+      if(!rooms.has(room)||closed)return;
       await room.session.receive(host.id,{type:'create',name:host.name},true);
       await room.session.receive(guest.id,{type:'join',name:guest.name},false);
+      if(!canMeetPlayers(host,guest)){release(room,'La sala no está disponible.');return}
       if(rankedMatch){
         const identities=await Promise.all(room.people.map(player=>progression.verify(player.identity)));
         if(!identities.every((identity,index)=>identity?.account.userId===rankedMatch.players[index].id)){
@@ -267,6 +309,9 @@ export function createOnlineServer({
           return;
         }
         if(!rooms.has(room)||closed)return;
+        await refreshContacts(host,guest);
+        if(!rooms.has(room)||closed)return;
+        if(!canMeetPlayers(host,guest)){release(room,'La sala no está disponible.');return}
         if(now()>=rankedMatch.endsAt){release(room,'La temporada Ranked ha terminado.');return}
         const format=rankedMatch.format;
         for(const [index,p] of room.people.entries()){
@@ -289,7 +334,7 @@ export function createOnlineServer({
         directory();
         return;
       }
-      if(!match||!room.rankedStarted||serverFailure||room.people.every(q=>!players.has(q.id))){
+      if(!match||!room.rankedStarted||serverFailure||room.people.some(q=>q.serverDropped)||room.people.every(q=>!players.has(q.id))){
         release(room,'La sala Ranked se ha cerrado.');
         return;
       }
@@ -328,9 +373,13 @@ export function createOnlineServer({
     check(typeof token==='string' && /^[a-f0-9-]{36}$/.test(token),'La reconexión ha caducado.');
     const room=[...rooms].find(r=>r.expires>now() && r.people.some(q=>q.resume===token && q.room===r && !q.socket));
     check(room,'La reconexión ha caducado.');
-    return enqueue(room,()=>{
+    return enqueue(room,async()=>{
       const p=room.people.find(q=>q.resume===token && q.room===room && !q.socket);
       check(p && rooms.has(room) && connection.socket.readyState===WebSocket.OPEN,'La reconexión ha caducado.');
+      if(room.ranked){
+        check(await progression.verify(p.identity),'La reconexión ha caducado.');
+        check(rooms.has(room)&&p.room===room&&room.expires>now()&&online(connection),'La reconexión ha caducado.');
+      }
       clearTimeout(p.disconnectTimer);
       players.delete(connection.id);
       Object.assign(p,{socket:connection.socket,alive:true,serverDropped:false,tokens:connection.tokens,refill:now(),activity:now()});
@@ -346,15 +395,20 @@ export function createOnlineServer({
       check(msg.type==='hello' && typeof msg.name==='string' && /^[\p{L}\p{M}\p{N} _-]{1,24}$/u.test(msg.name.trim()),'Usa un alias de 1 a 24 letras, números, espacios, guiones o guiones bajos.');
       const name=msg.name.trim().normalize('NFC');
       check(name.length<=24,'El alias puede tener hasta 24 caracteres.');
-      check(![...players.values()].some(q=>q.name?.toLowerCase()===name.toLowerCase()),'Ese alias está en uso.');
       if(progression&&typeof msg.ticket==='string'){
         try{p.identity=await progression.consume(msg.ticket)}catch{p.identity=null}
       }
+      if(p.identity&&social){
+        try{assignContact(p,await social.get(p.identity.accountId))}catch{}
+      }
+      check(online(p),'La conexión ya se ha cerrado.');
+      check(![...players.values()].some(q=>q.name?.toLowerCase()===name.toLowerCase()),'Ese alias está en uso.');
       p.name=name;p.resumable=msg.resume===true;directory();return;
     }
     if(msg.type==='chat'){
       const room=p.room;
       try{check(room && rooms.has(room) && msg.room===room.id && room.expires>now() && room.people.every(q=>players.has(q.id)),'Sala no disponible.');
+        check(canMeetPlayers(...room.people),'El chat de esta sala no está disponible.');
         const event=room.session.chat(p.id,msg);for(const q of room.people)send(q,event);
       }catch(e){send(p,{type:'chat-error',message:e.message})}
       return;
@@ -369,6 +423,7 @@ export function createOnlineServer({
       await enqueue(room,async()=>{
         check(rooms.has(room) && p.room===room && room.session.players.size===2,'El rival ha salido de la sala.');
         check(!room.ranked||msg.type==='action','Ranked usa el formato y el equipo confirmados en la cola.');
+        check(msg.type==='action'||canMeetPlayers(...room.people),'La sala ya no está disponible.');
         check(!unsaved.has(room)&&!rankedPending.has(room),'El resultado todavía se está guardando.');
         if(room.ranked&&now()>=room.ranked.endsAt&&!room.session.match?.state.over){
           release(room,'La temporada Ranked ha terminado.');
@@ -414,7 +469,7 @@ export function createOnlineServer({
       case 'code': {
         check(free(p) && typeof msg.code==='string' && /^\d{6}$/.test(msg.code),'Introduce un código de seis dígitos.');
         const target=codes.get(msg.code);
-        check(target && target.host!==p && target.expires>now(),'Código inválido o caducado.');
+        check(target && target.host!==p && target.expires>now()&&canMeetPlayers(p,target.host),'Código inválido o caducado.');
         pair(target.host,p);
         break;
       }
@@ -439,24 +494,46 @@ export function createOnlineServer({
       }
       case 'queue': {
         check(free(p),'Cancela primero la búsqueda o sala actual.');
-        const rival=[...players.values()].find(q=>q.queued);
+        const rival=[...players.values()].find(q=>q.queued&&canMeetPlayers(p,q));
         if(rival) pair(rival,p);
         else {clearSearch(p);p.queued=true}
         break;
       }
       case 'challenge': {
         const rival=players.get(msg.to);
-        check(free(p) && rival!==p && free(rival),'Ese jugador no está disponible.');
+        check(free(p)&&rival!==p&&free(rival),'Ese jugador no está disponible.');
+        await refreshContacts(p,rival);
+        check(online(p)&&online(rival)&&free(p)&&free(rival)&&canMeetPlayers(p,rival)&&rival.contact?.settings?.invites!==false,
+          'Ese jugador no está disponible.');
         check(!challenges.has(p.id),'Ya tienes un desafío pendiente.');
         challenges.set(p.id,{from:p,to:rival,expires:now()+MINUTE});
+        break;
+      }
+      case 'friend-challenge': {
+        const rival=[...players.values()].find(q=>q!==p&&q.contact?.id===msg.to&&free(q));
+        check(free(p)&&rival&&canInvite(p.contact,rival.contact),'Ese entrenador no está disponible.');
+        check(!challenges.has(p.id),'Ya tienes un desafío pendiente.');
+        const key=p.contact.id;
+        check(await friendSessions(p,rival)&&free(p)&&free(rival),'Ese entrenador no está disponible.');
+        check((friendCooldowns.get(key)??-Infinity)<=now()&&
+          (friendCooldowns.has(key)||friendCooldowns.size<256),'Espera antes de enviar otra invitación.');
+        friendCooldowns.set(key,now()+30_000);
+        challenges.set(p.id,{from:p,to:rival,friend:true,expires:now()+MINUTE});
         break;
       }
       case 'reply': {
         const invite=challenges.get(msg.from);
         check(typeof msg.accept==='boolean' && invite?.to===p && invite.expires>now(),'Ese desafío ha caducado.');
+        if(msg.accept){
+          if(invite.friend)check(await friendSessions(invite.from,p),'La invitación ya no está disponible.');
+          else await refreshContacts(invite.from,p);
+          check(challenges.get(msg.from)===invite&&invite.expires>now()&&online(p)&&online(invite.from),
+            'La invitación ya no está disponible.');
+        }
         challenges.delete(msg.from);
         if(msg.accept) {
-          check(free(p) && free(invite.from),'Ese jugador no está disponible.');
+          check(free(p) && free(invite.from)&&canMeetPlayers(p,invite.from)&&p.contact?.settings?.invites!==false,
+            'Ese jugador no está disponible.');
           pair(invite.from,p);
         } else send(invite.from,{type:'notice',message:p.name+' rechazó el desafío.'});
         break;
@@ -506,6 +583,7 @@ export function createOnlineServer({
     for(const {host,expires} of codes.values()) if(time>=expires) {
       clearSearch(host);send(host,{type:'notice',message:'El código de sala ha caducado.'});changed=true;
     }
+    for(const [id,expires] of friendCooldowns)if(expires<=time)friendCooldowns.delete(id);
     for(const [id,i] of challenges) if(time>=i.expires) {challenges.delete(id);changed=true}
     for(const room of rooms){
       if(rankedPending.has(room))continue;

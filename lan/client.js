@@ -1,7 +1,7 @@
 // Keep this version in sync with the entry URL in index.html.
-import {Session} from './session.mjs?v=8';
-import {LanPeer} from './peer.mjs?v=8';
-import {prepareTeam} from './teams.mjs?v=8';
+import {Session} from './session.mjs?v=10';
+import {LanPeer} from './peer.mjs?v=10';
+import {prepareTeam} from './teams.mjs?v=10';
 
 const el=id=>document.getElementById('lan-'+id);
 const content=el('content');
@@ -9,10 +9,11 @@ const go=$('bt-go');
 const ONLINE_URL='wss://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net/ws';
 const onlineEndpoint=()=>['localhost','127.0.0.1'].includes(location.hostname)
   ? (location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws' : ONLINE_URL;
-let socket=null,rankedPrep=null,rankedBusy=false,rankedWaiting=false;
+let socket=null,socialDirectory=null,rankedPrep=null,rankedBusy=false,rankedWaiting=false;
 let peer=null, role=null, session=null, state=null, queue=Promise.resolve(), painting=Promise.resolve();
 let ownId, guestId, name, shownMatch, shownRevision, chosenRevision, pending=null, retry;
 const resumeKey='neggydex_battle_resume';
+const notifySocial=message=>document.dispatchEvent(new CustomEvent('trainer-social-online',{detail:message}));
 
 let chatMatch=null,unread=0;
 function chatScope(match){
@@ -62,7 +63,7 @@ function reset(status='Sin conexión') {
   peer?.close();clearTimeout(retry);sessionStorage.removeItem(resumeKey);UI.pick({t:'abort'});
   const connection=socket;
   if(connection?.readyState===WebSocket.OPEN&&state?.room)send({type:'exit'});
-  socket=null;connection?.close();
+  socket=null;connection?.close();socialDirectory=null;notifySocial();
   rankedPrep=null;rankedBusy=rankedWaiting=false;
   peer=null;role=null;session=null;state=null;queue=Promise.resolve();
   shownMatch=null;shownRevision=null;chosenRevision=null;pending=null;
@@ -95,7 +96,7 @@ function lost(reason) {
   }
 }
 function reject(message) {
-  pending=null;rankedBusy=false;
+  pending=null;rankedBusy=false;notifySocial(message);
   el('error').textContent=message;
   sync();
   if(state?.match && !state.match.state.over) {
@@ -493,6 +494,7 @@ function onlineLeft(message,closed=false) {
 
 function showDirectory(msg) {
   if(state) return;
+  socialDirectory=msg;notifySocial();
   if(!el('connect').hidden || el('status').textContent==='Conectando…') el('status').textContent='Conectado online';
   el('connect').hidden=el('room').hidden=true;
   el('directory').hidden=el('leave').hidden=false;
@@ -523,7 +525,7 @@ function showDirectory(msg) {
 }
 function connectOnline(alias,token,deadline=Date.now()+25_000){
   const current=new WebSocket(onlineEndpoint());
-  socket=current;
+  socket=current;socialDirectory=null;notifySocial();
   current.onopen=async()=>{
     let ticket;
     if(!token)try{ticket=await trainerBattleTicket?.()}catch{el('status').textContent='Conectado como invitado'}
@@ -537,7 +539,7 @@ function connectOnline(alias,token,deadline=Date.now()+25_000){
       if(msg.type==='progression'){void loadProgress().then(ui=>ui.refresh()).catch(()=>{});return}
       if(msg.type==='directory') {
         el('error').textContent='';showDirectory(msg);
-      } else if(msg.type==='notice')el('status').textContent=msg.message;
+      } else if(msg.type==='notice'){el('status').textContent=msg.message;notifySocial(msg.message)}
       else if(msg.type==='left'){sessionStorage.removeItem(resumeKey);onlineLeft(msg.message)}
       else if(msg.type==='error') {
         if(token&&msg.message.includes('reconexión ha caducado')){
@@ -550,7 +552,9 @@ function connectOnline(alias,token,deadline=Date.now()+25_000){
         reject(msg.message);
       } else if(validState(msg,true)) {
         if(msg.resume)sessionStorage.setItem(resumeKey,msg.resume);
-        state=msg;render();
+        state=msg;socialDirectory=null;
+        if(curView==='social')view('battle');
+        notifySocial();render();
       } else throw Error('Estado inválido.');
     } catch {socket=null;current.close();onlineLeft('No se pudo leer la respuesta del servidor.',true)}
   };
@@ -606,7 +610,27 @@ el('code-form').onsubmit=event=>{
   send({type:'code',code:el('code').value.trim()});
 };
 
-battlePvp={start:()=>start().catch(e=>reject(e.message)),sync,reset,prepareRanked,rematch:()=>send({type:'lobby'})};
+const social={
+  get status(){return {connected:!!socialDirectory?.social,connecting:socket?.readyState===WebSocket.CONNECTING||
+    socket?.readyState===WebSocket.OPEN&&!socialDirectory&&!state,busy:!!state||!!(socialDirectory?.code||socialDirectory?.queued||socialDirectory?.ranked),
+    outgoing:socialDirectory?.outgoing,invites:socialDirectory?.invites.filter(invite=>invite.friend)??[]}},
+  connect(alias){
+    if(state||peer||session||!$('bt-game').hidden)return false;
+    if(socket?.readyState===WebSocket.CONNECTING)return true;
+    btMenu();btMode('pvp');
+    el('panel').hidden=false;
+    el('transport').value='online';changeTransport();
+    el('name').value=alias;el('online-open').click();
+    return true;
+  },
+  disconnect(){if(!state)reset()},
+  invite(code){
+    if(!this.status.connected||this.status.busy)return false;
+    send({type:'friend-challenge',to:code});return true;
+  },
+  reply(from,accept){if(this.status.connected)send({type:'reply',from,accept})}
+};
+battlePvp={start:()=>start().catch(e=>reject(e.message)),sync,reset,prepareRanked,social,rematch:()=>send({type:'lobby'})};
 if(sessionStorage.getItem(resumeKey)){
   BT.mode='pvp';el('panel').hidden=false;el('transport').value='online';changeTransport();
   connectOnline('',sessionStorage.getItem(resumeKey));

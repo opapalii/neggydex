@@ -27,7 +27,7 @@ export function createTrainerAccounts({
   store,
   now=Date.now,
   sessionMs=SESSION_MS,
-  anonymizeRanked,
+  anonymizeRanked,removeSocial,
   registrationEnabled=process.env.TRAINER_ALLOW_REGISTRATION==='true'&&process.env.TRAINER_SECURITY_REVIEWED==='true'
 }={}) {
   if(!store) throw new TypeError('Se requiere una capa de persistencia.');
@@ -223,6 +223,7 @@ export function createTrainerAccounts({
       } else if(account?.deletionSession&&account.deletionSession!==digest) {
         throw error(401,'La sesión no es válida o ha caducado.');
       }
+      await removeSocial?.(session.userId);
       await anonymizeRanked?.(session.userId);
       const sessions=await store.query({
         query:'SELECT c.id, c.pk FROM c WHERE c.type = @type AND c.userId = @userId',

@@ -1499,7 +1499,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 @media(max-width:700px){.tabs .tab{border-radius:3px;padding-inline:2px}}
 @media(prefers-reduced-motion:reduce){.btn:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css?v=18"><link rel="stylesheet" href="assets/cobalt.css"><link rel="stylesheet" href="assets/ranked.css">
+<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css?v=18"><link rel="stylesheet" href="assets/cobalt.css"><link rel="stylesheet" href="assets/ranked.css"><link rel="stylesheet" href="assets/social.css?v=20">
 </head>
 <body>
 <div class="splash" id="splash"><div class="spball"></div><p>Cargando NeggyDex…</p></div>
@@ -1517,7 +1517,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <button class="tab" id="t-battle"><span class="ti" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M11 1h4v4l-6 6 2 2-2 2-3-3-3 3-2-2 3-3-2-2 2-2 2 2z"/></svg></span><span class="tl">Combate</span></button>
       <button class="tab" id="t-games"><span class="ti" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M3 3h10v2h2v8h-3v-2H4v2H1V5h2zm1 3v1H3v2h1v1h2V9h1V7H6V6zm6 1v2h2V7z"/></svg></span><span class="tl">Juegos</span></button>
     </nav>
-    <div class="hacts"><button class="ib" id="appearance" aria-label="Cambiar apariencia">☀</button><button class="ib" id="b-pal" title="Buscar en todo (Ctrl+K)" aria-label="Buscar en todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button><button class="ib" id="b-set" title="Ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button><button class="ib" id="b-trainer" title="Perfil de entrenador" aria-label="Perfil de entrenador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></div>
+    <div class="hacts"><button class="ib" id="appearance" aria-label="Cambiar apariencia">☀</button><button class="ib" id="b-pal" title="Buscar en todo (Ctrl+K)" aria-label="Buscar en todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button><button class="ib" id="b-set" title="Ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button><button class="ib" id="b-trainer" title="Perfil de entrenador" aria-label="Perfil de entrenador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button><button class="ib" id="b-social" type="button" aria-label="Amigos" title="Amigos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></svg><span id="social-count" hidden></span></button><span id="social-alert" class="social-live" role="status" aria-atomic="true"></span></div>
   </div>
 </header>
 
@@ -1534,6 +1534,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <h1 id="trainer-title">Tu viaje como entrenador</h1>
       <p>Accede a tu cuenta y consulta tu progreso en Neggydex.</p>
       <button class="btn alt" type="button" onclick="view('ranked')">Ranked</button>
+      <button class="btn alt" type="button" onclick="view('social')">Amigos</button>
     </header>
     <div class="trainer-service" id="trainer-service" role="status" aria-live="polite">Comprobando el servicio de cuentas…</div>
     <section class="trainer-panel" id="trainer-auth" aria-label="Acceso a la cuenta">
@@ -1578,6 +1579,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <p id="league-notice" role="status"></p><p id="trainer-level"></p>
       <button class="btn alt" type="button" onclick="$('progress-heading').focus()">Ver progresión</button>
       <button class="btn alt" type="button" onclick="view('ranked')">Clasificación Ranked</button>
+      <button class="btn alt" type="button" onclick="view('social')">Amigos</button>
       <section id="league-library"></section><section><h3>Actividad reciente</h3><p id="league-activity"></p></section>
              <form class="trainer-form" id="trainer-card-form" hidden>
         <fieldset><legend>Editar tarjeta</legend><div id="league-options"></div>
@@ -1614,10 +1616,76 @@ input::placeholder{color:#a7b6ce;opacity:1}
     <details><summary>Recompensas cosméticas</summary><ul id="progress-rewards"></ul></details>
   </section>
 </section>
+<section class="view" id="v-social" aria-labelledby="social-title">
+  <div class="social-page">
+    <header class="ranked-hero social-hero"><div>
+      <button class="ranked-back" id="social-back" type="button">← Trainer League</button> <button class="ranked-back" type="button" onclick="view('ranked')">Ranked</button>
+      <h1 id="social-title" tabindex="-1">Amigos</h1>
+    </div></header>
+    <p id="social-status" role="status" aria-live="polite"></p>
+    <button class="btn" id="social-login" type="button" hidden>Ir a mi cuenta</button>
+    <section class="ranked-paper" id="social-public" aria-label="Perfil público" hidden></section>
+    <div id="social-data" hidden>
+      <section class="ranked-paper" aria-labelledby="social-code-heading">
+        <h2 id="social-code-heading">Código de amistad</h2>
+        <p id="social-code-help">Compártelo con quien quieras añadir. Puedes cerrar las solicitudes en Privacidad.</p>
+        <button class="btn" id="social-activate" type="button">Activar mi código</button>
+        <div class="social-controls" id="social-code-controls" hidden>
+          <input id="social-code" type="text" aria-label="Tu código de amistad" readonly>
+          <button class="btn alt" id="social-copy" type="button">Copiar código</button>
+          <button class="btn alt" id="social-share" type="button" hidden>Copiar enlace al perfil</button>
+        </div>
+        <form class="social-controls" id="social-request">
+          <label for="social-target">Código de tu amigo</label>
+          <input id="social-target" name="code" maxlength="24" autocomplete="off" spellcheck="false" pattern="[A-Fa-f0-9]{24}" required>
+          <button class="btn" type="submit">Enviar solicitud</button>
+        </form>
+      </section>
+      <div class="social-columns">
+        <section class="ranked-paper" aria-labelledby="social-friends-heading">
+          <h2 id="social-friends-heading">Amigos</h2>
+          <div class="social-controls">
+            <button class="btn" id="social-connect" type="button">Conectar a Online</button>
+            <button class="btn alt" id="social-refresh" type="button">Actualizar</button>
+          </div>
+          <p id="social-online-status" role="status"></p>
+          <div id="social-battle-invites" aria-label="Invitaciones de combate"></div>
+          <p id="social-friends-empty">Aún no tienes amigos en la Liga.</p><ul class="social-list" id="social-friends"></ul>
+        </section>
+        <section class="ranked-paper" aria-labelledby="social-requests-heading">
+          <h2 id="social-requests-heading">Solicitudes</h2>
+          <h3>Recibidas</h3><p id="social-incoming-empty">Sin solicitudes.</p><ul class="social-list" id="social-incoming"></ul>
+          <h3>Enviadas</h3><p id="social-outgoing-empty">Sin solicitudes.</p><ul class="social-list" id="social-outgoing"></ul>
+        </section>
+      </div>
+      <details class="ranked-paper" id="social-privacy"><summary>Perfil y privacidad</summary>
+        <form class="social-settings" id="social-settings">
+          <label>Alias de la Liga<input name="alias" maxlength="24" autocomplete="off" required></label>
+          <p>Usa un alias sin datos personales. Tus contactos verán el alias y el Pokémon que elijas.</p>
+          <label>Pokémon del perfil<input name="avatar" type="number" min="1" max="1025" required></label>
+          <label for="social-theme">Paleta</label><select id="social-theme" name="theme"><option value="mar">Azul mar</option><option value="coral">Coral</option><option value="noche">Violeta noche</option></select>
+          <label class="social-toggle"><input name="public" type="checkbox"> Publicar mi perfil mediante enlace</label>
+          <p>Cualquiera con el enlace podrá ver el alias, el Pokémon y la paleta. El enlace incluye tu código de amistad.</p>
+          <label class="social-toggle"><input name="requests" type="checkbox"> Aceptar solicitudes mediante mi código</label>
+          <label class="social-toggle"><input name="presence" type="checkbox"> Mostrar si estoy en Online a mis amigos</label>
+          <label class="social-toggle"><input name="invites" type="checkbox"> Permitir desafíos directos en Online</label>
+          <button class="btn" type="submit">Guardar privacidad</button>
+        </form>
+        <h3>Bloqueados</h3>
+        <form class="social-controls" id="social-block">
+          <label for="social-block-code">Código a bloquear</label>
+          <input id="social-block-code" name="code" maxlength="24" autocomplete="off" spellcheck="false" pattern="[A-Fa-f0-9]{24}" required>
+          <button class="btn alt" type="submit">Bloquear por código</button>
+        </form>
+        <p id="social-blocked-empty">Sin cuentas bloqueadas.</p><ul class="social-list" id="social-blocked"></ul>
+      </details>
+    </div>
+  </div>
+</section>
 <section class="view" id="v-ranked" aria-labelledby="ranked-title">
   <div class="ranked-page">
     <header class="ranked-hero">
-      <div><button class="ranked-back" id="ranked-league" type="button">← Trainer League</button>
+      <div><button class="ranked-back" id="ranked-league" type="button">← Trainer League</button> <button class="ranked-back" type="button" onclick="view('social')">Amigos</button>
       <h1 id="ranked-title" tabindex="-1">Ranked</h1><p id="ranked-season-line"></p></div>
       <span class="ranked-emblem" id="ranked-hero-emblem" data-tier="cobalt" aria-hidden="true"><i></i></span>
     </header>
@@ -1912,7 +1980,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <button class="totop" id="top" aria-label="Volver arriba">↑</button>
 <div class="overlay" id="ov"><div class="modal" id="md" role="dialog" aria-modal="true" aria-labelledby="mh-name"></div></div>
 
-<script src="battle.js?v=8"></script>
+<script src="battle.js?v=10"></script>
 <script>
 const $=id=>document.getElementById(id);
 const API='https://pokeapi.co/api/v2/';
@@ -1998,7 +2066,7 @@ function attach(input,search,render,label,pick){
 }
 
 /* ---------- Navegación ---------- */
-let curView='dex';
+let curView='dex',socialTarget='';
 function setHash(h){try{history.replaceState(null,'',h)}catch(e){}}
 let progressionUi,trainerBattleTicket,trainerLook={};
 function loadProgress(){
@@ -2007,18 +2075,25 @@ function loadProgress(){
 function trackProgress(key){
   void loadProgress().then(()=>document.dispatchEvent(new CustomEvent('trainer-activity',{detail:key}))).catch(()=>{});
 }
-function view(v){
+function view(v,detail=''){
   if(v==='trainer')void loadProgress().then(ui=>ui.show()).catch(()=>{});
   if(['team','calc','battle','games'].includes(v))trackProgress('visit:'+v);
-  ['dex','calc','team','battle','games','trainer','ranked'].forEach(n=>{
+  ['dex','calc','team','battle','games','trainer','ranked','social'].forEach(n=>{
     $('v-'+n).classList.toggle('on',v===n);
     const tab=$('t-'+n);
     if(tab){tab.classList.toggle('on',v===n);if(v===n)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')}
   });
   if(v==='team')enableTeamDrag();
+  if(v==='social')$('b-social').setAttribute('aria-current','page');else $('b-social').removeAttribute('aria-current');
   if(v==='trainer'||v==='ranked')$('b-trainer').setAttribute('aria-current','page');else $('b-trainer').removeAttribute('aria-current');
   $('sb').style.display=v==='dex'?'block':'none';
-  window.scrollTo(0,0);curView=v;setHash('#/'+v);
+  window.scrollTo(0,0);curView=v;
+  socialTarget=v==='social'&&/^[a-f0-9]{24}$/.test(detail)?detail:'';
+  setHash('#/'+v+(socialTarget?'/'+socialTarget:''));
+  if(v==='social'){
+    $('social-title').focus({preventScroll:true});
+    document.dispatchEvent(new Event('trainer-social-view'));
+  }
   if(v==='ranked'){
     $('ranked-title').focus({preventScroll:true});
     document.dispatchEvent(new Event('trainer-ranked-view'));
@@ -2026,6 +2101,7 @@ function view(v){
 }
 $('t-dex').onclick=()=>view('dex');$('t-calc').onclick=()=>view('calc');$('t-team').onclick=()=>view('team');
 $('b-trainer').onclick=()=>view('trainer');
+$('b-social').onclick=()=>{closeModal();view('social')};
 document.querySelectorAll('.chips').forEach(c=>c.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){c.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false}));
 // Recorre los destinos en el orden visual de la barra.
 document.querySelector('nav.tabs').addEventListener('keydown', event => {
@@ -2411,7 +2487,7 @@ async function openModal(id){
 }
 let closeTm,modalTrigger;
 function closeModal(){
-  modalId=0;const o=$('ov');if(o.style.display!=='flex')return;setHash('#/'+curView);
+  modalId=0;const o=$('ov');if(o.style.display!=='flex')return;setHash('#/'+curView+(curView==='social'&&socialTarget?'/'+socialTarget:''));
   document.querySelectorAll('main,#hd').forEach(el=>el.inert=false);
   if(modalTrigger?.isConnected)modalTrigger.focus({preventScroll:true});
   o.classList.add('closing');document.body.style.overflow='';clearTimeout(closeTm);
@@ -4033,6 +4109,7 @@ function routeHash(){
   const h=(location.hash||'').replace(/^#\/?/,'').split('/');
   if(h[0]==='pokemon'&&+h[1]>=1&&+h[1]<=all.length)openModal(+h[1]);
   else if(h[0]==='lan'){view('battle');btMode('pvp')}
+  else if(h[0]==='social'&&(curView!=='social'||socialTarget!==(h[1]??'')))view('social',h[1]);
   else if(['calc','team','battle','games','trainer','ranked'].includes(h[0])){view(h[0]);if(h[0]==='games'&&!GM.mode)gHome()}
 }
 /* Flechas ← → para pasar de un Pokémon al siguiente en la ficha */
@@ -4480,7 +4557,7 @@ function fSprite(img,f,shiny){
 })();
 init();
 </script>
-<script type="module" src="lan/client.js?v=8"></script>
+<script type="module" src="lan/client.js?v=10"></script>
 <script type="module" id="trainer-client">
 const TRAINER_API='https://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net';
 
@@ -4536,6 +4613,10 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
     login:(username,password)=>authenticate('login',username,password),
     register:(username,password)=>authenticate('register',username,password),
     me,
+    social:()=>request('social'),
+    socialInbox:()=>request('social/inbox'),
+    socialProfile:code=>request('social/profile?'+new URLSearchParams({code})),
+    changeSocial:body=>request('social',{method:'POST',body}),
     ranked:filters=>request('ranked?'+new URLSearchParams(filters)),
     claimRanked:season=>request('ranked/rewards',{method:'POST',body:{season}}),
     progress:()=>request('progression'),
@@ -4564,6 +4645,31 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
 if(typeof document!=='undefined') {
   const $=id=>document.getElementById(id);
   const client=createTrainerClient();
+  let friendshipNotices=0,inboxVersion=0,inboxTimer,inboxReading=false;
+  function showNotices(){
+    const invites=client.authenticated?(battlePvp?.social.status.invites.length??0):0;
+    const total=friendshipNotices+invites;
+    const requests=friendshipNotices===1?'1 solicitud pendiente':friendshipNotices+' solicitudes pendientes';
+    const battles=invites===1?'1 invitación de combate':invites+' invitaciones de combate';
+    const label=total?'Amigos · '+requests+' · '+battles:'Amigos';
+    $('social-count').hidden=!total;
+    $('social-count').textContent=total?String(total):'';
+    $('b-social').setAttribute('aria-label',label);
+    const announcement=total?label:'';
+    if($('social-alert').textContent!==announcement)$('social-alert').textContent=announcement;
+  }
+  async function refreshInbox(){
+    if(!client.authenticated||document.hidden||inboxReading)return;
+    const current=inboxVersion;
+    inboxReading=true;
+    try{
+      const data=await client.socialInbox();
+      if(current===inboxVersion&&client.authenticated){friendshipNotices=data.requests;showNotices()}
+    }catch{}finally{inboxReading=false}
+  }
+  document.addEventListener('visibilitychange',refreshInbox);
+  document.addEventListener('trainer-social-updated',refreshInbox);
+  document.addEventListener('trainer-social-online',showNotices);
   let rankedUi;
   function showRanked(){
     void (rankedUi??=import('./assets/ranked.mjs').then(({setupRanked})=>setupRanked(client,{
@@ -4574,6 +4680,17 @@ if(typeof document!=='undefined') {
   }
   document.addEventListener('trainer-ranked-view',showRanked);
   if(curView==='ranked')showRanked();
+  let socialUi;
+  function showSocial(){
+    void (socialUi??=import('./assets/social.mjs?v=20').then(({setupSocial})=>setupSocial(client,{
+      visible:()=>curView==='social',league:()=>view('trainer'),open:code=>view('social',code),
+      sprite:id=>mini(id),online:()=>battlePvp?.social
+    }))).then(ui=>ui.show(socialTarget)).catch(()=>{$('social-status').textContent='No se pudo abrir Amigos.'});
+  }
+  document.addEventListener('trainer-social-view',showSocial);
+  const socialLink=/^#\/social(?:\/([a-f0-9]{24}))?$/.exec(location.hash);
+  if(curView==='social')showSocial();
+  else if(socialLink){view('social',socialLink[1]);hideSplash()}
   trainerBattleTicket=()=>client.authenticated?client.battleTicket().then(data=>data.ticket):null;
   const auth=$('trainer-auth'),profile=$('trainer-profile'),service=$('trainer-service');
   const loginFields=$('trainer-login-fields'),registerFields=$('trainer-register-fields');
@@ -4643,6 +4760,10 @@ if(typeof document!=='undefined') {
 
     $('trainer-created').textContent='Cuenta creada · '+new Intl.DateTimeFormat('es',{dateStyle:'long'}).format(identity.createdAt);
     auth.hidden=true;profile.hidden=false;
+    clearInterval(inboxTimer);
+    inboxTimer=setInterval(refreshInbox,30_000);
+    void refreshInbox();
+    if(curView==='social')showSocial();
     if(identity.progressKey)void loadProgress().then(ui=>ui.activate(identity.progressKey,client));
     service.textContent='Sesión activa en este navegador. Al recargar, tendrás que iniciar sesión de nuevo.';
   }
@@ -4672,7 +4793,9 @@ if(typeof document!=='undefined') {
     }
   }
   function stopCloud(){
+    clearInterval(inboxTimer);inboxVersion++;friendshipNotices=0;showNotices();
     document.dispatchEvent(new Event('trainer-ranked-logout'));
+    document.dispatchEvent(new Event('trainer-social-logout'));
     $('team-showdown').value='';$('team-comp-status').textContent='';
     savedCard=null;void loadProgress().then(ui=>ui.activate(null,client));loginForm.reset();registerForm.reset();cardForm.reset();
     editor?.clear();cardForm.hidden=true;$('league-activity').textContent='';

@@ -4,6 +4,7 @@ import {CosmosClient} from '@azure/cosmos';
 import {AzureCliCredential} from '@azure/identity';
 import {createProgressionResults} from '../online/progression-results.mjs';
 import {creditMatch,equipReward} from '../online/progression-store.mjs';
+import {createSocial,socialCode} from '../online/social.mjs';
 import {createRanked} from '../online/ranked.mjs';
 import {createCosmosStore} from '../online/store.mjs';
 
@@ -33,7 +34,9 @@ export async function checkCosmosRanked(store,step,run){
   const accounts=(id,rival)=>['account','stats','progress-rival:'+rival,'progress-match:'+match,'progress-match:'+casual];
   const rankDocs=[match,draw,'progress:'+match,'rollback-check','rating:'+a,'rating:'+b,
     `pair:individual:${a}:${b}`,`pair:vgc:${a}:${b}`];
-  const fixtures=new Map([[a,accounts(a,b)],[b,accounts(b,a)],[casualPk,[casual,match]],[rankedPk,rankDocs]]);
+  const socialPk='smoke-social:'+run;
+  const social=createSocial({store,partition:socialPk,now:()=>at});
+  const fixtures=new Map([[a,accounts(a,b)],[b,accounts(b,a)],[casualPk,[casual,match]],[rankedPk,rankDocs],[socialPk,parties.map(socialCode)]]);
   const list=pk=>store.query({query:'SELECT c.id FROM c WHERE c.pk = @pk',parameters:[{name:'@pk',value:pk}]},pk);
   const owner=pk=>store.get(markerId,pk);
   const owned=(pk,marker)=>assert.ok(marker?.type===markerType&&marker.run===run&&marker.pk===pk,'La partición carece de la marca de esta ejecución.');
@@ -55,12 +58,16 @@ export async function checkCosmosRanked(store,step,run){
     }));
     const errors=checks.filter(check=>check.status==='rejected');
     if(errors.length)throw new AggregateError(errors.map(check=>check.reason),'Limpieza sin confirmar.');
-    return 'Limpieza verificada en las cuatro particiones de prueba.';
+    return 'Limpieza verificada en las cinco particiones de prueba.';
   }
   if(step==='seed'){
     for(const pk of fixtures.keys())assert.equal((await list(pk)).length,0,'El identificador de ejecución ya se usó.');
     for(const pk of fixtures.keys())await store.create({id:markerId,pk,type:markerType,run});
     for(const pk of parties)await store.create({id:'account',pk,userId:pk,type:'phase-check-account',status:'active'});
+    for(const id of parties)await social.change(id,{action:'settings',privacy:{
+      alias:id===a?'Costa':'Sierra',avatar:25,theme:'mar',public:id===a,requests:true,presence:false,invites:true
+    }});
+    await social.change(a,{action:'request',code:socialCode(b)});
     await outbox.record(casual,parties,1,at);
     const saved=await ranked.record(result);
     assert.equal(saved.progression,true);
@@ -105,7 +112,16 @@ export async function checkCosmosRanked(store,step,run){
     .every(value=>value.rewards.length===1&&value.rewards[0]==='ranked-bronze'));
   assert.equal((await store.get('stats',a)).progress.earned['ranked-bronze'],end);
   assert.equal((await equipReward(store,a,'badge','ranked-bronze-badge',end)).equipped.badge,'ranked-bronze-badge');
-  return 'Relectura, historial, entregas únicas, recompensas y equipamiento verificados.';
+  const aCode=socialCode(a),bCode=socialCode(b);
+  assert.equal((await social.profile(aCode)).alias,'Costa');
+  assert.equal((await social.inbox(b)).requests,1);
+  await Promise.all([social.change(b,{action:'accept',code:aCode}),social.change(b,{action:'accept',code:aCode})]);
+  assert.deepEqual((await social.overview(a)).friends.map(friend=>friend.code),[bCode]);
+  assert.equal((await social.inbox(b)).requests,0);
+  await social.change(b,{action:'block',code:aCode});
+  assert.deepEqual((await social.overview(a)).friends,[]);
+  await assert.rejects(social.profile(aCode,b),{statusCode:404});
+  return 'Relectura, entregas únicas, recompensas, amistad y bloqueo verificados.';
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){

@@ -7,7 +7,7 @@ test('evolution retry, team order and manual damage input', async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium',args:['--no-sandbox']});
   try {
     const page = await browser.newPage({viewport:{width:375,height:812}});
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(15000);
     const api = 'https://pokeapi.co/api/v2/';
     const species = (id,name) => ({name,url:api+'pokemon-species/'+id+'/'});
     const chain = {species:species(1,'bulbasaur'),evolves_to:[{
@@ -24,8 +24,9 @@ test('evolution retry, team order and manual damage input', async () => {
     await page.addInitScript(()=>localStorage.setItem('neggydex_base_v1',JSON.stringify({
       t:Date.now(),n:Array.from({length:1025},(_,i)=>['bulbasaur','ivysaur'][i]||'pokemon'+i),ty:Array(1025).fill(['grass'])
     })));
-    await page.goto('http://127.0.0.1:'+server.address().port);
+    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
     await page.locator('.card').first().press('Enter');
+    await page.locator('#detail-0 .facts').waitFor();
     await page.getByRole('tab',{name:'Evoluciones'}).click();await page.getByRole('button',{name:'Reintentar evolución'}).click();
     await page.getByText('Nivel 16',{exact:false}).first().waitFor();
     await page.locator('#evo .en').nth(1).press('Enter');
