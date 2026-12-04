@@ -16,6 +16,15 @@ export class Session {
   host = null;
   match = null;
 
+  chat(id,msg,now=Date.now()){
+    const player=this.players.get(id),m=this.match;
+    check(player && m && !m.state.over && msg.match===m.id && Object.values(m.sides).includes(id),'Chat fuera de combate.');
+    check(typeof msg.text==='string' && msg.text.trim().length>0 && msg.text.length<=240 && !/[\u0000-\u001f\u007f]/u.test(msg.text),'Mensaje inválido.');
+    check(now-(player.lastChat??-Infinity)>=850,'Espera antes de enviar otro mensaje.');
+    player.lastChat=now;
+    return {type:'chat',match:m.id,from:id,text:msg.text.trim()};
+  }
+
   snapshot(id) {
     const m=this.match;
     const base={type:'state',id,host:this.host,

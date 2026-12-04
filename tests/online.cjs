@@ -122,6 +122,14 @@ test('online WebSocket challenges, private rooms, simultaneous battles and remat
   assert.notEqual(left.room,local.room);
   const [game,other]=await Promise.all([startRoom(a,b,left,right),startRoom(c,d,local,remote)]);
   assert.notEqual(game.match.id,other.match.id);
+  a.send('chat',{room:left.room,match:game.match.id,from:right.id,text:' <b>Hola</b> '});
+  const message=await b.take('chat');
+  assert.equal(message.from,left.id);
+  assert.equal(message.text,'<b>Hola</b>');
+  a.send('chat',{room:left.room,match:game.match.id,text:'otro'});
+  assert.match((await a.take('chat-error')).message,/Espera/);
+  d.send('chat',{room:left.room,match:game.match.id,text:'otro'});
+  assert.match((await d.take('chat-error')).message,/Sala/);
   assert.equal(game.match.state.p.team.length,6);
   assert.equal(game.match.state.p.team[0].hp,181);
   const [first,second]=await Promise.all([
@@ -245,6 +253,13 @@ test('two browsers open Online PvP and play in the existing arena over real HTTP
   await a.getByRole('button',{name:'Iniciar partida'}).click();
   await b.getByLabel('Velocidad',{exact:true}).selectOption('instant');
   await a.getByLabel('Velocidad',{exact:true}).selectOption('fast');
+  await a.locator('#lan-chat summary').click();
+  await a.getByLabel('Mensaje al rival').fill('<b>Durante el combate</b>');
+  await a.getByLabel('Mensaje al rival').press('Enter');
+  await b.locator('#lan-unread').filter({hasText:'(1)'}).waitFor();
+  await b.locator('#lan-chat summary').click();
+  assert.match(await b.locator('#lan-messages').innerText(),/Rojo · <b>Durante el combate<\/b>/);
+  assert.equal(await b.locator('#lan-messages b').count(),0);
   await b.reload({waitUntil:'domcontentloaded'});
   await b.locator('#bt-ctl .mc').first().waitFor();
   assert.equal(await b.getByLabel('Velocidad',{exact:true}).inputValue(),'instant');

@@ -36,6 +36,7 @@ class MemoryStore {
     if(pk!==undefined) rows=rows.filter(item=>item.pk===pk);
     if(params['@userId']) rows=rows.filter(item=>item.userId===params['@userId']);
     if(params['@type']) rows=rows.filter(item=>item.type===params['@type']);
+    if(spec.query?.includes('SELECT TOP 20'))rows=rows.sort((a,b)=>a.at-b.at).slice(0,20);
     return structuredClone(rows);
   }
   async batch(pk,operations) {
@@ -265,6 +266,7 @@ test('trainer can sign in, customize the card and reopen it in a new session',as
   const page=await browser.newPage({reducedMotion:'reduce'});
   await page.route('https://**/*',async route=>{
     const url=new URL(route.request().url());
+    if(url.hostname==='raw.githubusercontent.com' && url.pathname.endsWith('.png'))return route.fulfill({path:require('node:path').join(__dirname,'../prototipos/pokedex/sprites/7.png'),headers:{'Access-Control-Allow-Origin':'*','Content-Type':'image/png'}});
     if(!url.pathname.startsWith('/api/trainer/'))return route.abort();
     const response=await route.fetch({url:base+url.pathname,headers:{...route.request().headers(),Origin:'https://neggy.dev','X-Forwarded-Proto':'https'}});
     await route.fulfill({response,headers:{...response.headers(),'Access-Control-Allow-Origin':base}});
@@ -279,20 +281,40 @@ test('trainer can sign in, customize the card and reopen it in a new session',as
     await page.locator('#trainer-card').waitFor();
   }
   await login();
+  await page.locator('#card-edit').click();
+  await page.getByLabel('Nombre en la tarjeta').fill('Descartar');
+  await page.locator('#card-cancel').click();
+  assert.equal(await page.locator('#trainer-name').textContent(),'bruma');
+  await page.locator('#card-edit').click();
   await page.getByLabel('Nombre en la tarjeta').fill('Marea');
   await page.getByLabel(/Pokémon de la tarjeta/).fill('7');
   await page.getByLabel(/Pokémon de la tarjeta/).press('Enter');
-  await page.getByLabel('Diseño regional').selectOption('Sinnoh');
-  assert.equal(await page.locator('#trainer-card').getAttribute('data-region'),'Sinnoh');
-  await page.getByLabel('Color',{exact:true}).selectOption('coral');
+  await page.getByLabel('Región de origen').selectOption('Sinnoh');
+  assert.equal(await page.getByLabel('Región de origen').inputValue(),'Sinnoh');
+  await page.getByLabel('Paleta base').selectOption('coral');
+  await page.locator('#league-options summary').filter({hasText:'Composición'}).click();
+  await page.locator('button[data-key=layout][data-value=Campo]').click();
   await page.getByRole('button',{name:'Guardar tarjeta'}).click();
   await page.getByText('Tarjeta guardada.').waitFor();
   await page.getByRole('button',{name:'Cerrar sesión'}).click();
   await login();
   assert.equal(await page.locator('#trainer-name').textContent(),'Marea');
-  assert.equal(await page.locator('#trainer-card').getAttribute('data-theme'),'coral');
-  assert.equal(await page.locator('#trainer-card').getAttribute('data-region'),'Sinnoh');
-  assert.match(await page.locator('#trainer-sprite').getAttribute('src'),/\/7\.png$/);
+  assert.equal(await page.getByLabel('Paleta base').inputValue(),'coral');
+  assert.equal(await page.getByLabel('Región de origen').inputValue(),'Sinnoh');
+  assert.equal(await page.locator('[name=avatarPokemon]').inputValue(),'7');
+  assert.equal(await page.locator('button[data-key=layout][data-value=Campo]').getAttribute('aria-pressed'),'true');
+  for(const width of [1440,768,390]){
+    await page.setViewportSize({width,height:900});
+    for(const theme of ['light','dark']){
+      await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(process.env.LEAGUE_CAPTURES){await page.locator('#trainer-profile').screenshot({path:require('node:path').join(process.env.LEAGUE_CAPTURES,width+'-'+theme+'.png')})}
+      await page.locator('#card-flip').click();
+      const download=page.waitForEvent('download',{timeout:5000});
+      await page.locator('#card-png').click();
+      assert.equal((await download).suggestedFilename(),'neggydex-tarjeta.png');
+    }
+  }
   await page.evaluate(()=>{btMode('pvp');btStart()});
   assert.equal(await page.locator('#lan-panel').evaluate(panel=>panel.hidden),false);
   await Promise.all([page.waitForNavigation(),page.locator('#trainer-logout').click()]);
@@ -419,7 +441,7 @@ test('two browsers import guest data and recover pending favorites without leaki
   assert.equal(await mobile.evaluate(()=>BT.team[0]?.id),7);
   assert.equal(await mobile.evaluate(()=>localStorage.getItem(BK)),oldBattle);
   await mobile.locator('#b-trainer').click();
-  await mobile.locator('#trainer-profile summary').click();
+  await mobile.getByText('Ajustes y seguridad',{exact:true}).click();
   await mobile.getByLabel('Contraseña actual').fill('sin-enviar');
   interrupted=true;
   await mobile.evaluate(()=>favToggle(1));
@@ -436,7 +458,7 @@ test('two browsers import guest data and recover pending favorites without leaki
   });
   await mobile.locator('#cloud-sync').click();
   await started;
-  await mobile.locator('#trainer-profile summary').click();
+  await mobile.getByText('Ajustes y seguridad',{exact:true}).click();
   await mobile.locator('#trainer-logout').click();
   await mobile.locator('#trainer-login-form').waitFor();
   delayRead=null;
@@ -449,7 +471,7 @@ test('two browsers import guest data and recover pending favorites without leaki
   await mobile.locator('#trainer-login-name').fill('Isla');
   await mobile.locator('#trainer-login-password').fill(password);
   await mobile.locator('#trainer-login-form button').click();
-  await mobile.locator('#trainer-profile summary').click();
+  await mobile.getByText('Ajustes y seguridad',{exact:true}).click();
   await mobile.getByLabel('Contraseña actual').fill(password);
   await mobile.getByLabel('Contraseña nueva').fill('nueva-isla-segura-2026');
   await mobile.getByRole('button',{name:'Cambiar contraseña'}).click();
@@ -537,4 +559,197 @@ test('Azure Client-IP rate limits normalize ports and ignore untrusted headers',
   assert.equal(await submit(azureV4,'10.0.0.12','[::ffff:198.51.100.2]:2000'),429);
   assert.equal(await submit(azureV4,'10.0.0.12','198.51.100.3:2000'),201);
   assert.equal(await submit(unknown,'10.0.0.12',undefined,'203.0.113.12'),429);
+});
+
+test('card designs isolate private fields and validate artwork at the account boundary',async()=>{
+  const {defaultDesign}=await import('../online/card-design.mjs');
+  const {accounts}=await setup();
+  const {session}=await accounts.register('CardDemo',password);
+  const card={displayName:'Luna',avatarPokemon:25,cardTheme:'mar',design:{...defaultDesign}};
+  for(const change of [{trainer:'https://example.org/a.png'},{color:'red'},{title:'DEV'},{x:-1},{scale:1.5},{shiny:'yes'},{form:10034},{script:'unused'}]){
+    await assert.rejects(accounts.saveCard(session.token,{...card,design:{...card.design,...change}}),{statusCode:400});
+  }
+  await accounts.saveCard(session.token,card);
+  const saved=await accounts.saveCard(session.token,{version:1,displayName:'Luna',avatarPokemon:7,cardTheme:'mar'});
+  assert.deepEqual(saved.design,card.design);
+});
+
+test('progression preserves provenance, account ownership and idempotent rewards',async t=>{
+  const {store,accounts,createTrainerApi}=await setup();
+  const {createProgression}=await import('../online/progression-service.mjs');
+  const {creditMatch}=await import('../online/progression-store.mjs');
+  const a=await accounts.register('ProgresoA',password),b=await accounts.register('ProgresoB',password);
+  const old=process.env.TRAINER_FOUNDER_ID;
+  process.env.TRAINER_FOUNDER_ID=a.account.userId;
+  t.after(()=>{if(old===undefined)delete process.env.TRAINER_FOUNDER_ID;else process.env.TRAINER_FOUNDER_ID=old});
+  let now=Date.now();
+  const progression=createProgression({store,accounts,now:()=>now});
+  const server=createServer(createTrainerApi({accounts,progression,requireHttps:false})).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const root='http://127.0.0.1:'+server.address().port+'/api/trainer/progression';
+  const request=(session,body,path='')=>fetch(root+path,{
+    method:body===undefined?'GET':'POST',
+    headers:{...(session?{Authorization:'Bearer '+session.token}:{}),'Content-Type':'application/json'},
+    body:body===undefined?undefined:JSON.stringify(body)
+  });
+  assert.equal((await request(null)).status,401);
+  assert.equal((await request(b.session,{equip:{kind:'title',id:'dev'}})).status,400);
+  assert.equal((await request(b.session,{activity:['competitive:win']})).status,400);
+  assert.equal((await request(b.session,{verified:{wins:99},activity:['dex:1']})).status,400);
+  assert.equal((await request(b.session,{equip:{kind:'intro',id:'league-intro'}})).status,400);
+  const boot=await (await request(a.session)).json();
+  assert.ok(boot.earned.dev);
+  assert.equal((await (await request(a.session,{equip:{kind:'title',id:'dev'}})).json()).equipped.title,'dev');
+  assert.equal(boot.level,1);
+  const discoveries=Array.from({length:12},(_,i)=>'dex:'+(i+1));
+  await store.delete('stats',b.account.userId);
+  const body={activity:discoveries};
+  await Promise.all([request(b.session,body),request(b.session,body)]);
+  const bProgress=await (await request(b.session)).json();
+  assert.equal(bProgress.experience,36);
+  assert.ok(bProgress.earned.route);
+  assert.equal(boot.earned.route,undefined);
+  assert.equal((await request(b.session,{equip:{kind:'title',id:'specialist'}})).status,400);
+  assert.equal((await (await request(b.session,{equip:{kind:'frame',id:'route-frame'}})).json()).equipped.frame,'route-frame');
+
+  const {ticket}=await (await request(a.session,{},'/ticket')).json();
+  assert.equal((await progression.verify(await progression.consume(ticket))).account.userId,a.account.userId);
+  assert.equal(await progression.consume(ticket),null);
+  const expiring=progression.ticket(await accounts.authenticate(a.session.token));now+=45001;
+  assert.equal(await progression.consume(expiring),null);
+  const ai=await accounts.authenticate(a.session.token),bi=await accounts.authenticate(b.session.token);
+  const credit=(id,won)=>creditMatch(store,ai.account.userId,bi.account.userId,id,won,now);
+  await Promise.all([credit('match-a',true),credit('match-a',true)]);
+  await credit('match-b',false);
+  const ri=await accounts.login('progresoa',password);
+  const settled=await (await request(ri.session)).json();
+  assert.deepEqual(settled.verified,{matches:2,wins:1,rivals:1,rivalWins:1});
+  assert.equal(settled.experience,100);
+  delete process.env.TRAINER_FOUNDER_ID;
+  const revoked=await (await request(ri.session)).json();
+  assert.equal(revoked.earned.dev,undefined);
+  assert.equal(revoked.equipped.title,undefined);
+  const revokedTicket=await (await request(ri.session,{},'/ticket')).json();
+  assert.equal((await progression.consume(revokedTicket.ticket)).presentation.title,undefined);
+  await accounts.logout(a.session.token);
+  assert.equal(await progression.verify(ai),null);
+  await accounts.deleteAccount(ri.session.token);
+  assert.equal(await store.get('progress-match:match-a',ai.account.userId),null);
+});
+
+test('server awards a completed Online competitive battle to the two ticket owners',{timeout:15000},async t=>{
+  const {WebSocket}=require('ws');
+  const {createOnlineServer}=await import('../online/server.mjs');
+  const {store,accounts}=await setup();
+  const create=store.create.bind(store);
+  let releaseWrite,writing;
+  const waitingForWrite=new Promise(resolve=>writing=resolve);
+  const holdResult=new Promise(resolve=>releaseWrite=resolve);
+  t.after(releaseWrite);
+  store.create=async doc=>{
+    if(doc.type==='progress-result'){writing(doc);await holdResult}
+    return create(doc);
+  };
+  const a=await accounts.register('LigaRojo',password),b=await accounts.register('LigaAzul',password);
+  const server=createOnlineServer({trainerEnabled:true,trainerStore:store,trustHttpsProxy:true}).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const host='127.0.0.1:'+server.address().port,origin='https://neggy.dev';
+  async function connect(account,name){
+    const res=await fetch('http://'+host+'/api/trainer/progression/ticket',{
+      method:'POST',headers:{Origin:origin,Authorization:'Bearer '+account.session.token,'X-Forwarded-Proto':'https'}
+    });
+    assert.equal(res.status,200);
+    const {ticket}=await res.json();
+    const ws=new WebSocket('ws://'+host+'/ws',{origin});
+    t.after(()=>ws.terminate());
+    const inbox=[];
+    ws.on('message',data=>inbox.push(JSON.parse(data)));
+    await once(ws,'open');
+    const send=(type,body={})=>ws.send(JSON.stringify({type,...body}));
+    async function take(type,check=()=>true){
+      for(let i=0;i<240;i++){
+        const error=inbox.find(msg=>msg.type==='error');
+        assert.equal(error,undefined,error?.message);
+        const index=inbox.findIndex(msg=>msg.type===type&&check(msg));
+        if(index!==-1)return inbox.splice(0,index+1).at(-1);
+        await new Promise(resolve=>setTimeout(resolve,10));
+      }
+      assert.fail(name+' esperaba '+type);
+    }
+    send('hello',{name,ticket});
+    await take('directory');
+    return {send,take,inbox};
+  }
+  const red=await connect(a,'LigaRojo'),blue=await connect(b,'LigaAzul');
+  red.send('private');
+  const {code}=await red.take('directory',m=>m.code);
+  blue.send('code',{code});
+  const [left,right]=await Promise.all([red.take('state'),blue.take('state')]);
+  const format='gen9bssregi',room=left.room;
+  red.send('ready',{room,ready:true,competitive:format,team:[445,51,450].map(id=>({id,moves:['earthquake'],evs:{atk:252}}))});
+  blue.send('ready',{room,ready:true,competitive:format,team:[129,349,298].map(id=>({id,moves:['splash']}))});
+  await red.take('state',s=>s.players.every(p=>p.ready));
+  red.send('start',{room,rival:right.id,format});
+  const results=predicate=>Promise.all([red.take('state',predicate),blue.take('state',predicate)]);
+  let boards=await results(s=>s.match);
+  let replacement=2;
+  for(let turn=0;turn<8&&!boards[0].match.state.over;turn++){
+    const revision=boards[0].match.revision;
+    for(const [i,p] of [red,blue].entries()){
+      const match=boards[i].match,req=match.request;
+      if(!req||req.wait)continue;
+      const choice=req.teamPreview?'team 123':req.forceSwitch?'switch '+replacement++:'move 1';
+      p.send('action',{room,match:match.id,revision,kind:'competitive',choice});
+    }
+    const updated=results(s=>s.match?.revision>revision);
+    const doc=await Promise.race([updated.then(()=>null),waitingForWrite]);
+    if(doc){
+      assert.deepEqual(doc.players,[a.account.userId,b.account.userId]);
+      assert.equal(doc.winner,0);
+      assert.ok([red,blue].every(player=>player.inbox.every(msg=>!msg.match?.state.over)));
+      releaseWrite();
+    }
+    boards=await updated;
+  }
+  assert.equal(boards[0].match.state.over,'p');
+  await Promise.all([red.take('progression'),blue.take('progression')]);
+  const winner=(await store.get('stats',a.account.userId)).progress.verified;
+  const rival=(await store.get('stats',b.account.userId)).progress.verified;
+  assert.deepEqual(winner,{matches:1,wins:1,rivals:1,rivalWins:1});
+  assert.deepEqual(rival,{matches:1,wins:0,rivals:1,rivalWins:0});
+  assert.equal(await store.get(boards[0].match.id,'progression-results'),null);
+});
+
+test('a restarted server recovers a durable result after one account has already received it',async t=>{
+  const {createProgressionResults}=await import('../online/progression-results.mjs');
+  const {creditMatch}=await import('../online/progression-store.mjs');
+  const {createOnlineServer}=await import('../online/server.mjs');
+  const {store,accounts}=await setup();
+  const a=(await accounts.register('ReinicioA',password)).account.userId;
+  const b=(await accounts.register('ReinicioB',password)).account.userId;
+  const id='match-restart',at=Date.now();
+  const results=createProgressionResults(store);
+  await Promise.all([results.record(id,[a,b],0,at),results.record(id,[a,b],0,at)]);
+  await assert.rejects(results.record(id,[a,b],1,at),{statusCode:409});
+  await creditMatch(store,a,b,id,true,at);
+  // Start with a new store instance and an empty in-memory server.
+  const restarted=new MemoryStore();
+  restarted.documents=new Map(structuredClone([...store.documents]));
+  const server=createOnlineServer({trainerEnabled:true,trainerStore:restarted}).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  for(let i=0;i<100&&await restarted.get(id,'progression-results');i++){
+    await new Promise(resolve=>setTimeout(resolve,10));
+  }
+  assert.equal(await restarted.get(id,'progression-results'),null);
+  assert.deepEqual((await restarted.get('stats',a)).progress.verified,{matches:1,wins:1,rivals:1,rivalWins:1});
+  assert.deepEqual((await restarted.get('stats',b)).progress.verified,{matches:1,wins:0,rivals:1,rivalWins:0});
+  const replay=createProgressionResults(restarted);
+  await replay.record(id,[a,b],0,at);
+  await Promise.all([replay.recover(),replay.recover()]);
+  assert.equal(await restarted.get(id,'progression-results'),null);
+  assert.equal((await restarted.get('stats',a)).progress.verified.matches,1);
+  assert.equal((await restarted.get('stats',b)).progress.verified.matches,1);
 });

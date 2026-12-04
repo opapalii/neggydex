@@ -111,3 +111,100 @@ La fuente de las restricciones es el conjunto histórico de formatos incluido en
 | Móvil | [Selección](competitive-phase14/390-light-vgc.jpg) · [Arena](competitive-phase14/390-light-arena.jpg) | [Selección](competitive-phase14/390-dark-vgc.jpg) · [Arena](competitive-phase14/390-dark-arena.jpg) |
 
 **Pendientes.** La práctica VGC no incluye hojas abiertas completas, reloj de torneo ni series al mejor de tres. Las partidas de práctica tienen un límite de 120 turnos. Hay sucesos poco frecuentes del protocolo que aún carecen de animación o texto propio. El clima y el terreno muestran el tiempo transcurrido cuando la duración depende de información privada. La pérdida del canal LAN sigue requiriendo otra sesión. Online conserva la partida en memoria y no la recupera tras un reinicio. El combate libre mantiene los límites del motor de la fase 13. Azure y Cosmos en producción quedan fuera de esta verificación.
+
+## Fase 16.1 · Perfil de entrenador
+
+Tres [prototipos navegables](../prototipos/entrenador/index.html) con 40 avatares de Showdown y datos de muestra. La integración con cuentas, el branding global y la limpieza visual quedan pendientes de la elección artística. [Capturas, comprobaciones, créditos y alcance de las fases siguientes](trainer-phase16/README.md).
+
+### 16A · Punto de recuperación
+
+Trainer League aprobado y recuperado en el commit local 2f81884 de feature/trainer-profile-overhaul. Incluye la tarjeta de cuenta, editor, galería ampliada, arte local, exportación PNG, validación del servidor, aviso legal y logo del .ico. Hay capturas del perfil con datos de prueba en [tres anchuras y dos temas](trainer-league/). El perfil conserva la autenticación existente. [Opciones para conservar la sesión y alcance de las pruebas](trainer-league/README.md).
+
+La última corrida conjunta tuvo 84 casos, 82 aprobados, un timeout en la victoria de WebRTC y un caso VGC LAN omitido por configuración de Firefox. La repetición aislada de ambos casos pasó, con Firefox explícito para VGC. Conviene volver a vigilar ese timeout en 16I. Las capturas son de una cuenta de prueba local.
+
+### 16B · Elección global pendiente
+
+Consultado con el comando local de listado el catálogo de Hallmark 2.0.0 (50 temas). Selección sugerida: Cobalt para la carcasa de consola y la navegación, Sport para la Liga, Arcade para los minijuegos, Furrow para las rutas, Blueprint para el constructor y Almanac para la Pokédex. El usuario elegirá base, acentos e intensidad antes de 16C. Mantener el logo del .ico, el pixel art auténtico y Trainer League.
+
+Las seis guías solicitadas están accesibles. Hallmark ofrece operaciones separadas para listar, generar, descargar y activar hooks; para esta selección se ejecutó únicamente el listado. El lanzador Windows de Impeccable contempla descargar y verificar un motor mediante SHA-256. Se consultó su guía local. Se conservaron los procesos Playwright existentes. Las nueve librerías gráficas figuran en el manifiesto del directorio personal; Puppeteer Core y Lighthouse están instalados globalmente. Antes de incorporar una dependencia comprobar paquete oficial, licencia, peso y compatibilidad en el punto de uso.
+
+**Decisión posterior.** Se aprobó Cobalt como identidad común, con Furrow para navegación, Sport para la Liga y el combate, Arcade para minijuegos, Blueprint para equipos y calculadora, y Almanac para la Pokédex. La intensidad media quedó como valor inicial. Los resultados de la implementación figuran a continuación.
+
+### 16C–16I · Consola Cobalt
+
+| Subfase | Cambio en la rama |
+| --- | --- |
+| 16C · Navegación | Carcasa Cobalt, selección de ruta Furrow y acentos por sección. Intensidades baja, media y alta con media inicial. |
+| 16D · Combate y audio | El motor conserva la autoridad. La presentación utiliza los eventos de combate, efectos elementales, GSAP bajo demanda y audio sintetizado con volúmenes independientes. |
+| 16E · Chat | Canal privado de partida en WebRTC y WebSocket. El anfitrión o servidor identifica al emisor. Validación de sala, partida, longitud y frecuencia. Panel plegable, contador, silencio y bloqueo locales. |
+| 16F · Equipos | Ordenación con SortableJS y flechas, selector de seis puestos y edición de objeto, habilidad, naturaleza, EV e IV. La validación competitiva y la importación/exportación siguen usando Showdown. |
+| 16G · Arcade | Modo experto, ajustes de intentos y exposición, selección de especies recientes, puntos y rachas. Se mantienen los récords locales anteriores. |
+| 16H · Integración | Acceso a fichas desde favoritos y equipo destacado del perfil y desde la calculadora. Los resultados distinguen los giros de daño suficientes para debilitar al defensor. |
+| 16I · Verificación | Revisión de ambos temas, contraste, teclado, caché de módulos, regresión multijugador y auditoría local. |
+
+**Comparación visual.** Seis secciones, dos temas y tres anchuras, con la misma muestra de especies y el movimiento reducido. Las capturas usan datos locales y la vista de perfil de invitado. El guion bloquea las peticiones externas, por lo que algunas imágenes remotas no aparecen en estas láminas.
+
+| Anchura | Inicio (77c6935) | Resultado |
+| --- | --- | --- |
+| 390 px | [Antes](experience-16/77c6935-390.jpg) | [Después](experience-16/actual-390.jpg) |
+| 768 px | [Antes](experience-16/77c6935-768.jpg) | [Después](experience-16/actual-768.jpg) |
+| 1440 px | [Antes](experience-16/77c6935-1440.jpg) | [Después](experience-16/actual-1440.jpg) |
+
+**Correcciones de la revisión.** Se ajustó el contraste de la arena, los controles de dificultad y los enlaces en modo claro. Una prueba con un módulo antiguo en caché detectó versiones distintas en el cliente PvP y su grafo de dependencias. Se sincronizaron las URL de los módulos del combate en v6. Las pruebas nuevas comprueban el límite total de EV, la identidad y el aislamiento de sala del chat y la entrega con Enter entre dos navegadores.
+
+**Resultado de las pruebas.** 84/84 en la suite completa, sin omisiones, incluidos Offline, LAN con Firefox y Online con Chromium. Después de endurecer la lectura de EV e IV de borradores se repitieron los tres casos de edición, cálculo y persistencia, todos aprobados. En las 72 capturas comparativas no se registraron excepciones de página ni desbordamientos horizontales.
+
+**Medición local.** Lighthouse 13.7.0 con Puppeteer Core, portada móvil, caché vacía, servidor estático local y peticiones externas bloqueadas. Tras ajustar el contraste del panel legal, accesibilidad 100/100, rendimiento 53/100, LCP 17,4 s y CLS 0. La primera carga continúa siendo el punto débil en esta simulación. La medición excluye CDN, compresión de producción, disponibilidad de sprites remotos y latencia real del servicio. Los cambios se conservan exclusivamente en la rama de trabajo.
+
+## Fase 17 · Progresión y recompensas
+
+Punto de partida 2e96f5c en feature/trainer-profile-overhaul. Se recuperó el pasaporte previsto por Trainer League y el título exclusivo del fundador. La barra usa una curva acumulada de 50 × (nivel − 1)² EXP. La EXP personal se concede una vez por especie, marca de Arcade, modalidad de práctica e hito aplicable. La EXP competitiva cuenta el primer combate y la primera victoria por rival distinto. El contador de combates verificados incluye las revanchas válidas.
+
+| Subfase | Resultado |
+| --- | --- |
+| 17A | Estado versionado por ETag en el documento de estadísticas de la partición de cuenta. |
+| 17B | EXP, nivel y contadores personales. Tickets Online de un solo uso con 45 segundos de vigencia. |
+| 17C | Catálogo de títulos y medallas con rareza, requisito, avance y fecha de obtención. |
+| 17D | Marco, diseño de tarjeta, insignia, fondo, variante de presentación y efecto de victoria equipables. |
+| 17E | Pasaporte en Trainer League y progreso desde Pokédex, constructor, Arcade y combate. |
+| 17F | Hoja Sport con carcasa Cobalt. Aviso de desbloqueo con audio existente y GSAP bajo demanda para intensidad alta. |
+| 17G | Verificación de permisos, idempotencia, persistencia, combate real y comprobación visual local. |
+
+La actividad personal se registra desde el navegador y se identifica como local aun cuando se sincroniza con la cuenta. Las recompensas competitivas proceden del motor Online. Se requieren dos cuentas activas distintas y un combate competitivo resuelto tras al menos tres turnos. Las rendiciones y desconexiones quedan fuera de ese cómputo. El resultado y su recibo se guardan en la misma transacción por cuenta. Los invitados tienen un pasaporte separado en el navegador. Los equipos y favoritos utilizan sus rutas actuales.
+
+Para habilitar DEV en un entorno autorizado, configurar TRAINER_FOUNDER_ID con el identificador de cuenta Cosmos ya existente. Los tickets viajan por el WebSocket existente sin exponer el token Bearer. Las compuertas actuales de API y registro siguen aplicándose. La prueba de Cosmos usa un almacén transaccional en memoria. Una caída del servidor entre el fin del combate y el guardado puede perder el resultado de progresión. No se contrató infraestructura adicional.
+
+Regresión local con almacenamiento de prueba: 86 casos aprobados, incluidos dos casos nuevos de progreso, permisos y concesión por WebSocket. Se comprobó el pasaporte de invitado y de cuenta con Chromium a 390 y 1440 px, en claro y oscuro, y la persistencia del título local al recargar. La prueba visual de DEV usa una cuenta simulada. Hallmark detectó reglas heredadas en la hoja Trainer League, entre ellas el degradado cian y violeta del título DEV que forma parte de la dirección aprobada. Se reutilizaron Web Audio, GSAP y CSS sin añadir dependencias.
+
+### 17H · Recuperación de recompensas competitivas
+
+El servidor guarda un resultado compacto en la partición progression-results del contenedor existente antes de enviar el estado final a los jugadores. El registro contiene el ID de partida, los dos identificadores de cuenta comprobados, el resultado del simulador y su fecha. Los fallos de guardado se reintentan mientras el proceso sigue vivo.
+
+El servidor recupera resultados pendientes al arrancar y tras guardar uno nuevo. Procesa lotes de hasta 20 y aplica espera progresiva ante fallos. Cada cuenta recibe su actualización y recibo de partido dentro de una transacción de su propia partición. El resultado compartido se retira cuando ambas entregas terminan. Una cuenta eliminada se omite para poder entregar la recompensa al rival. Si el primer jugador ya había cobrado, su recibo hace idempotente la recuperación. Una cuenta antigua sin documento stats lo crea en la primera actualización. Los campos de resultados competitivos se rechazan en las escrituras HTTP del cliente y DEV requiere TRAINER_FOUNDER_ID, incluso con un título guardado previamente.
+
+Cosmos ofrece transacciones dentro de una partición lógica. La entrega a dos cuentas usa dos transacciones y un registro recuperable porque sus particiones son distintas. No se crean recursos, se ajustan cuotas ni se requiere Always On. El coste adicional normal es una escritura y un borrado del registro de partida, más la consulta acotada para entregarlo. [Transacciones Cosmos](https://learn.microsoft.com/en-us/azure/cosmos-db/transactional-batch) · [Cuota gratuita](https://learn.microsoft.com/en-us/azure/cosmos-db/free-tier)
+
+Si el proceso termina antes de guardar el resultado, el combate sigue siendo volátil y el servidor aún no habrá confirmado su final. Recuperar una partida en ese punto requeriría persistir también las entradas o el estado del simulador durante el combate. Los resultados confirmados pueden recuperarse al volver a arrancar la aplicación.
+
+#### Comprobación en Cosmos DB real
+
+Usar un contenedor existente de prueba con clave /pk y permisos de datos para lectura, creación, consulta, batch y borrado. Usar COSMOS_ENDPOINT, COSMOS_DATABASE y COSMOS_CONTAINER del entorno de prueba. En un entorno con identidad administrada, omitir --azure-cli. En una estación de trabajo con Azure CLI, usar una cuenta que ya tenga permisos de datos sobre el contenedor. Los comandos generan documentos temporales aislados con el identificador de ejecución y no crean recursos de Azure.
+
+```powershell
+az login
+$run = '17h-' + [guid]::NewGuid().ToString('N')
+node scripts/check-cosmos-progression.mjs seed $run --confirm-fixtures --azure-cli
+node scripts/check-cosmos-progression.mjs recover $run --confirm-fixtures --azure-cli
+node scripts/check-cosmos-progression.mjs cleanup $run --confirm-fixtures --azure-cli
+```
+
+Seed guarda un resultado y entrega solo al primer jugador. Recover abre una conexión nueva, completa la entrega y repite el resultado en paralelo. Comprueba los recibos y contadores de ambos jugadores. Cleanup elimina únicamente los documentos del identificador de prueba, incluso si un paso anterior falla. La prueba con Cosmos real queda preparada y requiere un entorno con credenciales y permisos ya configurados.
+Regresión local: 87 pruebas aprobadas. Se repitieron los casos de permisos, recuperación tras reinicio y confirmación de partida con la escritura del resultado pausada.
+
+## Reanudación en Codex Cloud
+
+Seleccionar `opapalii/neggydex` y la rama `feature/trainer-profile-overhaul`. El punto de recuperación mínimo es `e85db69` (17H). La pull request en borrador reúne las fases 16 y 17H con base en `main`. El cambio siguiente debe continuar en esa rama y en la misma PR. [PR #29](https://github.com/opapalii/neggydex/pull/29)
+
+- El repositorio incluye el código, el lockfile, las librerías gráficas incorporadas, el simulador, el favicon, los prototipos, las capturas comparativas y el guion para validar Cosmos. El seguimiento recoge las decisiones aplicadas, incluidas las que se tomaron después de los prototipos.
+- Para repetir la suite en Linux, usar Node.js 22 o superior y ejecutar `npm ci`. Con los navegadores instalados, indicar sus binarios mediante `CHROMIUM_PATH` y `FIREFOX_PATH` y ejecutar `npm test`. La prueba competitiva LAN se omite si falta `FIREFOX_PATH`. La suite local usa datos de prueba y funciona sin credenciales de Azure.
+- La fase 16 está cerrada y la optimización adicional de carga móvil se aplazó. La comprobación pendiente es la prueba de 17H con Cosmos DB real. El entorno de prueba necesita su propia configuración y permisos de datos. Para comprobar el título exclusivo con una cuenta real también se necesita el identificador de fundador en `TRAINER_FOUNDER_ID`.

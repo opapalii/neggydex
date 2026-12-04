@@ -1,7 +1,7 @@
 // Keep this version in sync with the entry URL in index.html.
-import {Session} from './session.mjs?v=5';
-import {LanPeer} from './peer.mjs?v=5';
-import {prepareTeam} from './teams.mjs?v=5';
+import {Session} from './session.mjs?v=7';
+import {LanPeer} from './peer.mjs?v=7';
+import {prepareTeam} from './teams.mjs?v=7';
 
 const el=id=>document.getElementById('lan-'+id);
 const content=el('content');
@@ -14,7 +14,35 @@ let peer=null, role=null, session=null, state=null, queue=Promise.resolve(), pai
 let ownId, guestId, name, shownMatch, shownRevision, chosenRevision, pending=null, retry;
 const resumeKey='neggydex_battle_resume';
 
+let chatMatch=null,unread=0;
+function chatScope(match){
+  el('chat').hidden=!match;
+  if(match===chatMatch)return;
+  chatMatch=match;unread=0;el('messages').replaceChildren();el('unread').textContent='';
+  el('message').value='';el('chat').open=false;el('block').checked=false;
+}
+function chatEvent(msg){
+  if(!['chat','chat-error'].includes(msg?.type))return false;
+  if(!chatMatch)return true;
+  const system=msg.type==='chat-error',own=msg.from===state?.id;
+  const sender=state?.players.find(p=>p.id===msg.from);
+  if(!system&&(msg.match!==chatMatch||!sender||typeof msg.text!=='string'||msg.text.length>240||(!own&&el('block').checked)))return true;
+  const line=document.createElement('p'),label=document.createElement('strong');
+  label.textContent=(system?'Sistema':own?'Tú':sender.name)+' · ';
+  line.append(label,String(system?msg.message:msg.text).slice(0,240));
+  const log=el('messages');log.append(line);if(log.children.length>60)log.firstElementChild.remove();
+  log.scrollTop=log.scrollHeight;
+  if(!own&&!el('chat').open&&!el('mute').checked)el('unread').textContent='('+ ++unread+')';
+  return true;
+}
+el('mute').addEventListener('change',()=>{el('messages').setAttribute('aria-live',el('mute').checked?'off':'polite');if(el('mute').checked){unread=0;el('unread').textContent=''}});
+el('chat').addEventListener('toggle',()=>{if(el('chat').open){unread=0;el('unread').textContent=''}});
+el('compose').addEventListener('keydown',e=>e.stopPropagation());
+el('compose').addEventListener('submit',e=>{e.preventDefault();const input=el('message');
+  if(chatMatch&&input.value.trim()){send({type:'chat',match:chatMatch,text:input.value});input.value=''}
+});
 function sync() {
+  chatScope(BT.mode==='pvp'&&state?.match&&!state.match.state.over?state.match.id:null);
   const pvp=BT.mode==='pvp';
   const me=state?.players.find(p=>p.id===state.id);
   const waiting=pending!==null;
@@ -84,6 +112,11 @@ function command(id,msg) {
   const current=peer;
   queue=queue.then(async()=>{
     if(!current || current!==peer) return;
+    if(msg?.type==='chat'){
+      try{const event=session.chat(id,msg);current.send(event);chatEvent(event)}
+      catch(e){const error={type:'chat-error',message:e.message};if(id===guestId)current.send(error);else chatEvent(error)}
+      return;
+    }
     try {
       await session.receive(id,msg,id===ownId);
     } catch(e) {
@@ -116,6 +149,7 @@ function createPeer() {
     message:msg=>{
       if(session) {command(guestId,msg);return}
       if(msg?.type==='error' && typeof msg.message==='string') {reject(msg.message);return}
+      if(chatEvent(msg))return;
       if(!validState(msg)) throw Error('Estado inválido.');
       state=msg;render();
     },
@@ -276,6 +310,26 @@ function choose(match,relative){
   });
 }
 
+function renderTitles(id,players,matchId){
+  const strip=$('arena-titles');strip.replaceChildren();
+  const current=socket;
+  void loadProgress().then(ui=>{
+    if(current!==socket||state?.match?.id!==matchId)return;
+    for(const player of players){
+      const look=current?player.presentation:player.id===id?trainerLook:null;
+      const title=ui.presentationTitle(look?.title);
+      if(!title&&!look?.trainer)continue;
+      const item=document.createElement('span');
+      if(look?.style==='league-intro')item.className='league-match-intro';
+      if(typeof look?.trainer==='string'&&/^[a-z0-9-]{1,48}$/.test(look.trainer)){
+        const avatar=new Image(32,32);avatar.src='assets/trainers/'+look.trainer+'.png';avatar.alt='';
+        avatar.onerror=()=>avatar.remove();item.append(avatar);
+      }
+      item.append(player.name+(title?' / '+title:''));
+      strip.append(item);
+    }
+  }).catch(()=>{});
+}
 async function showMatch({id,players,match,disconnected}){
   const next=match.state,own=match.sides.p===id?'p':'a';
   const relative=s=>own==='p'?s:(s[0]==='p'?'a':'p')+s.slice(1);
@@ -295,6 +349,7 @@ async function showMatch({id,players,match,disconnected}){
     for(const slot of ['p','a'].flatMap(BE.slots)){
       UI.hudEl(relative(slot)).querySelector('.hud-side').textContent=players.find(p=>p.id===match.sides[teamOf(slot)])?.name||'';
     }
+    renderTitles(id,players,match.id);
     await paintBattleState(true);
     for(const slot of ['p','a'].flatMap(BE.slots)){
       const mon=BE.act(slot);
@@ -413,7 +468,7 @@ changeTransport();
 
 function onlineLeft(message,closed=false) {
   const wasInArena=!$('bt-game').hidden;
-  state=null;shownMatch=null;shownRevision=null;chosenRevision=null;pending=null;
+  chatScope(null);state=null;shownMatch=null;shownRevision=null;chosenRevision=null;pending=null;
   UI.pick({t:'abort'});UI.lock();
   el('room').hidden=true;
   if(closed) {
@@ -453,11 +508,17 @@ function showDirectory(msg) {
 function connectOnline(alias,token,deadline=Date.now()+25_000){
   const current=new WebSocket(onlineEndpoint());
   socket=current;
-  current.onopen=()=>{if(current===socket)send(token?{type:'resume',token}:{type:'hello',name:alias,resume:true})};
+  current.onopen=async()=>{
+    let ticket;
+    if(!token)try{ticket=await trainerBattleTicket?.()}catch{el('status').textContent='Conectado como invitado'}
+    if(current===socket)send(token?{type:'resume',token}:{type:'hello',name:alias,resume:true,ticket});
+  };
   current.onmessage=({data})=>{
     if(current!==socket)return;
     try {
       const msg=JSON.parse(data);
+      if(chatEvent(msg))return;
+      if(msg.type==='progression'){void loadProgress().then(ui=>ui.refresh()).catch(()=>{});return}
       if(msg.type==='directory') {
         el('error').textContent='';showDirectory(msg);
       } else if(msg.type==='notice')el('status').textContent=msg.message;

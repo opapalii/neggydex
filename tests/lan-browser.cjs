@@ -163,7 +163,17 @@ test('shared battle screen completes a custom WebRTC match and handles disconnec
       });
       observer.observe(layer,{childList:true});
     });
-    await turn(2,()=>attack(host,'Thunderbolt'));
+    await turn(2,async()=>{
+      await attack(host,'Thunderbolt');
+      await host.locator('#lan-chat summary').click();
+      await host.getByLabel('Mensaje al rival').fill('Tu turno');
+      await host.getByLabel('Mensaje al rival').press('Enter');
+      await guest.locator('#lan-unread').filter({hasText:'(1)'}).waitFor();
+      await guest.locator('#lan-chat summary').click();
+      assert.match(await guest.locator('#lan-messages').innerText(),/Rojo · Tu turno/);
+      await host.locator('#lan-chat summary').click();
+      await guest.locator('#lan-chat summary').click();
+    });
     assert.equal(await host.locator('#b-fx').getAttribute('data-animated'),'true');
     await motion('instant');
     assert.match(await guest.locator('#bt-log').textContent(),/Banda Focus/);

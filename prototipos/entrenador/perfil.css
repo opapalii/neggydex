@@ -1,0 +1,138 @@
+@font-face{font-family:Silkscreen;src:url("../../assets/silkscreen.ttf") format("truetype");font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:light;--bg:#f4f3e9;--ink:#172e29;--muted:#4e6256;--line:#b6bdae;--surface:#fffdf1;--accent:#246044;--wash:#dfebcb;--pixel:Silkscreen,monospace;--mono:Consolas,monospace}
+:root[data-view=passport]{--bg:#e9efdf;--ink:#1d443e;--accent:#145d57;--wash:#d5e6d3}
+:root[data-view=league]{--bg:#eae7f1;--ink:#241e37;--accent:#4b3489;--wash:#e1d8f8;--line:#b5aec2;--surface:#fbf9ff;--muted:#5e536d}
+:root[data-theme=dark]{color-scheme:dark;--bg:#172725;--ink:#f2f1e2;--muted:#b9c9b9;--line:#61746e;--surface:#223631;--accent:#c0e79a;--wash:#354f43}
+:root[data-theme=dark][data-view=league]{--bg:#201d2d;--surface:#302a40;--ink:#faf3ff;--line:#716980;--accent:#dec8ff;--wash:#463b58;--muted:#c9bfd7}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",sans-serif}
+h1,h2,p,dl,dd{margin:0}button,a{font:inherit}
+button{cursor:pointer;color:inherit;background:var(--surface);border:1px solid var(--line);min-height:44px}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid #e85a21;outline-offset:3px}
+.symbols{position:absolute;width:0;height:0;overflow:hidden}
+.skip{position:absolute;z-index:10;left:8px;top:-80px;background:var(--surface);color:var(--ink);padding:10px}
+.skip:focus{top:8px}
+.mast{background:#152c29;color:#f5f4dd;border-bottom:4px solid #b6d681}
+.mast-inner,main{max-width:1224px;margin:auto;padding-inline:clamp(16px,4vw,48px)}
+.mast-inner{min-height:66px;display:flex;align-items:center;gap:40px}
+.brand{font:1.8rem/1 var(--pixel);letter-spacing:-.055em;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand img{width:40px;height:40px;object-fit:contain}
+.brand b{font-weight:inherit;color:#9ad5ff}
+nav{display:flex;align-self:stretch}
+nav a{display:grid;align-content:center;padding:0 15px;border-bottom:3px solid transparent;color:#ccd9d0;text-decoration:none;font-size:.88rem;font-weight:650}
+nav a:hover,nav a[aria-current=page]{background:#263e36;color:#edffbd;border-bottom-color:#cbe88d}
+#theme{margin-left:auto;background:transparent;color:#e3ebda;border-color:#587066;padding:0 12px;display:flex;align-items:center;gap:8px}
+#theme span:first-child{font-size:1.2rem}
+:root[data-theme=light] .mast{background:#fffcf1;color:#172e29;border-bottom-color:#617968}
+:root[data-theme=light] .brand b{color:#185686}
+:root[data-theme=light] nav a,:root[data-theme=light] #theme{color:#344a42}
+:root[data-theme=light] nav a:hover,:root[data-theme=light] nav a[aria-current=page]{background:#e2ead7;color:#193e31;border-bottom-color:#396448}
+main{padding-bottom:42px}
+.folio,.card-strip,.page-tag,.eyebrow,.mono,.map-label,.home,.section-head>span,.pager,.league-name small{font-family:var(--mono)}
+.folio{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted);font-size:.77rem}
+#choose-avatar{padding:7px 15px;font-weight:700;color:var(--accent);border-color:var(--accent)}
+.folio span:last-child:before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;background:var(--accent)}
+.heading{display:flex;align-items:center;justify-content:space-between;margin:23px 0 20px}
+.eyebrow,.card-strip,.page-tag,.league-name small{text-transform:uppercase;font-size:.74rem;letter-spacing:.13em;font-weight:700}
+.heading .eyebrow{color:var(--accent)}
+h1{font-size:clamp(2.8rem,5.6vw,5.2rem);line-height:1.03;letter-spacing:-.065em}
+.heading>svg{width:55px;height:55px;color:var(--accent)}
+.hub-grid,.league-grid{display:grid;grid-template-columns:1.8fr 1fr;gap:20px}
+.field-card{border:3px solid #263e33;background:#193e34;color:#f3f5de;box-shadow:4px 4px 0 #92a78c}
+.card-strip{display:flex;justify-content:space-between;align-items:center;padding:8px 16px}
+.field-card .card-strip{background:#d7e895;color:#233b2b}
+.landscape{isolation:isolate;position:relative;display:grid;align-items:end;padding:0 6% 3px;height:clamp(190px,17vw,254px);background:#78a071 url("../../assets/marea/pradera.webp") center 55%/cover}
+.map-label{position:absolute;top:14px;left:14px;border:1px solid #e5efd0;background:#1a3b30;color:#f1f3cf;padding:4px 9px;font-size:.76rem}
+.travellers{justify-self:var(--position,end);display:flex;align-items:flex-end;gap:0;filter:drop-shadow(1px 3px 0 #173b4059)}
+.trainer,.partner,.portrait img,.league-photo img,.member img,dialog img{image-rendering:pixelated}
+.trainer{width:calc(80px * var(--trainer-scale,2));height:auto}.partner{width:auto;height:auto;zoom:var(--partner-scale,2)}
+.field-id{display:flex;align-items:center;justify-content:space-between;padding:15px 20px;background:#1c3e32;border-top:4px solid #c7d994}
+.field-id .eyebrow{color:#d5e7aa}.field-id h2{font:2.55rem/1.1 var(--pixel);letter-spacing:-.09em}
+.home{font-size:.76rem;text-align:right}.home strong{display:block;font:1.1rem var(--pixel);margin-top:5px}
+.title-slot{min-height:1.65rem;display:flex;align-items:center;margin-top:3px}
+.trainer-title{display:inline-flex;align-items:center;gap:5px;font:700 .79rem/1.2 var(--mono);letter-spacing:.03em}
+.trainer-title svg{width:17px;height:17px}
+[data-title=explorer] .trainer-title{color:#d7e895}
+[data-title=voyager] .trainer-title{color:#653b71;border-block:1px solid currentColor;padding:3px 4px}
+[data-title=founder] .trainer-title{padding:3px 10px 3px 6px;font:1rem/1 var(--pixel);border:3px double #81f6ff;border-right-color:#d5a5ff;border-bottom-color:#d5a5ff;background:#211e3b;color:#dcfcff;box-shadow:-2px 0 7px #54efff88,2px 1px 8px #b664fbbb}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.log,.lineup{background:var(--surface);border:1px solid var(--line);padding:clamp(16px,2.2vw,30px)}
+.log{border-top:5px solid var(--accent)}
+.log .eyebrow,.lineup .eyebrow{color:var(--accent)}
+.log h2,.lineup h2{font-size:clamp(1.7rem,2.6vw,2.4rem);line-height:1.2;letter-spacing:-.055em;margin:4px 0 16px}
+.tallies>div,.entries>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}
+.tallies dt{font-size:.9rem}.tallies dd{font:1.5rem var(--pixel);letter-spacing:-.08em}
+.note{margin-top:16px;display:flex;align-items:center;gap:12px}.note svg{color:var(--accent);height:44px;width:44px;border:1px dashed currentColor;border-radius:50%;padding:5px}.note strong,.note small{display:block}.note small{color:var(--muted)}
+.team-section,.match{margin-top:30px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:12px}
+.section-head h2{font-size:1.45rem;letter-spacing:-.04em}.section-head>span{font-size:.78rem;color:var(--muted)}
+.team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.member,.island{min-width:0;display:flex;align-items:center;text-align:left;background:var(--surface);padding:8px 12px;gap:12px}
+.member[aria-pressed=true],.island[aria-pressed=true]{background:var(--wash);border-color:var(--accent);box-shadow:inset 4px 0 var(--accent)}
+.member img{height:56px;width:56px;object-fit:contain}.member strong,.island strong{display:block;font-size:1.08rem}
+.member small,.island small{font: .72rem var(--mono);color:var(--muted)}
+.member .mark,.island .mark{margin-left:auto;font-size:1.15rem;color:var(--accent)}
+#view-passport h1,.book h2,#view-passport .section-head h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.055em}
+.book{display:grid;grid-template-columns:1fr 1fr;background:#244f49;border:8px solid #244f49;border-radius:7px;box-shadow:0 3px 0 #a58c59,0 6px 0 #244f49;padding:3px;position:relative}
+.paper{background-color:#fff4d9;color:#333f38;padding:21px clamp(18px,3vw,45px);position:relative;--line:#a9aa91;--mono:Consolas,monospace}
+.identity-page{border-right:6px double #b0a387;background-image:repeating-linear-gradient(0deg,transparent 0 5px,#a48a5908 5px 6px)}
+.page-tag{color:#53634e;border-bottom:2px solid #84917a;padding-bottom:8px}
+.passport-id{display:flex;align-items:center;gap:25px;margin:18px 0 10px}.passport-id h2,.league-name h2{font-size:3.3rem;line-height:1.03}
+.portrait{border:6px solid #fff9ec;outline:1px solid #bab49b;background:#b3cfa9 url("../../assets/marea/costa.webp") center/cover;display:grid;place-items:center;width:108px;height:118px}
+.portrait img{width:80px;height:80px}.entries dd{font-weight:650}
+.signature{display:flex;gap:13px;align-items:baseline;margin-top:8px;color:#516557}.signature span{font:italic 1.8rem Georgia,serif}.signature small{font: .7rem var(--mono)}
+.stamp-page{text-align:center;background-color:#f8eed3;background-image:radial-gradient(#9d927949 .85px,transparent 1px);background-size:8px 8px;display:flex;align-items:center;flex-direction:column}
+.stamp-page .page-tag{align-self:stretch;text-align:left}
+.stamp{width:149px;height:149px;border:5px double currentColor;border-radius:50%;display:grid;place-content:center;justify-items:center;gap:0;outline:2px dashed currentColor;outline-offset:-10px;color:#1b675d;transform:rotate(-9deg);margin:18px 0 13px;background:#f8eed3}
+.stamp svg{width:60px;height:60px}.stamp span,.stamp b{font:700 .65rem var(--mono);letter-spacing:.13em}.stamp b{font-size:.85rem}
+.stamp-page h2{font-size:2rem;line-height:1.1}.stamp-page p:not(.page-tag){font-size:.91rem;margin:5px 0 10px}
+.pager{display:flex;align-items:center;gap:18px;margin-top:auto;font-size:.78rem}.pager button{width:44px;color:#1f463a;border:1px solid #83957b;background:#fffae9}
+.island svg{width:48px;height:48px;color:var(--accent);border:3px double currentColor;border-radius:50%;padding:5px}
+#view-league h1,.lineup h2,.league-name h2,.bib,.match strong,#league-back h2{font-family:"Arial Black","Segoe UI",sans-serif;font-weight:900;font-style:italic;letter-spacing:-.075em;text-transform:uppercase}
+.league-card{container-type:inline-size;border:3px solid #25203b;box-shadow:5px 5px 0 #9287aa;background:#32224f;color:#fff4fa;position:relative;display:flex;flex-direction:column}
+.league-card .card-strip{background:#cdff46;color:#262334}
+#league-front,#league-back{position:relative;min-height:262px;flex:1}
+#league-front{overflow:hidden;isolation:isolate;background:repeating-linear-gradient(118deg,transparent 0 17px,#8c5cfa33 17px 19px),linear-gradient(118deg,#2c1c49 0 56%,#885be5 56% 65%,#4a2d70 65% 70%,#d2ff55 70% 73%,#38224d 73%)}
+.bib{font-size:min(21cqw,10rem);line-height:.95;color:#cfef75;position:absolute;left:3%;top:4%;letter-spacing:-.095em}
+.league-photo{position:absolute;inset:0 0 0 auto;width:46%;display:grid;place-items:end center;background:linear-gradient(90deg,#7043a333,#754bb342),url("../../assets/estadio.png") center/cover;clip-path:polygon(25% 0,100% 0,100% 100%,0 100%)}
+.league-photo img{width:240px;height:240px;filter:drop-shadow(2px 3px 0 #392349)}
+.league-name{position:absolute;bottom:15px;left:5%;color:white}.league-name h2{font-size:3.6rem}
+#flip{border:0;border-top:1px solid #9580b8;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;background:#2c223c;color:white;font: .84rem var(--mono)}#flip span{font-size:1.15rem}
+#league-back{padding:20px;background:#302047}#league-back h2{font-size:2.6rem}#league-back .entries{max-width:24rem}
+.lineup{border-top:5px solid #8766cc}.lineup .team{grid-template-columns:1fr;gap:0}.lineup .member{border:0;border-top:1px solid var(--line);background:transparent;padding:5px 0}.lineup .member:hover{background:var(--wash)}
+.match{border-block:2px solid var(--ink);display:flex;align-items:center;gap:26px;padding:13px 10px}.match strong{font-size:1.5rem}.match i{font: .9rem var(--mono);color:var(--muted)}.match>span:last-child{margin-left:auto}.match b{background:var(--ink);color:var(--bg);padding:5px 10px}
+dialog{width:min(330px,90vw);border:3px solid var(--accent);padding:24px;background:var(--surface);color:var(--ink);text-align:center}
+dialog::backdrop{background:#171523af}dialog img{width:144px;height:144px}dialog h2{font-size:1.8rem}#close{position:absolute;right:6px;top:6px;width:44px;font-size:1.4rem}
+.framing,.battle-preview{margin-top:12px;border-top:1px solid var(--line)}
+summary{cursor:pointer;min-height:44px;padding:12px 0;font:700 .83rem var(--mono)}
+.battle-samples{display:grid;grid-template-columns:1fr 1.5fr;gap:12px}
+.lobby-sample,.versus-sample{display:flex;align-items:center;gap:12px;padding:10px 16px}
+.lobby-sample{background:var(--surface);border:1px solid var(--line)}.lobby-sample small{display:block;color:var(--muted)}
+.battle-samples strong{font:1.5rem var(--pixel)}.battle-samples img{image-rendering:pixelated;width:80px;height:80px}
+.versus-sample{background:#182d37 url("../../assets/estadio.png") center/cover;color:white;justify-content:space-between}
+.versus-sample>div{background:#14263c;padding:7px}.versus-sample b{font:italic 900 1.8rem sans-serif;text-shadow:2px 2px #241c3d}
+#wardrobe{width:min(760px,94vw);max-height:86dvh;text-align:left;padding:clamp(12px,3vw,26px);overscroll-behavior:contain}
+.wardrobe-head{display:flex;align-items:start;justify-content:space-between;gap:12px}.wardrobe-head button{width:44px;font-size:1.4rem}
+.filters{display:flex;flex-wrap:wrap;gap:10px}.filters label{flex:1;min-width:100px;font-size:.83rem;font-weight:700}.filters select{display:block;margin-top:3px;min-height:44px;width:100%;padding:5px;color:var(--ink);background:var(--surface);border:1px solid var(--line);font:inherit}
+#catalog-count,.credit{font-size:.82rem;margin:10px 0;color:var(--muted)}.credit a{color:var(--accent)}
+.avatar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px}.avatar-option{padding:5px;display:grid;align-content:start;justify-items:center;text-align:center}.avatar-option[aria-pressed=true]{border:2px solid var(--accent);background:var(--wash);padding:4px}
+.avatar-option img{height:80px;width:80px}.avatar-option small{font-size:.7rem}.avatar-option strong{font-size:.89rem}
+@media(max-width:850px){
+  .mast-inner{gap:16px}nav a{padding:0 10px}.hub-grid,.league-grid{grid-template-columns:1.35fr 1fr;gap:14px}
+  .member,.island{gap:6px;padding:8px}.member img{width:46px;height:46px}.section-head>span{max-width:50%;text-align:right}
+  .paper{padding:18px}.league-photo img{width:160px;height:160px}
+}
+@media(max-width:640px){
+  .mast-inner{display:grid;grid-template-columns:1fr auto;gap:0;padding-top:6px}.brand{font-size:1.45rem}.brand img{width:33px;height:33px}#theme{grid-row:1;grid-column:2;min-height:44px;border:0}
+  nav{grid-column:1/-1;grid-row:2;justify-content:space-between}nav a{min-height:44px;padding:0 7px;font-size:.82rem}
+  .folio{padding:12px 0 9px;font-size:.7rem}.heading{margin:16px 0}.heading>svg{width:38px;height:38px}.heading h1{font-size:clamp(2.15rem,9vw,3.8rem)}
+  .hub-grid,.league-grid,.book,.battle-samples{grid-template-columns:1fr}.landscape{height:175px}
+  .field-id{padding:10px 14px}.field-id h2{font-size:2rem}.log,.lineup{padding:16px}
+  .log h2,.lineup h2{margin-bottom:8px}.note{margin-top:10px}
+  .team-section,.match{margin-top:20px}.section-head{display:block}.section-head>span{display:block;max-width:none;text-align:left}
+  .team{grid-template-columns:1fr;gap:6px}.member,.island{padding:4px 12px;gap:12px}
+  .identity-page{border-right:0;border-bottom:5px double #b0a387}.paper{padding:14px 18px}.passport-id{margin-block:12px}.portrait{width:96px;height:100px}.stamp{width:110px;height:110px;margin:15px 0}.stamp svg{width:42px;height:42px}
+  #league-front,#league-back{min-height:220px}.league-name h2{font-size:2.6rem}.match{gap:6px;flex-wrap:wrap}.match .eyebrow{width:100%}.match strong{font-size:1.1rem}
+}

@@ -29,9 +29,6 @@ body:has(#v-trainer.on){background:linear-gradient(#2b443be6,#344e3be0),url(mare
 #v-trainer h1,#trainer-name{font-family:Georgia,serif}
 #v-trainer .trainer-panel,#v-trainer .trainer-service{color:#31443a;background: url(marea/helecho.svg) right bottom/100px auto no-repeat,radial-gradient(#ab99763d .7px,transparent 1px) 0 0/5px 5px,#faf1dc;border-radius:3px;border:1px solid #b2a889}
 #v-trainer .trainer-form label,#v-trainer .trainer-note{color:#344b3b}#v-trainer .trainer-form input,#v-trainer .trainer-form select{background:#fffcf0;color:#25382b;border:1px solid #878c76}
-#trainer-card{background:linear-gradient(90deg,#263f49ef,#21383e88),url(marea/costa.webp) center/cover;border:4px double #e1cc9a}
-#trainer-card[data-theme=coral]{background:linear-gradient(25deg,#412432f2,#462e3955),url(marea/caldera.webp) center/cover;border-radius:22px 3px}
-#trainer-card[data-theme=noche]{background:linear-gradient(90deg,#232338ef,#352a4588),url(marea/ciudad.webp) center/cover;border-color:#accfde}
 #v-calc .field-section-heading,#v-team .thead,#v-games .thead,#v-battle:has(#lan-panel:not([hidden])) .arena-cover{background:linear-gradient(90deg,#232838ec,transparent),url(marea/caldera.webp) center/cover;padding:24px;border:3px double #d0a898}
 #v-calc .duel .side{background:linear-gradient(125deg,#354957,#1c303e);border:4px double #9bb9bb;border-radius:15px 5px;box-shadow:0 5px #101f2a}
 #v-calc .pick{min-height:144px;background:linear-gradient(0deg,#24323ce8,transparent 90%),url(marea/pradera.webp) left center/cover;border:3px solid #9db8a8;border-radius:6px;color:white;text-shadow:0 2px 3px #14242d}

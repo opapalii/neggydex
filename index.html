@@ -9,12 +9,14 @@
 <meta name="theme-color" content="#15121c">
 <meta name="application-name" content="NeggyDex">
 <link rel="canonical" href="https://neggy.dev/">
-<link rel="icon" href="/neggydex-blue.ico" type="image/x-icon">
+<link rel="icon" href="/neggydex-blue.ico?v=2" type="image/x-icon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://pokeapi.co" crossorigin>
 <link rel="preconnect" href="https://beta.pokeapi.co" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preload" as="style" href="assets/marea.css">
+<link rel="preload" as="style" href="assets/cobalt.css">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="NeggyDex">
@@ -214,8 +216,8 @@ body{background:radial-gradient(900px 420px at 50% -80px,#232b52 0,transparent 7
 
 /* ---- Buscador, icono, 5 columnas, colores por tipo, contorno bicolor y animaciones ---- */
 .bar,main{max-width:1400px}
-.logo svg{width:44px;height:44px;flex:none;filter:drop-shadow(0 4px 10px #ff7a6b66);transition:transform .9s cubic-bezier(.3,.8,.2,1)}
-.logo:hover svg{transform:rotate(360deg)}
+
+
 .logo{font-size:1.65rem;font-weight:600}.logo b{font-weight:800;color:var(--accent)}
 .prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:120;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#ff7a6b,#f5b301,#78c850,#6890f0,#a040a0);pointer-events:none}
 .search{max-width:820px;margin:0 auto}
@@ -252,7 +254,7 @@ body{background:radial-gradient(900px 420px at 50% -80px,#232b52 0,transparent 7
 
 /* ---- Logo NeggyDex y contorno bicolor rotatorio ---- */
 .logo{gap:12px;align-items:center;font-size:1.8rem;font-weight:800;letter-spacing:-.04em;line-height:1}
-.logo svg{width:50px;height:50px}
+
 .logo .wm{display:flex;flex-direction:column;gap:5px}
 .logo .n1{background:linear-gradient(90deg,#fff,#ffd6d2);-webkit-background-clip:text;background-clip:text;color:transparent}
 .logo b{background:linear-gradient(90deg,#ff7a6b,#ffb347,#ff7a6b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
@@ -485,7 +487,7 @@ body{background:var(--bg);font-size:16px;line-height:1.5}
 main{position:relative;z-index:1;padding:34px 28px 90px}
 
 .logo{cursor:pointer;user-select:none;transition:transform .25s}.logo:hover{transform:translateY(-2px)}.logo:active{transform:scale(.97)}
-.logo svg{animation:bob 5s ease-in-out infinite}
+
 .hero{margin:2px 4px 22px}
 .hero h1{font-size:clamp(1.6rem,3.2vw,2.3rem);letter-spacing:-.03em;font-weight:800;animation:riseIn .7s cubic-bezier(.2,.8,.2,1) both}
 .hero p{color:var(--muted);margin-top:6px;animation:riseIn .7s .12s cubic-bezier(.2,.8,.2,1) both}
@@ -863,8 +865,6 @@ html.noamb .amb,html.noamb .cglow{display:none}
 .mnav.l{left:10px}.mnav.r{right:10px}.mnav:hover{background:var(--accent);transform:scale(1.08)}
 .hbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;animation:riseIn .7s .2s both}
 .hbtns .kb{margin:0 0 0 8px}
-.foot{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.8rem;padding:10px 20px 120px}
-.foot kbd{font:700 .7rem inherit;border:1px solid #ffffff30;border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--text)}
 .splash{position:fixed;inset:0;z-index:500;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:22px;transition:opacity .55s,visibility .55s}
 .splash.off{opacity:0;visibility:hidden}
 .splash p{color:var(--muted);font-weight:600;letter-spacing:.04em}
@@ -913,7 +913,7 @@ html.noamb .amb,html.noamb .cglow{display:none}
 @media(max-width:1000px){.gcards{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:700px){.gcards{grid-template-columns:1fr}.xq{padding:28px 22px}.sdg{grid-template-columns:1fr 1fr}.sdvs{display:none}.setp{top:70px}}
 .gcard{align-content:start}.gprev{min-height:80px;align-items:center}.gcard .gtl h3{margin:0}
-@media(max-width:700px){.bar{flex-wrap:nowrap;padding:10px 14px}.logo small{display:none}.logo{font-size:1.5rem}.logo svg{width:42px;height:42px}.ib{width:40px;height:40px}.hacts{gap:6px;margin-left:auto}}
+@media(max-width:700px){.bar{flex-wrap:nowrap;padding:10px 14px}.logo small{display:none}.logo{font-size:1.5rem}.ib{width:40px;height:40px}.hacts{gap:6px;margin-left:auto}}
 @media(max-width:700px){.hbtns .kb{display:none}}
 
 .crow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 2px 16px}.crow .count{margin:0}
@@ -1037,7 +1037,7 @@ main:has(.bintro:not([hidden])){z-index:100}
 #v-dex .card .art{width:110px;height:106px;margin:0;padding:0;align-items:center;overflow:hidden;z-index:1}#v-dex .card .art img{max-width:100%;max-height:100%;object-fit:contain}
 #v-dex .card-info{min-width:0;position:relative;z-index:1;padding:6px 8px 6px 12px}#v-dex .card-info small{font:400 .72rem var(--pixel);letter-spacing:.13em;color:var(--sky);font-weight:800}#v-dex .card h3{font-size:1.1rem;margin:8px 0}#v-dex .card .types{justify-content:flex-start}#v-dex .card-more{display:block;color:var(--muted);font-size:.72rem;margin-top:14px}
 #v-dex .card .num{display:none}#v-dex .card .fav{top:10px;right:10px}#v-dex .card:hover,#v-dex .card:focus-visible{transform:translateY(-2px);border-color:var(--c);box-shadow:none}
-@media(min-width:1101px){.tab .tdx{display:none}.logo .t{font-size:1.15rem}#hd{position:fixed;inset:0 auto 0 0;width:210px;transform:none!important;border-right:1px solid #ffffff18}#hd .bar{height:100%;display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:28px 18px}.logo{margin-bottom:28px}.logo svg{width:42px;height:42px}.logo .wm{min-width:0}.tabs{position:static;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:0;background:none;margin:0}.tab{display:flex;align-items:center;text-align:left;padding:13px 14px;border-radius:10px;color:#c5c7bd}.tab.on{background:#dce8c4;color:#26302a}.tab .ti{width:24px}.hacts{margin-top:auto;display:flex;gap:8px}main{margin-left:210px;max-width:none;padding:28px 36px 90px}.foot{margin-left:210px}}
+@media(min-width:1101px){.tab .tdx{display:none}.logo .t{font-size:1.15rem}#hd{position:fixed;inset:0 auto 0 0;width:210px;transform:none!important;border-right:1px solid #ffffff18}#hd .bar{height:100%;display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:28px 18px}.logo{margin-bottom:28px}.logo .wm{min-width:0}.tabs{position:static;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:0;background:none;margin:0}.tab{display:flex;align-items:center;text-align:left;padding:13px 14px;border-radius:10px;color:#c5c7bd}.tab.on{background:#dce8c4;color:#26302a}.tab .ti{width:24px}.hacts{margin-top:auto;display:flex;gap:8px}main{margin-left:210px;max-width:none;padding:28px 36px 90px}.foot{margin-left:210px}}
 @media(max-width:1100px){#v-dex .expedition-intro{grid-template-columns:minmax(0,1fr);gap:12px}.trail-links{grid-template-columns:repeat(3,1fr)}.trail-links button{min-height:100px}#v-dex .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){#v-dex .expedition-intro{margin-bottom:48px}#v-dex .hero{grid-template-columns:1fr minmax(100px,35%);padding:24px 20px;min-height:255px;gap:10px}#v-dex .hero h1{font-size:clamp(2rem,8vw,2.8rem)}#v-dex .hero p{font-size:.85rem;line-height:1.45}#v-dex .daily{min-height:195px;padding:10px 5px;border-radius:70px 70px 14px 14px}#v-dex .daily .dp{width:90px;height:90px}#v-dex .daily .dp img{max-width:90px;max-height:90px}#v-dex .daily .dn{font-size:.9rem}#v-dex .daily .types{display:none}.dl{font-size:.55rem;letter-spacing:.05em}.trail-links{gap:6px}.trail-links button{padding:12px 9px;min-height:90px}.trail-links b{font-size:.78rem}.trail-links small{display:none}.trail-links span{font-size:.48rem}.trail-links i{right:9px;top:8px}#v-dex .grid{grid-template-columns:1fr}.catalog-heading{align-items:start}.catalog-heading h2{font-size:1.7rem}.filter-row{align-items:start}.filter-row>span{padding-top:11px}.catalog-count{font-size:.68rem}#v-dex .card{min-height:150px}.hbtns .btn{font-size:.78rem;padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){#v-dex .card:hover,#v-dex .daily:hover{transform:none}}
@@ -1069,13 +1069,6 @@ main:has(.bintro:not([hidden])){z-index:100}
 .trainer-identity-copy p,.trainer-note{margin:0;color:var(--muted);line-height:1.5}
 .trainer-section{margin-top:14px}
 .trainer-section h3{margin:0 0 8px;font-size:1rem}
-#trainer-card{--card-color:#244b70;background:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 5px),var(--card-color);color:var(--text);border:3px double #b9d1e4;border-radius:8px;padding:20px;max-width:560px;box-shadow:4px 4px var(--edge)}
-#trainer-card[data-theme=coral]{--card-color:#773e52}
-#trainer-card[data-theme=noche]{--card-color:#493c69}
-#trainer-card .trainer-avatar{width:96px;height:96px;border-radius:5px;background:#d5e0dc;border:3px double #768d9a}
-#trainer-sprite{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
-#trainer-card small{font:400 .75rem var(--pixel);color:#e6edf7}
-#trainer-card .trainer-identity-copy p{color:#e1e9f4}
 #trainer-level{flex-basis:100%;padding-top:12px;border-top:1px solid #ffffff50}
 #trainer-level:empty{display:none}
 #trainer-card-form{margin:24px 0}
@@ -1200,7 +1193,8 @@ main:has(.bintro:not([hidden])){z-index:100}
 
 @media(max-width:700px){#v-dex .hero::after{background:#17352dba}.view .thead{align-items:stretch}}
 .dex-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:18px}.dex-actions .calcgo{margin:0}
-.slot-order{display:flex;align-items:center;gap:8px;margin-top:12px}.slot-order button{min-width:44px;min-height:44px}
+#lan-chat[hidden]{display:none}#lan-messages{max-height:12rem;overflow:auto;overflow-wrap:anywhere}#lan-messages p{margin:.35em 0}#lan-chat label{display:inline-flex;align-items:center;margin:.4rem}#lan-compose{display:flex;gap:.4rem}#lan-message{min-width:0;flex:1}
+.slot-grip{cursor:grab;touch-action:none;padding:8px}.squad-strip{display:flex;flex-wrap:wrap;gap:4px;padding-block:8px}.squad-strip button{min-width:44px;min-height:44px}.squad-strip img{width:42px;height:42px;image-rendering:pixelated;vertical-align:middle}.slot-order{display:flex;align-items:center;gap:8px;margin-top:12px}.slot-order button{min-width:44px;min-height:44px}
 /* Arena del mirador */
 #bt-game{max-width:1050px;margin-inline:auto}
 #ar{height:clamp(250px,47vw,470px);aspect-ratio:auto;background:#323d58;border:2px solid #5c6e8e;border-radius:12px 12px 0 0;box-shadow:none}
@@ -1396,7 +1390,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 #sb{scroll-margin-top:82px}
 #hd{background:#1b263e;border-color:var(--line);box-shadow:none}
 #hd .logo{margin:0;gap:8px;cursor:pointer}
-#hd .logo svg{width:36px;height:36px;filter:none;animation:none}
+
 #hd .wm .t,#hd .wm b,#hd .wm .n1{font:400 18px/1 var(--pixel);letter-spacing:-.08em;background:none;color:var(--text);animation:none}
 #hd .wm b{color:#ff8790}
 #hd .wm small{font-size:.62rem;color:var(--muted);letter-spacing:.13em}
@@ -1505,7 +1499,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 @media(max-width:700px){.tabs .tab{border-radius:3px;padding-inline:2px}}
 @media(prefers-reduced-motion:reduce){.btn:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="assets/marea.css">
+<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css"><link rel="stylesheet" href="assets/cobalt.css">
 </head>
 <body>
 <div class="splash" id="splash"><div class="spball"></div><p>Cargando NeggyDex…</p></div>
@@ -1515,7 +1509,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 
 <header id="hd">
   <div class="bar">
-    <div class="logo" id="logo" role="button" tabindex="0" title="Ir al inicio"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a8f"/><stop offset=".55" stop-color="#ff4d5e"/><stop offset="1" stop-color="#b5309a"/></linearGradient><linearGradient id="lgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c7cbe6"/></linearGradient><linearGradient id="lgR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".5" stop-color="#ff7a6b"/><stop offset="1" stop-color="#6890f0"/></linearGradient></defs><path d="M4 32a28 28 0 0 1 56 0z" fill="url(#lgT)"/><path d="M4 32a28 28 0 0 0 56 0z" fill="url(#lgB)"/><rect x="4" y="29" width="56" height="6" fill="#161927"/><circle cx="32" cy="32" r="29" fill="none" stroke="url(#lgR)" stroke-width="4"/><circle cx="32" cy="32" r="13" fill="#161927"/><circle cx="32" cy="32" r="10" fill="#fff"/><path d="M27 38V26l10 12V26" fill="none" stroke="#161927" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 22a23 23 0 0 1 13-11" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round" fill="none"/></svg><span class="wm"><span class="t"><span class="n1">Neggy</span><b>Dex</b></span><small>Guía de campo</small></span></div>
+    <div class="logo" id="logo" role="button" tabindex="0" title="Ir al inicio"><img src="neggydex-blue.ico?v=2" width="40" height="40" alt=""><span class="wm"><span class="t"><span class="n1">Neggy</span><b>Dex</b></span></span></div>
     <button id="fold" aria-label="Plegar menú" aria-expanded="true">◀</button><nav class="tabs" aria-label="Destinos">
       <button class="tab on" id="t-dex" aria-current="page"><span class="ti" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M2 1h10v2h2v11H2zM4 3v2h2V3zm0 4v5h8V7z"/></svg></span><span class="tl">Pokédex</span></button>
       <button class="tab" id="t-calc"><span class="ti" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M5 1h6v2h2v3h2v4h-2v3h-2v2H5v-2H3v-3H1V6h2V3h2zm0 4v2h6V5zm0 4v2h2V9zm4 0v2h2V9z"/></svg></span><span class="tl">Calculadora<span class="tdx"> de daño</span></span></button>
@@ -1537,7 +1531,6 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <section class="view" id="v-trainer" aria-labelledby="trainer-title">
   <div class="trainer-page">
     <header class="trainer-hero">
-      <small>CUADERNO DE CAMPO / ENTRENADOR</small>
       <h1 id="trainer-title">Tu viaje como entrenador</h1>
       <p>Accede a tu cuenta y consulta tu progreso en Neggydex.</p>
     </header>
@@ -1578,18 +1571,19 @@ input::placeholder{color:#a7b6ce;opacity:1}
       </div>
     </section>
     <section class="trainer-panel" id="trainer-profile" aria-labelledby="trainer-name" hidden>
-      <div class="trainer-identity" id="trainer-card" data-theme="mar">
-        <div class="trainer-avatar"><img id="trainer-sprite" alt="" width="96" height="96"></div>
-        <div class="trainer-identity-copy"><small>TARJETA DE ENTRENADOR</small><h2 id="trainer-name"></h2><p id="trainer-created"></p></div>
-        <p id="trainer-level"></p>
-      </div>
-      <form class="trainer-form" id="trainer-card-form">
-        <fieldset><legend>Personalizar tarjeta</legend>
+      <header class="league-banner"><span>Trainer League</span><h2 id="trainer-name"></h2><p id="trainer-created"></p><span id="progress-title" hidden></span></header>
+      <canvas id="trainer-card" aria-label="Tarjeta de entrenador"></canvas>
+      <div id="league-actions"><button class="btn" id="card-edit" type="button">Editar tarjeta</button><button class="btn alt" id="card-flip" type="button">Girar</button><button class="btn alt" id="card-png" type="button">Exportar PNG</button></div>
+      <p id="league-notice" role="status"></p><p id="trainer-level"></p>
+      <button class="btn alt" type="button" onclick="$('progress-heading').focus()">Ver progresión</button>
+      <section id="league-library"></section><section><h3>Actividad reciente</h3><p id="league-activity"></p></section>
+             <form class="trainer-form" id="trainer-card-form" hidden>
+        <fieldset><legend>Editar tarjeta</legend><div id="league-options"></div>
           <label>Nombre en la tarjeta<input name="displayName" maxlength="24" required></label>
           <label for="avatar-search">Pokémon de la tarjeta</label><input id="avatar-search" placeholder="Buscar por nombre o número" autocomplete="off"><input type="hidden" name="avatarPokemon">
-          <label>Diseño regional<select name="region"><option>Kanto</option><option>Johto</option><option>Hoenn</option><option>Sinnoh</option><option>Teselia</option><option>Kalos</option><option>Alola</option><option>Galar</option><option>Paldea</option></select></label>
-          <div class="trainer-color"><label for="trainer-theme">Color</label><select id="trainer-theme" name="cardTheme"><option value="mar">Azul mar</option><option value="coral">Coral</option><option value="noche">Violeta noche</option></select></div>
-          <button class="btn" type="submit">Guardar tarjeta</button>
+          <label>Región de origen<select name="region"><option>Kanto</option><option>Johto</option><option>Hoenn</option><option>Sinnoh</option><option>Teselia</option><option>Kalos</option><option>Alola</option><option>Galar</option><option>Paldea</option></select></label>
+          <div class="trainer-color"><label for="trainer-theme">Paleta base</label><select id="trainer-theme" name="cardTheme"><option value="mar">Azul mar</option><option value="coral">Coral</option><option value="noche">Violeta noche</option></select></div>
+          <button class="btn" type="submit">Guardar tarjeta</button><button class="btn alt" id="card-cancel" type="button">Cancelar</button><button class="btn alt" id="card-default" type="button">Restaurar diseño</button>
         </fieldset>
         <p class="trainer-note" role="status" id="trainer-card-status"></p>
       </form>
@@ -1597,7 +1591,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
         <h3>Favoritos y equipos</h3>
         <p>Hasta 20 equipos por cuenta. Los datos del modo invitado se conservan en este navegador.</p>
         <button class="btn alt" id="trainer-import" type="button">Importar datos de invitado</button>
-        <details><summary>Seguridad de la cuenta</summary>
+        <details><summary>Ajustes y seguridad</summary>
           <form id="trainer-password-form" class="trainer-form"><fieldset>
             <label>Contraseña actual<input name="currentPassword" type="password" maxlength="128" autocomplete="current-password" required></label>
             <label>Contraseña nueva<input name="newPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
@@ -1610,10 +1604,17 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <button class="btn alt" id="trainer-logout" type="button">Cerrar sesión</button>
     </section>
   </div>
+  <section id="trainer-progress" hidden aria-labelledby="progress-heading">
+    <header class="progress-score"><div><h2 id="progress-heading" tabindex="-1">Pasaporte de la Liga</h2><p id="progress-counts"></p><strong id="progress-guest-title" hidden></strong></div>
+      <label for="progress-meter" id="progress-level">Nivel de entrenador</label><progress id="progress-meter" value="0" max="50"></progress></header>
+    <p id="progress-status" role="status"></p>
+    <details open><summary>Medallas y títulos</summary><div id="progress-log"></div></details>
+    <details><summary>Recompensas cosméticas</summary><ul id="progress-rewards"></ul></details>
+  </section>
 </section>
 <section class="view on" id="v-dex">
   <div class="marea-device"><div class="marea-cap"><i aria-hidden="true"></i><b aria-hidden="true">● ● ●</b><h1>Pokédex Marea</h1></div>
-  <div class="marea-wings"><div class="marea-monitor"><div class="daily" id="daily" role="button" tabindex="0" aria-label="Abrir Pokémon del día"></div><div class="hmsg" id="hero"></div></div>
+  <div class="marea-wings"><div class="marea-monitor"><div class="daily" id="daily" role="button" tabindex="0" aria-label="Pokémon del día"></div><div class="hmsg" id="hero"></div></div>
   <div class="marea-index">  <div class="catalog-heading"><div><h2>Explora la Pokédex</h2><p>Encuentra a tu próximo compañero.</p></div><div class="catalog-count" id="count"></div></div>
   <div class="search" id="sb">
     <div class="sbox">
@@ -1640,7 +1641,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
     <p>Prepara tus estrategias con la calculadora de daño y el constructor de equipos. Puedes crear equipos de hasta seis Pokémon, añadir movimientos y revisar sus fortalezas, debilidades y cobertura de tipos.</p>
     <h3>Combates y minijuegos Pokémon</h3>
     <p>Prueba tus equipos en el modo de combate y disfruta de minijuegos como Pokéwordle y Adivina el Pokémon. NeggyDex reúne estas herramientas en una sola página para que puedas explorar, planificar y jugar.</p>
-    <p>NeggyDex es un proyecto independiente y no oficial; no está afiliado ni respaldado por The Pokémon Company, Nintendo o Game Freak.</p>
+    <details><summary>Información legal</summary><p>NeggyDex es un proyecto independiente y no oficial; no está afiliado ni respaldado por The Pokémon Company, Nintendo o Game Freak.</p></details>
   </section>
 </section>
 
@@ -1745,13 +1746,14 @@ input::placeholder{color:#a7b6ce;opacity:1}
         <div class="tp"><h3>Tu equipo</h3>
           <div class="acts"><select id="bt-imp" onchange="btImport(this.value);this.value=''" aria-label="Importar equipo"></select>
             <button class="btn alt" onclick="btRandom()">🎲 Aleatorio</button><button class="btn alt danger" onclick="btClear()">Vaciar</button></div></div>
+        <div class="squad-strip" id="bt-squad" aria-label="Puestos del equipo"></div>
         <div class="slots" id="bt-slots"></div>
       </div>
       <label class="bopt" for="bt-format">Formato</label> <select id="bt-format"><optgroup label="Combate libre personalizado"><option value="singles">Individual libre</option><option value="doubles">Dobles libre</option></optgroup><optgroup label="Competitivo"><option value="gen9ou">Individual 6v6 · OU (SV)</option><option value="gen9bssregi">Individual 3v3 · Reg. I (SV)</option><option value="gen9doublesou">Dobles 6v6 · DUO (SV)</option><option value="gen9vgc2024regg">VGC 4v4 · Regulación G (SV)</option><option value="gen9vgc2025regi">VGC 4v4 · Regulación I (SV)</option><option value="gen7ou">Individual 6v6 · OU (USUM)</option></optgroup></select>
       <button class="go" id="bt-go" onclick="btStart()">⚔️ Comenzar combate</button>
       <div class="berr" id="bt-err"></div>
     </div>
-    <div class="panel" id="lan-panel" hidden>
+    <div class="panel" id="lan-panel" hidden><img id="lobby-avatar" width="80" height="80" alt="Tu entrenador" hidden>
       <div id="lan-connect">
         <label>Conexión <select id="lan-transport"><option value="lan">LAN</option><option value="online">Online</option></select></label>
         <label>Alias de entrenador <input id="lan-name" maxlength="24" autocomplete="nickname"></label>
@@ -1803,8 +1805,16 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <div class="hud hme" id="b-hp"><div class="hud-side">Tu equipo</div><div class="hh"><b class="nm"></b><span class="lv"></span><span class="stx"></span></div><div class="htp"></div><div class="hpb"><i></i></div><div class="hpt"><span class="ht"></span><span class="pips" role="img"></span></div></div>
     </div>
     <div class="ctl">
+      <div id="arena-titles"></div>
       <p class="battle-feed" id="bt-feed" role="status" aria-atomic="true"></p>
       <div class="cp battle-actions"><p id="bt-choice-error" role="alert"></p><div class="cbox" id="bt-ctl"></div></div>
+      <details class="cp battle-history" id="lan-chat" hidden>
+        <summary>Chat del combate <span id="lan-unread"></span></summary>
+        <div id="lan-messages" role="log" aria-label="Mensajes del combate"></div>
+        <label><input id="lan-mute" type="checkbox"> Silenciar avisos</label>
+        <label><input id="lan-block" type="checkbox"> Bloquear al rival</label>
+        <form id="lan-compose"><input id="lan-message" aria-label="Mensaje al rival" maxlength="240" autocomplete="off" placeholder="Mensaje al rival…"><button class="btn">Enviar</button></form>
+      </details>
       <details class="cp battle-history" id="bt-history">
         <summary>Registro de combate</summary>
         <div class="blog" id="bt-log" tabindex="0" role="region" aria-label="Historial del combate"></div>
@@ -1813,7 +1823,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
         <summary>Información revelada en combate</summary><div id="bt-inspect-list"></div>
       </details>
       <div class="battle-settings">
-        <label for="bt-motion">Velocidad</label>
+        <label>Intensidad visual <select id="quality" onchange="PREF.quality=this.value;applyPrefs();savePrefs()"><option value="low">Baja</option><option value="medium" selected>Media</option><option value="high">Alta</option></select></label><label for="bt-motion">Velocidad</label>
         <select id="bt-motion" onchange="PREF.battleSpeed=this.value;B.fast=this.value==='fast';UI.motion();UI.refreshSprites();savePrefs()">
           <option value="normal">Normal</option><option value="fast">Rápida</option><option value="instant">Instantánea</option>
         </select>
@@ -1831,13 +1841,15 @@ input::placeholder{color:#a7b6ce;opacity:1}
   <div class="bres" id="gm-dlg" hidden onclick="if(event.target===this)this.hidden=true"></div>
 </section>
 </main>
-<footer class="foot"><p>NeggyDex · Proyecto independiente y no oficial de fans de Pokémon.</p></footer>
+
 
 <div class="setp" id="setp" hidden>
   <h4>Color de acento</h4><div class="swatches" id="swatches"></div>
   <label class="tgl"><input type="checkbox" id="s-amb"> Luz ambiental del cursor</label>
   <label>Apariencia <select id="theme-choice"><option value="auto">Automático</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
   <label class="tgl"><input type="checkbox" id="s-fold"> Plegar menú en escritorio</label>
+  <label>Intensidad visual <select id="settings-quality" onchange="PREF.quality=this.value;applyPrefs();savePrefs()"><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option></select></label>
+  <fieldset><legend>Audio de consola</legend><label>Volumen general <input id="audio-volume" type="range" min="0" max="1" step=".1" oninput="PREF.volume=this.valueAsNumber;savePrefs();updateMusic();gameTone(440)"></label><label>Efectos <input id="audio-effects" type="range" min="0" max="1" step=".1" oninput="PREF.effects=this.valueAsNumber;savePrefs();updateMusic();gameTone(440)"></label><label>Música ambiental <input id="audio-music" type="range" min="0" max="1" step=".1" oninput="PREF.music=this.valueAsNumber;savePrefs();updateMusic();gameTone(440)"></label></fieldset>
   <label class="tgl"><input type="checkbox" id="s-sound"> Permitir sonido de los juegos</label>
   <label class="tgl"><input type="checkbox" id="s-calm"> Reducir animaciones</label>
   <label class="tgl"><input type="checkbox" id="s-decor"> Motivos decorativos por tipo</label>
@@ -1847,7 +1859,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <button class="totop" id="top" aria-label="Volver arriba">↑</button>
 <div class="overlay" id="ov"><div class="modal" id="md" role="dialog" aria-modal="true" aria-labelledby="mh-name"></div></div>
 
-<script src="battle.js?v=5"></script>
+<script src="battle.js?v=7"></script>
 <script>
 const $=id=>document.getElementById(id);
 const API='https://pokeapi.co/api/v2/';
@@ -1935,12 +1947,22 @@ function attach(input,search,render,label,pick){
 /* ---------- Navegación ---------- */
 let curView='dex';
 function setHash(h){try{history.replaceState(null,'',h)}catch(e){}}
+let progressionUi,trainerBattleTicket,trainerLook={};
+function loadProgress(){
+  return progressionUi??=import('./assets/trainer-progression.mjs');
+}
+function trackProgress(key){
+  void loadProgress().then(()=>document.dispatchEvent(new CustomEvent('trainer-activity',{detail:key}))).catch(()=>{});
+}
 function view(v){
+  if(v==='trainer')void loadProgress().then(ui=>ui.show()).catch(()=>{});
+  if(['team','calc','battle','games'].includes(v))trackProgress('visit:'+v);
   ['dex','calc','team','battle','games','trainer'].forEach(n=>{
     $('v-'+n).classList.toggle('on',v===n);
     const tab=$('t-'+n);
     if(tab){tab.classList.toggle('on',v===n);if(v===n)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')}
   });
+  if(v==='team')enableTeamDrag();
   if(v==='trainer')$('b-trainer').setAttribute('aria-current','page');else $('b-trainer').removeAttribute('aria-current');
   $('sb').style.display=v==='dex'?'block':'none';
   window.scrollTo(0,0);curView=v;setHash('#/'+v);
@@ -2132,6 +2154,7 @@ function dailyCard(){
   const el=$('daily');if(!el||!all.length)return;
   const id=1+(Math.floor(Date.now()/864e5)*7919)%all.length,p=all[id-1],c1=tc(mon1(p)),c2=p.types[1]?tc(p.types[1]):tl(mon1(p));
   el.style.cssText='--c1:'+c1+';--c2:'+c2;
+  el.removeAttribute('aria-label');
   el.innerHTML='<div class="dl">Pokémon del día</div><div class="dp"><img data-id="'+id+'" alt=""></div><div class="dn">'+p.es+'</div><div class="types">'+p.types.map(badge).join('')+'</div>';
   el.onclick=()=>openModal(id);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openModal(id)}};animInto(el.querySelector('img'),id,false,112);
 }
@@ -2326,7 +2349,7 @@ async function openModal(id){
   clearTimeout(closeTm);$('ov').classList.remove('closing');$('md').scrollTop=0;$('ov').style.display='flex';document.body.style.overflow='hidden';
   document.querySelectorAll('main,#hd').forEach(el=>el.inert=true);
   $('md').querySelector('.x').focus({preventScroll:true});showSprite(id,false);
-  try{const m=await getMon(id);if(modalId===id){$('mbody').innerHTML=bodyHTML(m,tys)}}
+  try{const m=await getMon(id);if(modalId===id){$('mbody').innerHTML=bodyHTML(m,tys);trackProgress('dex:'+id)}}
   catch(e){if(modalId===id)$('mbody').innerHTML='<div class="none">No se pudieron cargar los datos. Comprueba tu conexión.<br><button class="btn alt" onclick="openModal('+id+')">Reintentar ficha</button></div>'}
 }
 let closeTm,modalTrigger;
@@ -2359,7 +2382,7 @@ async function pickMon(s,id){
     const scene=new URL('assets/marea/'+habitat+'.webp',document.baseURI);
     $(s+'-pick').style.setProperty('--campo','url("'+scene.href+'")');
     $(s+'-name').value=monName(m.id,m.name);
-    $(s+'-pick').innerHTML=`<img data-id="${m.id}" alt=""><div><div class="nm">${monName(m.id,m.name)}</div><div class="types" style="justify-content:flex-start;margin-top:6px">${m.types.map(x=>badge(x.type.name)).join('')}</div></div>`;
+    $(s+'-pick').innerHTML=`<img data-id="${m.id}" alt=""><div><div class="nm"><button class="calc-species" onclick="openModal(${m.id})">${monName(m.id,m.name)}</button></div><div class="types" style="justify-content:flex-start;margin-top:6px">${m.types.map(x=>badge(x.type.name)).join('')}</div></div>`;
     animInto($(s+'-pick').querySelector('img'),m.id,false,104);syncStats();calc();
   }catch(e){}
 }
@@ -2440,7 +2463,7 @@ function calc(){
     <div class="verdict" style="color:${col}">${v}</div>
     <div class="eff" style="color:${eff>1?'var(--ok)':'var(--muted)'}">${[detail,eb].filter(Boolean).join(' · ')}</div>
     <div class="sub">Los 16 giros posibles de daño</div>
-    <div class="rolls">${rolls.map(r=>`<span>${r}</span>`).join('')}</div>`;
+    <div class="rolls">${rolls.map(r=>`<span class="${r>=target?'ko-roll':''}" title="${r>=target?'Debilita al defensor':'El defensor resiste'}">${r}</span>`).join('')}</div>`;
 }
 
 /* ---------- Evolución ---------- */
@@ -2526,6 +2549,7 @@ function saveTeam(asNew){
   }
   if(t){t.name=TEAM.name;t.m=snap}else{t={id:'t-'+newTeamId(),name:TEAM.name,m:snap};TEAMS.push(t);TEAM.id=t.id}
   if(persist())toast('Equipo guardado');
+  if(snap.some(Boolean))trackProgress('team:save');
   renderSaved();refreshBattleImports();
 }
 function newTeam(){TEAM={id:null,name:'Mi equipo',m:Array(6).fill(null)};renderTeam()}
@@ -2548,6 +2572,15 @@ function focusTeamSlot(index){
   control.focus({preventScroll:true});
   control.scrollIntoView({block:'center',behavior:'instant'});
 }
+async function enableTeamDrag(){
+  const slots=$('slots');
+  if(!await loadVendor('Sortable.min.js')||!window.Sortable||Sortable.get(slots))return;
+  Sortable.create(slots,{handle:'.slot-grip',animation:PREF.calm||matchMedia('(prefers-reduced-motion: reduce)').matches||PREF.quality==='low'?0:120,
+    onEnd({oldIndex,newIndex}){
+      if(oldIndex===newIndex)return;
+      TEAM.m.splice(newIndex,0,TEAM.m.splice(oldIndex,1)[0]);renderTeam();focusTeamSlot(newIndex);
+    }});
+}
 function shiftSlot(from,to){
   [TEAM.m[from],TEAM.m[to]]=[TEAM.m[to],TEAM.m[from]];
   renderTeam();
@@ -2562,6 +2595,24 @@ const STATK=[['hp','PS','#4ade80'],['attack','Atq','#f87171'],['defense','Def','
 const TABS=[['res','📋 Resumen'],['def','🛡️ Defensa'],['off','⚔️ Ataque'],['sta','📊 Estadísticas']];
 let ATAB='res';
 function setTab(k){ATAB=k;$('analysis').innerHTML=analysisHTML()}
+const trainingStats=[['hp','PS'],['atk','Ataque'],['def','Defensa'],['spa','At. especial'],['spd','Def. especial'],['spe','Velocidad']];
+function trainingEditor(slot,index){
+  const strongest=[...(cache[slot.id]?.stats||[])].sort((a,b)=>b.base_stat-a.base_stat)[0]?.stat.name;
+  const role=({'attack':'Ataque físico','special-attack':'Ataque especial',speed:'Velocidad',hp:'Aguante',defense:'Defensa física','special-defense':'Defensa especial'})[strongest];
+  return `<details class="slot-training"><summary>Ajustes competitivos${role?' · '+role:''}</summary>
+    <form onsubmit="return saveTraining(this,${index})">
+      ${[['item','Objeto'],['ability','Habilidad'],['nature','Naturaleza']].map(([key,label])=>`<label>${label}<input name="${key}" maxlength="60" value="${esc(slot[key]||'')}"></label>`).join('')}
+      <table><thead><tr><th>Estadística</th><th>EV</th><th>IV</th></tr></thead><tbody>${trainingStats.map(([key,label])=>`<tr><th>${label}</th>${['evs','ivs'].map(k=>`<td><input aria-label="${label} ${k==='evs'?'EV':'IV'}" type="number" min="0" max="${k==='evs'?252:31}" name="${k}-${key}" value="${Number.isInteger(slot[k]?.[key])?slot[k][key]:(k==='evs'?0:31)}" required></td>`).join('')}</tr>`).join('')}</tbody></table>
+      <button class="btn">Aplicar ajustes</button><p role="status"></p></form></details>`;
+}
+function saveTraining(form,index){
+  const data=new FormData(form),slot=TEAM.m[index];
+  const values=k=>Object.fromEntries(trainingStats.map(([key])=>[key,Number(data.get(k+'-'+key))]));
+  const evs=values('evs');
+  if(Object.values(evs).reduce((a,b)=>a+b,0)>510){form.querySelector('[role=status]').textContent='El total de EV supera 510.';return false}
+  for(const key of ['item','ability','nature']){const value=data.get(key).trim();if(value)slot[key]=value;else delete slot[key]}
+  slot.evs=evs;slot.ivs=values('ivs');renderTeam();focusTeamSlot(index);toast('Ajustes aplicados al borrador');return false;
+}
 function slotHTML(s,i){
   if(!s)return `<div class="slot empty"><div class="plus">＋</div><div class="sno">Pokémon ${i+1}</div><input id="sp${i}" placeholder="Buscar Pokémon…" autocomplete="off"></div>`;
   const p=all[s.id-1],ty=p.types,c1=tc(ty[0]||'normal'),c2=ty[1]?tc(ty[1]):tl(ty[0]||'normal'),d=cache[s.id];
@@ -2569,10 +2620,10 @@ function slotHTML(s,i){
   const mv=s.mv.map((m,j)=>`<div class="mr" style="--t:${tc(m.t)}"><span class="mi" title="${CAT[m.c]||''}">${m.c==='physical'?'⚔️':m.c==='special'?'✨':'🌀'}</span><span class="mn">${esc(m.n)}</span>${badge(m.t)}<button onclick="rmMove(${i},${j})" aria-label="Quitar movimiento">×</button></div>`).join('');
   return `<div class="slot" style="--c1:${c1};--c2:${c2}"><span class="sn2">${i+1}</span><button class="rm" onclick="rmSlot(${i})" aria-label="Quitar Pokémon" title="Quitar">×</button>
     <div class="top"><div class="pic"><img data-id="${s.id}" alt=""></div><div class="info"><div class="nm">${p.es}</div><div class="types" style="justify-content:flex-start">${ty.map(badge).join('')}</div><input id="sp${i}" class="chg" placeholder="Cambiar Pokémon…" autocomplete="off"></div></div>
-    <div class="slot-order"><span>Posición ${i+1} de 6</span>
+    <div class="slot-order"><span class="slot-grip" title="Arrastrar para reordenar">⠿ Posición ${i+1} de 6</span>
       <button class="btn alt" aria-label="Mover a la posición anterior" onclick="shiftSlot(${i},${i-1})" ${i===0?'disabled':''}>←</button>
       <button class="btn alt" aria-label="Mover a la posición siguiente" onclick="shiftSlot(${i},${i+1})" ${i===5?'disabled':''}>→</button></div>
-    <div class="sbars">${bars}</div>
+    <div class="sbars">${bars}</div>${trainingEditor(s,i)}
     <div class="mh2">Movimientos <b>${s.mv.length}/4</b></div>
     <div class="mlist">${mv}</div>
     ${s.mv.length<4?`<input id="sm${i}" class="addm" placeholder="＋ Añadir movimiento (ataques y de estado)…" autocomplete="off">`:'<div class="full">Movimientos completos</div>'}</div>`;
@@ -2998,7 +3049,7 @@ const UI={
     await UI.anim(w,[{transform:BASE+' translateY(-70px) scale(.3)',opacity:0,filter:'brightness(3)'},{transform:BASE+' translateY(3px) scale(1.08,.92)',opacity:1,filter:'brightness(1.25)',offset:.7},{transform:BASE,opacity:1,filter:'none'}],{duration:520,easing:'cubic-bezier(.2,.8,.2,1)'});
   },
   async leave(s){const w=UI.wr(s);await UI.anim(w,[{transform:BASE,opacity:1,filter:'none'},{transform:BASE+` translate(${s==='p'?-70:70}px,10px) scale(.4)`,opacity:0,filter:'brightness(3)'}],{duration:380,easing:'ease-in'});w.style.opacity=0},
-  async faint(s){const w=UI.wr(s);await UI.anim(w,[{transform:BASE,opacity:1},{transform:BASE+' scaleY(.85)',filter:'saturate(.25)',offset:.42},{transform:BASE+' translateY(24px) scaleY(.2)',opacity:0}],{duration:600,easing:'ease-in'});w.style.opacity=0;UI.hud(s)},
+  async faint(s){gameTone(98,'effects',.28);const w=UI.wr(s);await UI.anim(w,[{transform:BASE,opacity:1},{transform:BASE+' scaleY(.85)',filter:'saturate(.25)',offset:.42},{transform:BASE+' translateY(24px) scaleY(.2)',opacity:0}],{duration:600,easing:'ease-in'});w.style.opacity=0;UI.hud(s)},
   /* --- efectos --- */
   hitAnim(s){return UI.anim(UI.wr(s),[{transform:BASE,filter:'none'},{transform:BASE+' translateX(-12px)',filter:'brightness(2.6)'},{transform:BASE+' translateX(9px)'},{transform:BASE+' translateX(-5px)',filter:'brightness(1.6)'},{transform:BASE,filter:'none'}],{duration:400})},
   lunge(s,target){const from=UI.pos(s),to=UI.pos(target),x=(to.x-from.x)*.28,y=(to.y-from.y)*.28;return UI.anim(UI.wr(s),[{transform:BASE},{transform:BASE+` translate(${x}px,${y}px)`,offset:.45},{transform:BASE}],{duration:340,easing:'ease-in-out'})},
@@ -3014,6 +3065,7 @@ const UI={
     return Promise.resolve();
   },
   async attack(s,mv,target=BE.other(s)){
+    gameTone(mv.c==='physical'?140:mv.c==='status'?660:330);
     if(UI.still()||UI.instant())return;
     const col=tc(mv.t),specific={flamethrower:'flame',surf:'wave',thunderbolt:'bolt',earthquake:'quake','shadow-ball':'shadow','ice-punch':'ice',protect:'shield'};
     const elemental=FXK[mv.t];
@@ -3026,6 +3078,8 @@ const UI={
     const mk=(w,h,bg,extra)=>{const e=document.createElement('div');e.className='fxe';e.style.cssText=`width:${w}px;height:${h}px;margin:${-h/2}px 0 0 ${-w/2}px;background:${bg};${extra||''}`;L.appendChild(e);return e};
     const go=(e,kf,dur,delay)=>UI.anim(e,kf.map(x=>({...x})),{duration:dur,delay,easing:'ease-in',fill:'both'}).then(()=>e.remove());
     const T=(p,sc)=>`translate(${p.x}px,${p.y}px) scale(${sc})`,RND='border-radius:50%;';
+    if(PREF.quality==='low'){await UI.hitGlow(d,col,1.3);return}
+    if(PREF.quality==='high')loadVendor('gsap.min.js').then(ok=>{if(!ok||UI.still()||!L.isConnected||!$('v-battle').classList.contains('on'))return;for(let i=0;i<8;i++){const bit=mk(5,5,col,RND);window.gsap.fromTo(bit,{x:d.x,y:d.y},{x:d.x+45*Math.cos(i*Math.PI/4),y:d.y+45*Math.sin(i*Math.PI/4),opacity:0,duration:.36,onComplete:()=>bit.remove()})}});
     if(['orb','spray','flame','shadow','ice'].includes(kind)){
       const n=kind==='orb'||kind==='shadow'?1:kind==='flame'?8:5,sz=n===1?kind==='shadow'?62:42:kind==='flame'?26:16,jobs=[];
       for(let i=0;i<n;i++){
@@ -3056,6 +3110,7 @@ const UI={
     return UI.anim(e,[{transform:`translate(${d.x}px,${d.y}px) scale(.3)`,opacity:1},{transform:`translate(${d.x}px,${d.y}px) scale(${sc||2.2})`,opacity:0}],{duration:380,easing:'ease-out'}).then(()=>e.remove());
   },
   async hit(o,i){
+    gameTone(i.crit?185:123,'effects',.08);
     const m=BE.act(o);
     UI.hitAnim(o);
     if(!UI.still())UI.anim(UI.hudEl(o),[{borderColor:'#ffd094'},{borderColor:'#d77676',offset:.35},{borderColor:'#657999'}],{duration:420});
@@ -3110,6 +3165,7 @@ const UI={
         }
         case 'hp': {
           const before=mon.hp,diff=arg-before;mon.hp=arg;
+          if(diff>0)gameTone(784,'effects',.16);
           if(diff>0&&!UI.still()&&!UI.instant())await UI.fx('ring','#78d795',s,s);
           await UI.hp(s);
           if(diff)UI.log(`${BE.nm(mon,s)} ${diff>0?'recuperó':'perdió'} ${teamOf(s)==='a'?UI.hpDelta(mon,before):Math.abs(diff)+' PS'}.`,diff>0?'heal':'damage');
@@ -3179,12 +3235,19 @@ const UI={
     }
   },
   async result(w,{message,againLabel='Volver a combatir'}={}){
+    if(BT.mode==='ai'&&B.turn>=2&&!B.resigned){
+      const mode=B.competitive?'competitive':B.format;
+      trackProgress('practice:'+mode+':play');
+      if(w==='p')trackProgress('practice:'+mode+':win');
+    }
+    $('bt-res').dataset.rewardVictory=w==='p'?trainerLook.victory||'':'';
+    gameTone(w==='p'?880:174,'effects',.4);
     UI.log(w==='draw'?'Empate.':w==='p'?'Victoria.':'Derrota.');
     await sleep(400);
     const win=w==='p',draw=w==='draw',again=againLabel?'<button class="btn" onclick="btAgain()">'+esc(againLabel)+'</button>':'',menu='<button class="btn alt" onclick="btMenu()">Volver al menú</button>';
     $('bt-res').innerHTML=`<div class="rc"><div class="big">${draw?'⚖️':win?'🏆':'💀'}</div><h2>${draw?'EMPATE':win?'VICTORIA':'DERROTA'}</h2><p>${esc(message??(draw?'El combate terminó en empate.':win?'Has derrotado a '+BE.tn()+'.':B.resigned?'Te has rendido.':'Todos tus Pokémon se han debilitado.'))}</p><p class="rs">Turnos: ${B.turn} · Pokémon en pie: ${B.competitive?B.p.remaining:BE.alive('p').length}${B.competitive?'':'/'+B.p.team.length}</p><div class="row2">${win?menu+again:again+menu}</div></div>`;
     $('bt-res').hidden=false;
-    if(win&&!UI.still()&&!UI.instant())for(let i=0;i<46;i++){const c=document.createElement('i');c.className='cf';
+    if(win&&!UI.still()&&!UI.instant())for(let i=0;i<(PREF.quality==='low'?0:PREF.quality==='high'?46:18);i++){const c=document.createElement('i');c.className='cf';
       c.style.cssText='left:'+Math.random()*100+'%;background:'+['#ff7a6b','#f6c76c','#7ddc9a','#8ab4ff','#c9a0ff'][i%5]+';animation-delay:'+(Math.random()*1.2)+'s;animation-duration:'+(2.4+Math.random()*1.8)+'s';$('bt-res').appendChild(c)}
   }
 };
@@ -3252,6 +3315,7 @@ function btRender(){
   if(!pvp&&!$('bt-go').disabled)$('bt-go').textContent='⚔️ Comenzar combate';
   battlePvp?.sync();
   $('bt-diffs').innerHTML=BDIFF.map(d=>`<button class="dc ${BT.diff===d.id?'on':''}" onclick="BT.diff='${d.id}';btRender()"><span>${d.icon}</span><b>${d.name}</b><small>${d.desc}</small></button>`).join('');
+  $('bt-squad').innerHTML=BT.team.map((s,i)=>`<button class="btn alt" onclick="$('bp${i}').focus()" aria-label="Editar puesto ${i+1}: ${s?esc(all[s.id-1]?.es||'Pokémon'):'vacío'}">${i+1}${s?`<img alt="" src="${mini(s.id)}">`:''}</button>`).join('');
   $('bt-slots').innerHTML=BT.team.map(btSlot).join('');
   refreshBattleImports();
   BT.team.forEach((s,i)=>{
@@ -3304,6 +3368,7 @@ async function btStart(){
     const [pt,plan]=await Promise.all([Promise.all(team.map(s=>BD.mon(s.id,s.mv.map(m=>m.slug),s.item))),BD.plan(BT.diff)]);
     const at=await Promise.all(plan.filter(x=>x.slugs.length).map(x=>BD.mon(x.id,x.slugs,x.item)));
     if(at.length<(format==='doubles'?2:1))throw Error('No hay suficientes Pokémon para el equipo rival.');
+    $('arena-titles').replaceChildren();
     B.trainer=newTrainer();B.diff=BT.diff;B.p={team:pt,i:0,megaUsed:false};B.a={team:at,i:0,megaUsed:false};B.aiLastSwitch=-9;B.turn=0;B.over=null;B.busy=false;B.resigned=false;B.field={};B.format=format;B.competitive=false;
     if(format==='doubles'){B.p.j=1;B.a.j=1}
     $('bt-modes').inert=false;go.disabled=false;go.textContent='⚔️ Comenzar combate';
@@ -3442,6 +3507,7 @@ UI.intro=async function(tr){
     <div class="vs-mid">VS</div>
     <div class="vs-side vs-r"><div class="pkw"><img class="pk" data-id="${m.id}" alt=""></div><div class="who"><small>Primer Pokémon</small><b>${m.name}</b><div class="types">${m.types.map(badge).join('')}</div></div><div class="balls">${B.a.team.map(()=>'<i></i>').join('')}</div></div>
     <div class="quote">«${esc(tr.quote)}»</div><button class="skip" onclick="UI._skip&&UI._skip()">Saltar ▸</button></div>`;
+  const own=$('lobby-avatar');if(!own.hidden){const avatar=own.cloneNode();avatar.removeAttribute('id');avatar.className='intro-own';el.querySelector('.vs-mid').append(avatar)}
   el.hidden=false;animInto(el.querySelector('.pk'),m.id,false,170);
   await Promise.race([sleep(2100),new Promise(r=>UI._skip=r)]);
   UI._skip=null;el.classList.add('out');await sleep(250);el.hidden=true;
@@ -3477,7 +3543,12 @@ const COL={black:'Negro',blue:'Azul',brown:'Marrón',gray:'Gris',green:'Verde',p
 const gStats=()=>{try{return JSON.parse(localStorage.getItem(GK)||'{}')}catch(e){return{}}};
 function gSave(m,win,tries){
   const d=gStats(),s=d[m]||{played:0,won:0,streak:0,best:0};
+  if(win&&(!s.best||tries<s.best))trackProgress('game:'+m+':1');
   s.played++;if(win){s.won++;s.streak++;s.best=s.best?Math.min(s.best,tries):tries}else s.streak=0;
+  const points=win?Math.max(20,120-12*Math.max(0,tries-1))*(GM.expert?2:1)+Math.min(50,s.streak*5):0;
+  s.points=(s.points||0)+points;s.roundPoints=points;
+  if(win&&s.streak>=4)trackProgress('game:'+m+':2');
+  if(win&&s.streak>=8)trackProgress('game:'+m+':3');
   s.bs=Math.max(s.bs||0,s.streak);s.dist=s.dist||{};
   if(win){const k=m!=='g'?String(tries):tries<=3?'1-3':tries<=6?'4-6':tries<=9?'7-9':tries<=14?'10-14':'15+';s.dist[k]=(s.dist[k]||0)+1}
   d[m]=s;try{localStorage.setItem(GK,JSON.stringify(d))}catch(e){}return s;
@@ -3504,7 +3575,7 @@ function gProf(){
   return GM._prof;
 }
 const profHTML=()=>gProf()?`<img class="prof" src="${gProf()}" alt="">`:'<div class="prof emo">🧑‍🔬</div>';
-GM.confetti=el=>{for(let i=0;i<40;i++){const c=document.createElement('i');c.className='cf';c.style.cssText='left:'+Math.random()*100+'%;background:'+['#ff7a6b','#f6c76c','#7ddc9a','#8ab4ff','#c9a0ff'][i%5]+';animation-delay:'+(Math.random()*.8)+'s;animation-duration:'+(1.8+Math.random()*1.4)+'s;--fh:'+((el.offsetHeight||300)+30)+'px';el.appendChild(c)}};
+GM.confetti=el=>{const count=PREF.calm||matchMedia('(prefers-reduced-motion: reduce)').matches||PREF.quality==='low'?0:PREF.quality==='high'?40:16;for(let i=0;i<count;i++){const c=document.createElement('i');c.className='cf';c.style.cssText='left:'+Math.random()*100+'%;background:'+['#ff7a6b','#f6c76c','#7ddc9a','#8ab4ff','#c9a0ff'][i%5]+';animation-delay:'+(Math.random()*.8)+'s;animation-duration:'+(1.8+Math.random()*1.4)+'s;--fh:'+((el.offsetHeight||300)+30)+'px';el.appendChild(c)}};
 const gShare=t=>{try{navigator.clipboard.writeText(t).then(()=>toast('Resultado copiado'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}};
 
 /* ---------- Portada de juegos ---------- */
@@ -3518,17 +3589,24 @@ const GCARDS=[
   ['t','kgt','Laboratorio de tipos','Medio','¿Cuánto daño hace un tipo contra otro Pokémon? Cuenta también su segundo tipo.',()=>'<div class="quiz-preview"><span>×2</span><b>TIPOS</b><span>×½</span></div>'],
   ['r','kgr','Pasaporte regional','Medio','Reconoce la región de origen de cada Pokémon. Usa el filtro para elegir qué regiones practicar.',()=>'<div class="quiz-preview"><span>Ⅰ</span><b>REGIONES</b><span>Ⅸ</span></div>']
 ];
+const recentArcade=new Map();
+function arcadePick(pool,mode){
+  const recent=recentArcade.get(mode)||[],fresh=pool.filter(p=>!recent.includes(p.id));
+  const candidates=fresh.length?fresh:pool,p=candidates[Math.floor(Math.random()*candidates.length)];
+  recentArcade.set(mode,[...recent.slice(-7),p.id]);return p;
+}
 function gHome(){
+  if(GM.mode==='c')XG.audio?.pause();
   GM.epoch++;GM.mode=null;$('gm-area').hidden=true;$('gm-home').hidden=false;
   const S=gStats(),pn=all.filter(gInPool).length;
-  const st=id=>{const t=S[id]||{};return id==='s'?`Mejor racha ${t.best||0} · Partidas ${t.played||0}`:`Victorias ${t.won||0}/${t.played||0} · Racha ${t.streak||0} · Mejor racha ${t.bs||t.streak||0}`};
-  $('gm-home').innerHTML=`<div class="gpool"><span>Generaciones · ${pn} Pokémon</span><button class="gpc ${GM.gens.size?'':'on'}" aria-pressed="${!GM.gens.size}" data-generation="-1" onclick="gTog(-1)"><b>★</b>Todas</button>${GENS.map((g,i)=>`<button class="gpc ${GM.gens.has(i)?'on':''}" aria-pressed="${GM.gens.has(i)}" data-generation="${i}" onclick="gTog(${i})"><b>${g[0]}</b>${g[1]}</button>`).join('')}</div>
+  const st=id=>{const t=S[id]||{};return id==='s'?`Mejor racha ${t.best||0} · Partidas ${t.played||0}`:`Victorias ${t.won||0}/${t.played||0} · Racha ${t.streak||0} · Mejor racha ${t.bs||t.streak||0} · ${t.points||0} puntos`};
+  $('gm-home').innerHTML=`<div class="gpool"><label><input type="checkbox" onchange="GM.expert=this.checked" ${GM.expert?'checked':''}> Modo experto</label><span>Generaciones · ${pn} Pokémon</span><button class="gpc ${GM.gens.size?'':'on'}" aria-pressed="${!GM.gens.size}" data-generation="-1" onclick="gTog(-1)"><b>★</b>Todas</button>${GENS.map((g,i)=>`<button class="gpc ${GM.gens.has(i)?'on':''}" aria-pressed="${GM.gens.has(i)}" data-generation="${i}" onclick="gTog(${i})"><b>${g[0]}</b>${g[1]}</button>`).join('')}</div>
     <div class="memory-feature">
       <div><h3>Memoria Pokémon</h3><p>Da la vuelta a las cartas y encuentra todas las parejas.</p>
         <button class="btn" id="memory-play" onclick="gOpen('memory')">Jugar a Memoria</button></div>
       <div class="memory-art" aria-hidden="true"><span>?</span><span><img src="${mini(25)}" alt="" width="96" height="96"></span></div>
     </div>
-    <div class="gcards">${GCARDS.map(c=>`<button class="gcard ${c[1]}" onclick="gOpen('${c[0]}')"><div class="gprev">${c[5]()}</div><div class="gtl"><h3>${c[2]}</h3><em class="gtag t${c[3]}">${c[3]}</em></div><p>${c[4]}</p><div class="gst">${st(c[0])}</div></button>`).join('')}</div>`;
+    <div class="gcards">${GCARDS.map(c=>`<button class="gcard ${c[1]}" onclick="gOpen('${c[0]}')"><div class="gprev" aria-hidden="true"><div class="arcade-screen">${c[5]()}</div></div><div class="gtl"><h3>${c[2]}</h3><em class="gtag t${c[3]}">${c[3]}</em></div><p>${c[4]}</p><div class="gst">${st(c[0])}</div></button>`).join('')}</div>`;
 }
 function gStatsOpen(m){
   m=m||GM.mode||'w';
@@ -3562,7 +3640,7 @@ function wEval(sec,g){
 function wStart(){
   GM.epoch++;WG.map=new Map();
   all.forEach(p=>{const k=wKeyOf(p.es);if(/^[a-z]{3,}$/.test(k)&&!WG.map.has(k))WG.map.set(k,p)});
-  const full=[...WG.map.values()],pl=full.filter(gInPool),arr=pl.length?pl:full,p=arr[Math.floor(Math.random()*arr.length)];
+  const full=[...WG.map.values()],pl=full.filter(gInPool),arr=pl.length?pl:full,p=arcadePick(arr,'w');WG.max=GM.expert?5:7;
   Object.assign(WG,{secret:p,key:wKeyOf(p.es),n:wKeyOf(p.es).length,row:0,buf:'',over:false,busy:false,keys:{},hist:[]});
   const n=WG.n;
   $('gm-area').innerHTML=gBar('Pokéwordle','<div class="gtok" id="w-tok"></div>','wStart()')+
@@ -3660,7 +3738,7 @@ function gCells(a,s){
   ];
 }
 async function gStart(){
-  const pl=all.filter(gInPool),p=(pl.length?pl:all)[Math.floor(Math.random()*(pl.length||all.length))];
+  const pl=all.filter(gInPool),p=arcadePick(pl.length?pl:all,'g');
   Object.assign(GG,{id:p.id,sec:null,list:[],over:false,busy:false,hints:0});
   $('gm-area').innerHTML=gBar('Adivina el Pokémon','<div class="gcnt" id="g-cnt">Intentos: 0</div>','gStart()')+
    `<div class="gprof">${profHTML()}<div class="bubble say" id="g-say"></div></div>
@@ -3669,7 +3747,7 @@ async function gStart(){
     <div class="ghint" id="g-hint"></div>
     <div class="gscroll"><div class="grows" id="g-rows"></div></div><div class="gend" id="g-end"></div>`;
   attach($('g-in'),q=>rank(all.filter(x=>!GG.list.some(g=>g.id===x.id)),q,60),monRow,m=>m.es,m=>{$('g-in').value='';gGuess(m.id)});
-  gSay('He pensado en un Pokémon al azar. ¡Prueba con cualquiera y compara las pistas!');
+  gSay(GM.expert?'Descubre el Pokémon en ocho intentos. Compara los rasgos de cada especie.':'He pensado en un Pokémon al azar. ¡Prueba con cualquiera y compara las pistas!');
   try{GG.sec=await gInfo(p.id)}catch(e){gSay('No se pudo cargar el Pokémon secreto (¿sin conexión con PokeAPI?).')}
 }
 async function gGuess(id){
@@ -3679,6 +3757,7 @@ async function gGuess(id){
     $('g-rows').insertAdjacentHTML('afterbegin',`<div class="gr"><div class="gp"><img src="${mini(a.id)}" alt=""><b>${esc(all[a.id-1].es)}</b></div>${cells.map((c,i)=>`<div class="gc ${c.st}" style="--d:${i*110+120}ms"><small>${c.k}</small>${c.type!==undefined?(c.type?badge(c.type):'<b>—</b>'):`<b>${c.t}${c.ar?' <i class="ar">'+c.ar+'</i>':''}</b>`}${c.sub?`<em>${c.sub}</em>`:''}</div>`).join('')}</div>`);
     $('g-cnt').textContent='Intentos: '+GG.list.length;
     if(id===GG.id)gEnd(true);
+    else if(GM.expert&&GG.list.length>=8)gEnd(false);
     else{const ok=cells.filter(c=>c.st==='ok').length;gSay(ok>=8?`¡Muy cerca! ${ok} de ${cells.length} pistas en verde.`:ok>=4?`Vas bien: ${ok} pistas en verde.`:'Aún queda por descubrir… fíjate en las flechas y los amarillos.')}
   }catch(e){gSay('No se pudieron cargar los datos de ese Pokémon.')}
   GG.busy=false;
@@ -3802,10 +3881,43 @@ const PREF_K='neggydex_prefs_v1',FAV_K='neggydex_fav_v1';
 const PREF=(()=>{try{return JSON.parse(localStorage.getItem(PREF_K)||'{}')}catch(e){return{}}})();
 let FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem(FAV_K)||'[]')}catch(e){return[]}})());
 let favOnly=false;
+const vendorLoads=new Map();
+function loadVendor(file){
+  if(!vendorLoads.has(file))vendorLoads.set(file,new Promise(resolve=>{
+    const script=document.createElement('script');script.src='assets/vendor/'+file;
+    script.onload=()=>resolve(true);script.onerror=()=>{vendorLoads.delete(file);resolve(false)};document.head.append(script);
+  }));return vendorLoads.get(file);
+}
+let soundContext,musicTimer;
+function gameTone(note,channel='effects',length=.12){
+  if(PREF.sound===false||PREF.volume===0||document.hidden||!navigator.userActivation?.hasBeenActive||!(PREF[channel]>0))return;
+  try{soundContext??=new AudioContext();if(soundContext.state!=='running'){soundContext.resume().catch(()=>{});return}
+    const o=soundContext.createOscillator(),g=soundContext.createGain(),t=soundContext.currentTime;
+    o.frequency.value=note;o.type=channel==='music'?'sine':'triangle';g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(.00011,(PREF.volume??.6)*PREF[channel]*.09),t+.015);
+    g.gain.exponentialRampToValueAtTime(.0001,t+length);o.connect(g);g.connect(soundContext.destination);o.start();o.stop(t+length);o.onended=()=>{o.disconnect();g.disconnect()};
+  }catch{}
+}
+function updateMusic(){
+  clearInterval(musicTimer);musicTimer=null;if(PREF.sound===false||!PREF.music||document.hidden||!navigator.userActivation?.hasBeenActive)return;
+  let step=0;musicTimer=setInterval(()=>gameTone([196,246.94,293.66,220][step++%4],'music',1.1),1800);
+}
+document.addEventListener('visibilitychange',updateMusic);
+document.addEventListener('trainer-unlock',()=>{
+  const notice=$('progress-status');
+  if(curView!=='trainer')toast(notice.textContent);
+  gameTone(660,'effects',.17);
+  if(curView!=='trainer'||PREF.calm||PREF.quality==='low'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(PREF.quality==='high')void loadVendor('gsap.min.js').then(ok=>{
+    if(ok&&curView==='trainer')window.gsap.fromTo(notice,{opacity:.65,y:4},{opacity:1,y:0,duration:.32,clearProps:'opacity,transform'});
+  });
+  else notice.animate([{opacity:.65},{opacity:1}],{duration:220});
+});
+document.addEventListener('click',e=>{if(e.target.closest('button'))gameTone(440);if(!musicTimer&&PREF.music)updateMusic()});
 const savePrefs=()=>{try{localStorage.setItem(PREF_K,JSON.stringify(PREF))}catch(e){}};
 function mixHex(a,b,f){const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*f).toString(16).padStart(2,'0')).join('')}
 function applyAccent(c){const r=document.documentElement.style;r.setProperty('--accent',c);r.setProperty('--ac1',mixHex(c,'#ffffff',.2));r.setProperty('--ac2',mixHex(c,'#5a1a3a',.3));r.setProperty('--acg',c+'66')}
-function applyPrefs(){const cl=document.documentElement.classList;cl.toggle('calm',!!PREF.calm);cl.toggle('noamb',PREF.amb===false);cl.toggle('no-type-decor',PREF.typeDecor===false);if(PREF.accent)applyAccent(PREF.accent)}
+function applyPrefs(){$("quality").value=PREF.quality||"medium";$("settings-quality").value=$("quality").value;document.documentElement.dataset.quality=$("quality").value;const cl=document.documentElement.classList;cl.toggle('calm',!!PREF.calm);cl.toggle('noamb',PREF.amb===false);cl.toggle('no-type-decor',PREF.typeDecor===false);if(PREF.accent)applyAccent(PREF.accent)}
 const modes={auto:'Automático',light:'Claro',dark:'Oscuro'};
 function applyAppearance(){
   const mode=Object.hasOwn(modes,PREF.appearance)?PREF.appearance:'auto';
@@ -3819,6 +3931,7 @@ function applyAppearance(){
   $('fold').ariaLabel=PREF.folded?'Expandir menú':'Plegar menú';
   $('fold').setAttribute('aria-expanded',String(!PREF.folded));
   $('s-fold').checked=!!PREF.folded;
+  for(const key of ['volume','effects','music'])$('audio-'+key).value=PREF[key]??(key==='volume'?.6:0);
   $('s-sound').checked=PREF.sound!==false;
 }
 function appearancePref(key,value){PREF[key]=value;savePrefs();applyAppearance()}
@@ -3959,8 +4072,8 @@ const XM={
 function cryPlay(){
   if(PREF.sound===false){gSay('Activa el sonido en Ajustes para escuchar el grito.');return}
   const a=XG.audio;if(!a)return;
-  a.currentTime=0;$('c-btn').classList.add('play');$('c-eq').classList.add('on');
-  const stop=()=>{$('c-btn').classList.remove('play');$('c-eq').classList.remove('on')};
+  a.volume=PREF.volume??.6;a.currentTime=0;$('c-btn').classList.add('play');$('c-eq').classList.add('on');
+  const stop=()=>{$('c-btn')?.classList.remove('play');$('c-eq')?.classList.remove('on')};
   a.onended=stop;a.onerror=()=>{stop();gSay('Tu navegador no puede reproducir este sonido. Prueba con otro Pokémon.')};
   a.play().catch(()=>{stop();gSay('No se pudo reproducir el sonido.')});
   XG.plays++;$('c-n').textContent='Escuchado '+XG.plays+' '+(XG.plays===1?'vez':'veces');
@@ -3969,7 +4082,7 @@ async function xStart(m){
   const epoch=++GM.epoch,cfg=XM[m];GM.mode=m;
   const pl=all.filter(gInPool),arr=pl.length?pl:all;
   if(XG.audio){try{XG.audio.pause()}catch(e){}}
-  Object.assign(XG,{mode:m,max:cfg.max,tries:[],over:false,lvl:0,data:null,plays:0,audio:null});
+  Object.assign(XG,{mode:m,max:cfg.max-(GM.expert?2:0),tries:[],over:false,lvl:0,data:null,plays:0,audio:null});
   $('gm-area').innerHTML=gBar(GT[m],'<div class="gtok" id="x-tok"></div>',`xStart('${m}')`)+
    `<div class="gprof">${profHTML()}<div class="bubble say" id="g-say"></div></div>
     <div class="xpuz" id="x-puz"><div class="none">Preparando el reto…</div></div>
@@ -3978,10 +4091,10 @@ async function xStart(m){
   attach($('x-in'),q=>rank(all.filter(x=>!XG.tries.includes(x.id)),q,60),monRow,x=>x.es,x=>{$('x-in').value='';xGuess(x.id)});
   gSay('Preparando el reto…');
   let ok=false;
-  for(let i=0;i<4&&!ok;i++){XG.p=arr[Math.floor(Math.random()*arr.length)];try{const data=await cfg.prep(XG.p);if(GM.epoch!==epoch||GM.mode!==m)return;XG.data=data;ok=true}catch(e){if(GM.epoch!==epoch||GM.mode!==m)return}}
+  for(let i=0;i<4&&!ok;i++){XG.p=arcadePick(arr,m);try{const data=await cfg.prep(XG.p);if(GM.epoch!==epoch||GM.mode!==m)return;XG.data=data;ok=true}catch(e){if(GM.epoch!==epoch||GM.mode!==m)return}}
   if(GM.epoch!==epoch||GM.mode!==m)return;
   if(!ok){gSay('No se pudo preparar el reto. Comprueba tu conexión e inténtalo de nuevo.');$('x-puz').innerHTML='<div class="none">No hay datos disponibles para este reto.</div>';return}
-  cfg.render();xTok();xHints();gSay(cfg.intro);
+  cfg.render();xTok();xHints();gSay(cfg.intro+(GM.expert?' Tienes '+XG.max+' intentos.':''));
 }
 function xTok(){const e=$('x-tok');if(e)e.innerHTML=Array.from({length:XG.max},(_,i)=>`<img src="${gBall(i<XG.tries.length?'used':'full')}" alt="">`).join('')}
 function xHints(){const e=$('x-hn');if(e&&XG.data)e.innerHTML=hintCards(XM[XG.mode].hints(XG.lvl,XG.data,XG.p))}
@@ -4024,9 +4137,11 @@ async function sdStart(){
 }
 async function sdRound(){
   const run=++SD.run;SD.busy=true;
-  const pl=all.filter(gInPool),R=()=>pl[Math.floor(Math.random()*pl.length)];
+  const pl=all.filter(gInPool),R=()=>arcadePick(pl,'s');
   SD.l=SD.r||R();SD.k=SDS[Math.floor(Math.random()*SDS.length)];
-  let cands=[];while(cands.length<(SD.streak>=3?3:1)){const c=R();if(c.id!==SD.l.id&&!cands.some(x=>x.id===c.id))cands.push(c)}
+  const pool=pl.filter(c=>c.id!==SD.l.id),cands=[];
+  while(pool.length&&cands.length<(GM.expert||SD.streak>=3?3:1))cands.push(...pool.splice(Math.floor(Math.random()*pool.length),1));
+  if(!cands.length){gSay('Selecciona al menos dos especies para comparar.');return}
   try{
     const ds=await Promise.all([SD.l,...cands].map(p=>getMon(p.id)));
     SD.lv=sdVal(ds[0],SD.k[0]);let bi=0,bd=1e9;
@@ -4053,7 +4168,7 @@ function sdAns(dir){
 }
 function sdAfter(ok){
   if(GM.mode!=='s'||!$('sd-end'))return;
-  if(ok){SD.streak++;$('sd-st').textContent='Racha: '+SD.streak;gSay(['¡Bien visto!','¡Acertaste!','Vas lanzado…','¡Qué ojo!'][SD.streak%4]);setTimeout(()=>{if(GM.mode==='s'&&$('sd-b'))sdRound()},1300)}
+  if(ok){SD.streak++;[1,4,8].forEach((value,i)=>{if(SD.streak===value)trackProgress('game:s:'+(i+1))});$('sd-st').textContent='Racha: '+SD.streak;gSay(['¡Bien visto!','¡Acertaste!','Vas lanzado…','¡Qué ojo!'][SD.streak%4]);setTimeout(()=>{if(GM.mode==='s'&&$('sd-b'))sdRound()},1300)}
   else{
     const d=gStats(),s=d.s||{played:0,best:0};s.played++;s.best=Math.max(s.best||0,SD.streak);d.s=s;try{localStorage.setItem(GK,JSON.stringify(d))}catch(e){}
     gSay(`Era ${sdFmt(SD.k[0],SD.rv)}. Has terminado con una racha de ${SD.streak}.`);
@@ -4065,7 +4180,7 @@ function sdAfter(ok){
 const QUIZ={mode:null,pokemon:null,answer:null,done:false};
 function quizStart(mode){
   const pool=all.filter(p=>gInPool(p)&&(mode!=='t'||p.types.length));if(!pool.length){$('gm-area').innerHTML=gBar(GT[mode],'',`quizStart('${mode}')`)+"<div class='none'>No hay datos suficientes para este reto. Prueba otra región.</div>";return}
-  const p=pool[Math.floor(Math.random()*pool.length)];
+  const p=arcadePick(pool,mode);
   QUIZ.mode=mode;QUIZ.pokemon=p;QUIZ.done=false;
   let question,options;
   if(mode==='t'){
@@ -4076,9 +4191,10 @@ function quizStart(mode){
   }else{
     QUIZ.answer=GENS.findIndex(g=>p.id>=g[2]&&p.id<=g[3]);
     question=`¿En qué región se descubrió ${esc(p.es)}?`;
-    options=GENS.map((g,i)=>`<button class="quiz-choice" data-value="${i}" onclick="quizAnswer(${i})">${g[1]}</button>`).join('');
+    if(GM.expert)question=`¿En qué generación debutó ${esc(p.es)}?`;
+    options=GENS.map((g,i)=>`<button class="quiz-choice" data-value="${i}" onclick="quizAnswer(${i})">${GM.expert?'Generación '+g[0]:g[1]}</button>`).join('');
   }
-  $('gm-area').innerHTML=gBar(GT[mode],'',`quizStart('${mode}')`)+`<div class="quiz-panel"><div class="quiz-meta">${mode==='t'?'EFICACIA / TIPOS':'PASAPORTE / REGIONES'}</div><div class="quiz-mon"><div class="quiz-sprite"><img data-id="${p.id}" alt=""></div><div><span class="quiz-number">#${String(p.id).padStart(4,'0')}</span><h2>${esc(p.es)}</h2><div class="types">${p.types.map(badge).join('')}</div></div></div><h3>${question}</h3><p>${mode==='t'?'Sin habilidades, objetos ni otros modificadores.':'Elige la región de su primera aparición.'}</p><div class="quiz-choices">${options}</div><div id="quiz-result" class="quiz-result" role="status" aria-live="polite"></div></div>`;
+  $('gm-area').innerHTML=gBar(GT[mode],'',`quizStart('${mode}')`)+`<div class="quiz-panel"><div class="quiz-meta">${mode==='t'?'EFICACIA / TIPOS':'PASAPORTE / REGIONES'}</div><div class="quiz-mon"><div class="quiz-sprite"><img data-id="${p.id}" alt=""></div><div><span class="quiz-number">#${String(p.id).padStart(4,'0')}</span><h2>${esc(p.es)}</h2><div class="types">${GM.expert?'':p.types.map(badge).join('')}</div></div></div><h3>${question}</h3><p>${mode==='t'?'Sin habilidades, objetos ni otros modificadores.':GM.expert?'Elige la generación de su primera aparición.':'Elige la región de su primera aparición.'}</p><div class="quiz-choices">${options}</div><div id="quiz-result" class="quiz-result" role="status" aria-live="polite"></div></div>`;
   animInto($('gm-area').querySelector('.quiz-sprite img'),p.id,false,128);
 }
 function quizAnswer(value){
@@ -4087,7 +4203,7 @@ function quizAnswer(value){
   document.querySelectorAll('.quiz-choice').forEach(b=>{b.disabled=true;if(Number(b.dataset.value)===QUIZ.answer)b.classList.add('correct');else if(Number(b.dataset.value)===value)b.classList.add('incorrect')});
   const answer=QUIZ.mode==='t'?'×'+String(QUIZ.answer).replace('.',','):GENS[QUIZ.answer][1];
   const why=QUIZ.mode==='t'?`El ataque ${tn(QUIZ.attack)} frente a ${p.types.map(tn).join(' / ')} tiene multiplicador ${answer}.`:`${p.es} apareció por primera vez en ${answer}.`;
-  $('quiz-result').innerHTML=`<strong>${ok?'¡Correcto!':'Casi…'}</strong><p>${esc(why)}</p><small>Victorias ${stats.won}/${stats.played} · Racha ${stats.streak}</small><div class="quiz-actions"><button class="btn" onclick="quizStart('${QUIZ.mode}')">Siguiente Pokémon</button><button class="btn alt" onclick="openModal(${p.id})">Ver ficha</button></div>`;
+  $('quiz-result').innerHTML=`<strong>${ok?'¡Correcto!':'Casi…'}</strong><p>${esc(why)}</p><small>Victorias ${stats.won}/${stats.played} · Racha ${stats.streak} · +${stats.roundPoints} puntos</small><div class="quiz-actions"><button class="btn" onclick="quizStart('${QUIZ.mode}')">Siguiente Pokémon</button><button class="btn alt" onclick="openModal(${p.id})">Ver ficha</button></div>`;
 }
 
 /* Memoria usa el mismo filtro regional y almacena récords por tamaño de tablero. */
@@ -4151,7 +4267,7 @@ function memoryFlip(i){
         card.textContent='?';
       }
       memory.open=[];
-    },850);
+    },GM.expert?400:850);
     return;
   }
   for(const index of memory.open){
@@ -4168,6 +4284,7 @@ function memoryFlip(i){
   const best=stats.memory[memory.size];
   const record=best==null||turns<best;
   if(record){
+    trackProgress('game:memory:'+([4,6,8].indexOf(memory.size)+1));
     stats.memory[memory.size]=turns;
     try{localStorage.setItem(GK,JSON.stringify(stats))}catch(e){}
   }
@@ -4306,7 +4423,7 @@ function fSprite(img,f,shiny){
 })();
 init();
 </script>
-<script type="module" src="lan/client.js?v=5"></script>
+<script type="module" src="lan/client.js?v=7"></script>
 <script type="module" id="trainer-client">
 const TRAINER_API='https://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net';
 
@@ -4362,6 +4479,9 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
     login:(username,password)=>authenticate('login',username,password),
     register:(username,password)=>authenticate('register',username,password),
     me,
+    progress:()=>request('progression'),
+    saveProgress:body=>request('progression',{method:'POST',body}),
+    battleTicket:()=>request('progression/ticket',{method:'POST'}),
     library:()=>request('library'),
     saveLibrary:body=>request('library',{method:'POST',body}),
     async changePassword(body){
@@ -4385,6 +4505,7 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
 if(typeof document!=='undefined') {
   const $=id=>document.getElementById(id);
   const client=createTrainerClient();
+  trainerBattleTicket=()=>client.authenticated?client.battleTicket().then(data=>data.ticket):null;
   const auth=$('trainer-auth'),profile=$('trainer-profile'),service=$('trainer-service');
   const loginFields=$('trainer-login-fields'),registerFields=$('trainer-register-fields');
   const loginForm=$('trainer-login-form'),registerForm=$('trainer-register-form');
@@ -4399,27 +4520,31 @@ if(typeof document!=='undefined') {
   }
   const cardForm=$('trainer-card-form');
   const fields=cardForm.elements;
+  let editor;
+  document.addEventListener('trainer-appearance',async()=>{
+    trainerLook=(await loadProgress()).appearance();
+    if(savedCard)previewCard();
+  });
   function previewCard(){
-    const id=Number(fields.avatarPokemon.value);
-    $('trainer-name').textContent=fields.displayName.value;
-    if($('trainer-sprite').getAttribute('src')!==mini(id))$('trainer-sprite').src=mini(id);
-    $('trainer-sprite').alt=all[id-1]?.es||'Pokémon nº '+id;
-    $('trainer-card').dataset.region=fields.region.value;
-    $('trainer-card').querySelector('.trainer-identity-copy small').textContent='Tarjeta de entrenador · '+fields.region.value;
-    $('trainer-card').dataset.theme=fields.cardTheme.value;
+    const card=cardValues();
+    $('trainer-name').textContent=card.displayName;
+    editor.render({...card,reward:trainerLook});
   }
   let cardVersion=0,savedCard;
-  const cardValues=()=>({displayName:fields.displayName.value,avatarPokemon:Number(fields.avatarPokemon.value),cardTheme:fields.cardTheme.value,region:fields.region.value});
+  const cardValues=()=>({displayName:fields.displayName.value,avatarPokemon:Number(fields.avatarPokemon.value),cardTheme:fields.cardTheme.value,region:fields.region.value,design:editor.value()});
   function showCard(card){
-    cardVersion=card.version??0;
+    if(card.cardUpdatedAt)$('league-activity').textContent='Edición de tarjeta · '+new Date(card.cardUpdatedAt).toLocaleString('es');
+    editor.load(card.design,card.cardTheme);cardVersion=card.version??0;
     for(const key of ['displayName','avatarPokemon','cardTheme'])fields[key].value=card[key];
     fields.region.value=card.region||GENS.find(([, ,first,last])=>card.avatarPokemon>=first&&card.avatarPokemon<=last)?.[1]||'Kanto';
     $('avatar-search').value=all[card.avatarPokemon-1]?.es||String(card.avatarPokemon);
-    savedCard=cardValues();previewCard();
+    savedCard=cardValues();previewCard();$('lobby-avatar').src='assets/trainers/'+savedCard.design.trainer+'.png';$('lobby-avatar').hidden=false;
   }
+  $('card-cancel').onclick=()=>{showCard({...savedCard,version:cardVersion});cardForm.hidden=true;$('card-edit').focus()};
   attach($('avatar-search'),q=>/^\d+$/.test(q)?all.filter(p=>p.id===Number(q)):rank(all,q,40),monRow,p=>p.es,p=>{
-    fields.avatarPokemon.value=p.id;$('avatar-search').value=p.es;previewCard();
+    editor.resetForm();fields.avatarPokemon.value=p.id;$('avatar-search').value=p.es;previewCard();
   });
+  fields.cardTheme.onchange=()=>{editor.setColor(({mar:'#244b70',coral:'#773e52',noche:'#493c69'})[fields.cardTheme.value]);previewCard()};
   cardForm.addEventListener('input',event=>{if(event.target!==$('avatar-search'))previewCard()});
   cardForm.addEventListener('submit',async event=>{
     event.preventDefault();
@@ -4432,21 +4557,24 @@ if(typeof document!=='undefined') {
     notice.textContent='Guardando…';
     try {
       const saved=await client.saveCard(card);
-      if(owner===trainerCloud){showCard(saved);notice.textContent='Tarjeta guardada.'}
+      if(owner===trainerCloud){showCard(saved);cardForm.hidden=true;$('league-notice').textContent='Tarjeta guardada.';notice.textContent=''}
     } catch(cause){if(owner===trainerCloud)notice.textContent=cause.message}
     finally{cardForm.querySelector('fieldset').disabled=false;$('trainer-logout').disabled=false}
   });
-  function showProfile(identity) {
+  async function showProfile(identity) {
     if(typeof identity.username!=='string'||!Number.isSafeInteger(identity.createdAt)) {
       throw Error('El perfil recibido no es válido.');
     }
+    if(!editor){const {createEditor}=await import('./assets/trainer-league.mjs');editor=createEditor(cardForm,previewCard,id=>{if(all[id-1])openModal(id);else toast('La Pokédex está cargando…')})}
+    $('league-activity').textContent='Alta de la cuenta · '+new Date(identity.createdAt).toLocaleDateString('es');
     showCard(identity.card??{displayName:identity.username,avatarPokemon:25,cardTheme:'mar'});
     $('trainer-card-status').textContent='';
-    const stats=identity.stats;
+    const stats=identity.progressKey?null:identity.stats;
     $('trainer-level').textContent=stats?'Nivel '+stats.level+' · '+stats.experience+' EXP · '+stats.wins+' victorias en '+stats.matches+' combates':'';
 
     $('trainer-created').textContent='Cuenta creada · '+new Intl.DateTimeFormat('es',{dateStyle:'long'}).format(identity.createdAt);
     auth.hidden=true;profile.hidden=false;
+    if(identity.progressKey)void loadProgress().then(ui=>ui.activate(identity.progressKey,client));
     service.textContent='Sesión activa en este navegador. Al recargar, tendrás que iniciar sesión de nuevo.';
   }
   const snapshot=()=>({favorites:[...FAV].sort((a,b)=>a-b),teams:structuredClone(TEAMS)});
@@ -4464,7 +4592,7 @@ if(typeof document!=='undefined') {
   }
   let guest;
   function showLibrary(data){
-    FAV=new Set(data.favorites);
+    editor?.library(data);FAV=new Set(data.favorites);
     const previous=TEAMS.find(team=>team.id===TEAM.id);
     TEAMS=structuredClone(data.teams);
     if(TEAM.id&&!same(previous,TEAMS.find(team=>team.id===TEAM.id)))TEAM.id=null;
@@ -4476,9 +4604,9 @@ if(typeof document!=='undefined') {
   }
   function stopCloud(){
     $('team-showdown').value='';$('team-comp-status').textContent='';
-    savedCard=null;loginForm.reset();registerForm.reset();cardForm.reset();
-    $('trainer-sprite').removeAttribute('src');
-    $('trainer-sprite').alt='';
+    savedCard=null;void loadProgress().then(ui=>ui.activate(null,client));loginForm.reset();registerForm.reset();cardForm.reset();
+    editor?.clear();cardForm.hidden=true;$('league-activity').textContent='';
+    $('lobby-avatar').hidden=true;$('lobby-avatar').removeAttribute('src');
     for(const id of ['trainer-name','trainer-created','trainer-level','trainer-card-status'])$(id).textContent='';
     $('trainer-password-form').reset();
     $('trainer-security-status').textContent='';
@@ -4680,7 +4808,7 @@ if(typeof document!=='undefined') {
       const identity=kind==='login'
         ? await client.login(values.get('username').trim(),values.get('password'))
         : await client.register(values.get('username').trim(),values.get('password'));
-      form.reset();showProfile(identity);startCloud(identity.library);
+      form.reset();await showProfile(identity);startCloud(identity.library);
     } catch(cause) {
       error.textContent=cause.message||'No se pudo completar la solicitud.';
     } finally {

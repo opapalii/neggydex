@@ -1,0 +1,38 @@
+/* Hallmark · Cobalt / Furrow · NeggyDex consola portátil */
+:root{--console:#13274a;--console-key:#2458bc;--console-paper:#edf2fa;--console-ink:#162c4c;--console-focus:#ffca66;--route:#afcba1;--blueprint:#164774;--stadium:#ddf88b;--arcade:#472343;--folio:#eee9d9;--cut:3px}
+#hd{background:var(--console);border-color:var(--route)}
+#hd .tabs{border-radius:var(--cut);background:var(--console)}
+#hd .tab{border-radius:var(--cut);border-inline-start:3px solid transparent}
+#hd .tab.on{border-color:var(--console-focus);background:var(--console-key);color:white}
+:where(button,select,a,input,summary):focus-visible{outline:3px solid var(--console-focus);outline-offset:2px}
+#v-team .thead,#v-calc .field-section-heading{background-color:var(--blueprint);background-image:linear-gradient(90deg,#ffffff12 1px,transparent 1px),linear-gradient(#ffffff12 1px,transparent 1px);background-size:18px 18px;border:3px double #b2d8fa;border-radius:var(--cut)}
+#v-games .thead{background:var(--arcade);border-inline-start:6px solid #ffab73;border-radius:var(--cut)}
+#v-battle .arena-cover{border-bottom:4px solid var(--stadium)}
+#v-dex .catalog-heading{border-bottom:3px double currentColor}
+#v-dex .catalog-heading h2{font-family:Georgia,serif}
+::selection{background:var(--console-key);color:white}
+html[data-quality=low] .arena::after{animation:none}
+@media(prefers-reduced-motion:no-preference){html:not(.calm):not([data-quality=low]) .view.on{animation:deck-enter .16s ease-out}@keyframes deck-enter{from{transform:translateY(3px);opacity:.88}}}
+#v-calc .rolls .ko-roll{background:#225444;color:white;border-bottom:3px double currentColor}
+.calc-species{font:inherit;color:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:.18em;cursor:pointer}
+.league-species{background:var(--panel2);border:1px solid var(--line);margin:2px;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){html:not(.calm):not([data-quality=low]) .mh .stage{animation:deck-enter .22s ease-out}}
+#v-battle .arena-cover h2,#v-battle .arena-cover-copy p.hint{color:#fff8df;text-shadow:0 2px 3px #101a2d}
+#v-team .thead h2,#v-games .thead h2,#v-calc .field-section-heading h2{color:#fff8df}
+@media(prefers-reduced-motion:no-preference){
+ html[data-quality=high]:not(.calm):not(.noamb) #ar:not(.still) .arena-landscape{animation:stadium-lights 5s ease-in-out infinite alternate}
+ @keyframes stadium-lights{from{filter:brightness(.93)}to{filter:brightness(1.09) saturate(1.12)}}
+}
+html[data-theme=light] #v-battle :is(#bt-modes .md,#bt-diffs .dc){background:#f6f1e4;color:#203448;--text:#203448;--muted:#415667}
+html[data-theme=light] #v-battle :is(#bt-modes .md.on,#bt-diffs .dc.on){background:#dce7f8;border-color:#255498}
+html[data-theme=light] #v-battle :is(#bt-modes .hint,#bt-diffs small){color:#415667}
+html[data-theme=light] #v-dex .trail-links button{color:#243849;--muted:#485e69;--sky:#265676}
+#v-dex .seo-about{color:#f3f5e9;--text:#f3f5e9;--muted:#c8d8d1}
+.slot-training{padding:.65rem;background:var(--surface-reading);color:var(--reading-ink);border:1px solid var(--stroke)}
+.slot-training summary{cursor:pointer}.slot-training form{display:grid;gap:.45rem;margin-top:.7rem}.slot-training label{display:grid;grid-template-columns:6em 1fr}.slot-training input{width:100%;min-width:0;padding:.4em}.slot-training th{text-align:start}.slot-training td{width:23%}
+#v-games .gprev{position:relative;isolation:isolate;overflow:hidden;border:0;border-bottom:3px solid #f4ba73;border-radius:4px 4px 0 0}
+#v-games .arcade-screen{position:absolute;inset:10% 12%;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid #dfcfb4;background:#191d32b8;box-shadow:4px 4px #19162988;transform:skew(-3deg)}
+#v-games .kge .arcade-screen,#v-games .kgr .arcade-screen{transform:rotate(-3deg);border:4px double #cda66e}
+#v-games .kgc .arcade-screen{border-radius:50%;inset:4% 25%;border-color:#5ce7c4}
+#v-games .kgz .arcade-screen{inset:15% 28%;outline:1px dashed #ffc967;outline-offset:4px}
+#v-dex .seo-about details{background:#233743;color:#f3f5e9}#v-dex .seo-about summary{background:transparent;color:inherit}

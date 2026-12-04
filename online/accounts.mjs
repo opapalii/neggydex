@@ -1,3 +1,4 @@
+import {validDesign} from './card-design.mjs';
 import {createHash,randomBytes,randomUUID,scrypt as scryptCallback,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 import {readLibrary,writeLibrary} from './trainer-library.mjs';
@@ -49,7 +50,11 @@ export function createTrainerAccounts({
 
   async function readSession(token) {
     if(typeof token!=='string'||token.length!==43) return null;
-    const digest=hash(token),session=await store.get(digest,'session:'+digest);
+    return readSessionId(hash(token));
+  }
+
+  async function readSessionId(digest) {
+    const session=await store.get(digest,'session:'+digest);
     if(!session||session.expiresAt<=now()) return null;
     const account=await store.get('account',session.userId);
     if(!account||account.status!=='active'||account.credentialVersion!==session.version) return null;
@@ -68,6 +73,7 @@ export function createTrainerAccounts({
 
   return {
     available:store.enabled,
+    battleIdentity:readSessionId,
     registrationEnabled:!!(store.enabled&&registrationEnabled),
     async register(username,password) {
       if(!store.enabled) throw error(503,'Las cuentas no están configuradas.');
@@ -130,6 +136,7 @@ export function createTrainerAccounts({
       const session=await createSession(account);
       return {session,account,profile:await store.get('profile',account.userId),stats:await store.get('stats',account.userId)};
     },
+    battleIdentity:readSessionId,
     async authenticate(token) {
       if(!store.enabled) throw error(503,'Las cuentas no están configuradas.');
       return current(token);
@@ -142,7 +149,7 @@ export function createTrainerAccounts({
       const profile=account.library?null:await store.get('profile',account.userId);
       return readLibrary(account,profile);
     },
-    async saveCard(token,{displayName,avatarPokemon,cardTheme,region,version=0}) {
+    async saveCard(token,{displayName,avatarPokemon,cardTheme,region,design,version=0}) {
       const identity=await readSession(token);
       if(!identity) throw error(401,'La sesión no es válida o ha caducado.');
       const name=typeof displayName==='string' ? displayName.trim() : '';
@@ -154,6 +161,10 @@ export function createTrainerAccounts({
       if(version!==(profile?.cardVersion??0)) throw error(409,'La tarjeta cambió. Vuelve a iniciar sesión para cargarla.');
       const fields={displayName:name,avatarPokemon,cardTheme};
       if(region!==undefined)fields.region=region;
+      if(design!==undefined){
+        if(!validDesign(design,avatarPokemon))throw error(400,'Diseño de tarjeta desconocido.');
+        fields.design=design;fields.cardUpdatedAt=now();
+      }else if(profile?.design){fields.design={...profile.design,form:profile.avatarPokemon===avatarPokemon?profile.design.form:0};}
       try {
         if(profile){
           await store.replace({...profile,...fields,cardVersion:version+1},
