@@ -226,3 +226,15 @@ Cada escalera comienza en 1.000 ELO y usa K=32, con empate puntuado como media v
 ### 18C · Matchmaking
 
 El WebSocket existente acepta una cola Ranked autenticada por formato. El servidor valida el equipo antes de emparejar, busca el rival elegible más cercano y amplía la diferencia permitida de ±100 a ±400 ELO conforme esperan ambos jugadores. La búsqueda caduca a los cinco minutos. El equipo y el formato quedan fijados al emparejar y el servidor inicia el combate con Showdown. La sala Ranked concede 30 segundos para reconectar, permite rendirse y cierra al salir sin ofrecer revancha directa. Se mantiene el límite de conexiones vigente.
+
+### 18D · Temporadas y pasaporte
+
+El calendario conserva las temporadas cerradas para consultar resultados y clasificaciones. La cola solo empareja en la temporada activa. Cada sala conserva la temporada en la que se abrió. Las recompensas del pasaporte se conceden al consultar una temporada cerrada y reclamarlas con la cuenta. El servidor toma el pico de la mejor escalera jugada, con medallas y títulos acumulativos desde Bronce y cinco cosméticos equipables.
+
+Ejemplo de `RANKED_SEASONS` en un entorno autorizado, con un identificador permanente por temporada y fechas UTC:
+
+```json
+[{"id":"s01","name":"Circuito Cobalto","startsAt":"2027-01-01T00:00:00Z","endsAt":"2027-04-01T00:00:00Z","formats":{"individual":"gen9ou","vgc":"gen9vgc2025regi"}}]
+```
+
+Conservar las entradas históricas para ofrecer su archivo y sus premios. Los identificadores y los formatos de una temporada que ya ha empezado deben mantenerse estables. El calendario de ejemplo no activa Ranked en ningún entorno.

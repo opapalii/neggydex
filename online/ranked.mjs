@@ -1,5 +1,6 @@
+import {creditRankedSeason} from './progression-store.mjs';
 import {TrainerError} from './trainer-errors.mjs';
-import {eloChange,initialRating,rankedFormats,rankFor} from './ranked-rules.mjs';
+import {eloChange,initialRating,rankedFormats,rankedTiers,rankFor} from './ranked-rules.mjs';
 
 const partition=season=>'ranked:'+season;
 const ratingId=id=>'rating:'+id;
@@ -13,8 +14,18 @@ const conflict=error=>[409,412].includes(Number(error.statusCode??error.code));
 const tag=id=>'#'+id.slice(0,8).toUpperCase();
 const summary=(stats=initial)=>({...stats,rank:rankFor(stats.rating),peakRank:rankFor(stats.peak)});
 
+function seasonRewards(document){
+  const earned=ladders.flatMap(key=>document?.[key]?.matches?[document[key].peak]:[]);
+  if(!earned.length)return [];
+  const best=rankFor(Math.max(...earned)).id;
+  return rankedTiers.slice(0,rankedTiers.findIndex(tier=>tier.id===best)+1).map(tier=>'ranked-'+tier.id);
+}
+
 export function createRanked({store,seasons,now}){
-  const active=()=>seasons.find(season=>season.start<=now()&&now()<season.end);
+  function active(){
+    const time=now();
+    return seasons.find(season=>season.start<=time&&time<season.end);
+  }
   const rating=(season,id)=>store.get(ratingId(id),partition(season));
   return {
     active,
@@ -82,17 +93,28 @@ export function createRanked({store,seasons,now}){
           outcome:winner===null?'draw':winner===index?'win':'loss',...entries[index]};
       });
     },
+    async claim(identity,seasonId){
+      const season=seasons.find(item=>item.id===seasonId && item.end<=now());
+      if(!season)throw new TrainerError(400,'La temporada aún no está cerrada o no está disponible.');
+      const id=identity.account.userId;
+      const rewards=seasonRewards(await rating(seasonId,id));
+      if(rewards.some(reward=>!Object.hasOwn(identity.stats?.progress?.earned??{},reward))){
+        await creditRankedSeason(store,id,rewards,season.end);
+      }
+      return {rewards};
+    },
     async overview(id,seasonId,ladder='individual'){
       if(ladder!=='general'&&!ladders.includes(ladder))throw new TrainerError(400,'Clasificación desconocida.');
       const current=active();
       const season=seasonId?seasons.find(item=>item.id===seasonId):current??seasons.findLast(item=>item.start<=now());
       if(seasonId&&(!season||season.start>now()))throw new TrainerError(404,'Temporada Ranked no disponible.');
-      const view={active:current?.id??null,season:season??null,seasons:seasons.filter(item=>item.start<=now()).reverse(),ladder};
-      if(!season)return {...view,ratings:{individual:summary(),vgc:summary()},standings:[],history:[]};
+      const view={active:current?.id??null,season:season??null,next:seasons.find(item=>item.start>now())??null,
+        seasons:seasons.filter(item=>item.start<=now()).reverse(),ladder};
+      if(!season)return {...view,ratings:{individual:summary(),vgc:summary()},standings:[],history:[],rewards:[]};
       const [document,standings,history]=await Promise.all([
         rating(season.id,id),this.standings(season.id,ladder,id),this.history(season.id,ladder,id)
       ]);
-      return {...view,ratings:Object.fromEntries(ladders.map(key=>[key,summary(document?.[key])])),standings,history};
+      return {...view,ratings:Object.fromEntries(ladders.map(key=>[key,summary(document?.[key])])),standings,history,rewards:season.end<=now()?seasonRewards(document):[]};
     }
   };
 }

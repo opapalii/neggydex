@@ -151,6 +151,12 @@ export function createTrainerApi({
         const {account}=await accounts.authenticate(token);
         return json(res,200,await ranked.overview(account.userId,url.searchParams.get('season'),url.searchParams.get('ladder')??undefined));
       }
+      if(ranked&&path==='/api/trainer/ranked/rewards'&&req.method==='POST'){
+        if(rateLimited(req,'ranked-rewards',15,60000))throw new TrainerError(429,'Demasiadas consultas a Ranked.');
+        const identity=await accounts.authenticate(token);
+        const body=await readJson(req);
+        return json(res,200,await ranked.claim(identity,body.season));
+      }
       if(progression&&path==='/api/trainer/progression/ticket'&&req.method==='POST'){
         const identity=await accounts.authenticate(token);
         return json(res,200,{ticket:progression.ticket(identity)});
