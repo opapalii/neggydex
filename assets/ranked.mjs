@@ -3,6 +3,7 @@ import {achievements} from '../online/progression.mjs';
 const $=id=>document.getElementById('ranked-'+id);
 const labels={individual:'Individual',vgc:'VGC',general:'General'};
 const outcomes={win:'Victoria',loss:'Derrota',draw:'Empate'};
+const scoring={'protected':'ELO protegido','pair-limit':'Límite de cruces alcanzado','early-win':'Victoria sin ELO por salida temprana'};
 const reasons={resign:'Rendición',disconnect:'Desconexión',played:'Combate completado'};
 const dates=new Intl.DateTimeFormat('es',{dateStyle:'medium'});
 const number=new Intl.NumberFormat('es-ES');
@@ -36,7 +37,7 @@ export function showRankedResult(container,result){
   if(delta>0&&result.rank.name!==result.previousRank.name)panel.classList.add('ranked-promotion');
   panel.setAttribute('role','status');
   const label=panel.classList.contains('ranked-promotion')?'Ascenso · '+result.rank.name:result.rank.name;
-  const value=result.status==='protected'?'ELO protegido':`${signed(delta)} ELO · ${number.format(result.after)}`;
+  const value=scoring[result.status]??`${signed(delta)} ELO · ${number.format(result.after)}`;
   panel.append(emblem(result.rank),node('strong',label),node('span',value));
   container.prepend(panel);
 }
@@ -85,6 +86,7 @@ export function setupRanked(client,{openLeague,prepare,refreshProgress}){
       const date=node('time',dates.format(game.at));date.dateTime=new Date(game.at).toISOString();
       text.append(node('strong',outcomes[game.outcome]+' · '+labels[game.ladder]),
         node('small',game.rival+' · '+reasons[game.reason]+' · '),date);
+      if(scoring[game.status])text.append(node('small',' · '+scoring[game.status]));
       row.append(text,node('strong',signed(game.after-game.before)+' ELO'));
       return row;
     }));

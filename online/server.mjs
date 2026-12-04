@@ -34,10 +34,10 @@ export function createOnlineServer({
   serve=empty
 }={}) {
   check(Number.isInteger(limit) && limit>0,'MAX_WS_CONNECTIONS debe ser un entero positivo.');
-  const accounts=trainerEnabled&&trainerStore?.enabled&&createTrainerAccounts({store:trainerStore});
+  const ranked=trainerEnabled&&trainerStore?.enabled&&createRanked({store:trainerStore,seasons:rankedSeasons(rankedSchedule),now});
+  const accounts=ranked&&createTrainerAccounts({store:trainerStore,anonymizeRanked:ranked.anonymize});
   const progression=accounts&&createProgression({store:trainerStore,accounts,now});
   const results=progression&&createProgressionResults(trainerStore);
-  const ranked=accounts&&createRanked({store:trainerStore,seasons:rankedSeasons(rankedSchedule),now});
   const trainer=accounts&&createTrainerApi({
     accounts,progression,ranked,
     ready:()=>trainerStore.ready(),allowedOrigin:origin,trustHttpsProxy,trustAzureClientIp
@@ -52,7 +52,7 @@ export function createOnlineServer({
   const unsaved=new Map(),rankedPending=new Map();
   const send=(p,msg)=>{
     if(p.socket?.readyState===WebSocket.OPEN) {
-      if(p.socket.bufferedAmount>256*1024) p.socket.terminate();
+      if(p.socket.bufferedAmount>256*1024){p.serverDropped=true;p.socket.terminate()}
       else p.socket.send(JSON.stringify(msg));
     }
   };
@@ -76,6 +76,7 @@ export function createOnlineServer({
   }
   function publish(room) {
     if(unsaved.has(room)||rankedPending.has(room))return;
+    if(room.ranked&&room.people.every(p=>players.has(p.id)))room.rankedStarted=true;
     for(const p of room.people) {
       if(p.room!==room || !players.has(p.id)) continue;
       const snapshot=room.session.snapshot(p.id);
@@ -164,7 +165,7 @@ export function createOnlineServer({
     }finally{pending.saving=false}
   }
   async function persistRanked(room,pending){
-    if(pending.saving)return;
+    if(pending.saving||now()<(pending.retryAt??0))return;
     pending.saving=true;
     try{
       room.rankedResult=await ranked.record(pending.result);
@@ -172,6 +173,8 @@ export function createOnlineServer({
       room.expires=now()+roomTTL;
       publish(room);
     }catch(error){
+      pending.delay=Math.min((pending.delay??7500)*2,60_000);
+      pending.retryAt=now()+pending.delay;
       if(!pending.reported){
         pending.reported=true;
         for(const p of room.people)send(p,{type:'notice',message:'Guardando el resultado Ranked. Se reintentará automáticamente.'});
@@ -198,7 +201,9 @@ export function createOnlineServer({
       }
     }
     const waiting=[...players.values()].filter(p=>p.rankedSearch).sort((a,b)=>a.rankedSearch.at-b.rankedSearch.at);
+    let rankedRooms=[...rooms].filter(room=>room.ranked).length;
     for(const player of waiting){
+      if(rankedRooms>=limit)break;
       const search=player.rankedSearch;
       if(!search)continue;
       let best,nearest=Infinity;
@@ -210,10 +215,11 @@ export function createOnlineServer({
           best=rival;nearest=distance;
         }
       }
-      if(best)pair(player,best,{
-        season:season.id,ladder:search.ladder,format:season.formats[search.ladder],
-        players:[search.player,best.rankedSearch.player]
-      });
+      if(best){
+        pair(player,best,{season:season.id,ladder:search.ladder,format:season.formats[search.ladder],
+          players:[search.player,best.rankedSearch.player]});
+        rankedRooms++;
+      }
     }
     return expired||waiting.length>0;
   }
@@ -237,12 +243,11 @@ export function createOnlineServer({
       publish(room);
     }).catch(()=>release(room,'No se pudo abrir la sala.'));
   }
-  function leaveRanked(room,p,reason){
+  function leaveRanked(room,p,reason,serverFailure=false){
     return enqueue(room,async()=>{
-      if(!rooms.has(room)||closed)return;
-      if(rankedPending.has(room))return;
+      if(!rooms.has(room)||closed||rankedPending.has(room)||reason==='disconnect'&&p.socket)return;
       const match=room.session.match;
-      if(!match||match.state.over||room.people.every(q=>!players.has(q.id))){
+      if(!match||match.state.over||!room.rankedStarted||serverFailure||room.people.every(q=>!players.has(q.id))){
         release(room,'La sala Ranked se ha cerrado.');
         return;
       }
@@ -269,7 +274,9 @@ export function createOnlineServer({
     const room=p.room;
     if(!p.resume||!room){leave(p);return}
     p.socket=null;
-    p.disconnectTimer=setTimeout(()=>room.ranked?void leaveRanked(room,p,'disconnect'):leave(p),reconnectTTL);
+    const deadline=now()+reconnectTTL;
+    p.disconnectTimer=setTimeout(()=>room.ranked?
+      void leaveRanked(room,p,'disconnect',p.serverDropped||now()>deadline+5000):leave(p),reconnectTTL);
     p.disconnectTimer.unref();
     enqueue(room,()=>{if(rooms.has(room))publish(room)});
     directory();
@@ -284,7 +291,7 @@ export function createOnlineServer({
       check(p && rooms.has(room) && connection.socket.readyState===WebSocket.OPEN,'La reconexión ha caducado.');
       clearTimeout(p.disconnectTimer);
       players.delete(connection.id);
-      Object.assign(p,{socket:connection.socket,alive:true,tokens:connection.tokens,refill:now(),activity:now()});
+      Object.assign(p,{socket:connection.socket,alive:true,serverDropped:false,tokens:connection.tokens,refill:now(),activity:now()});
       players.set(p.id,p);
       publish(room);
       return p;
@@ -327,6 +334,10 @@ export function createOnlineServer({
         const match=room.session.match;
         room.expires=now()+(room.session.match&&!room.session.match.state.over?2*roomTTL:roomTTL);
         if(room.ranked&&!before&&match.state.over){
+          if(!room.rankedStarted||room.people.some(player=>player.serverDropped)){
+            release(room,'Combate Ranked anulado.');
+            return;
+          }
           await finishRanked(room,msg.kind==='resign'?'resign':'played');
           return;
         }

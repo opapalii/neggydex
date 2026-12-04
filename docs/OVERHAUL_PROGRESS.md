@@ -242,3 +242,9 @@ Conservar las entradas históricas para ofrecer su archivo y sus premios. Los id
 ### 18E · Interfaz Ranked
 
 Trainer League y la Arena enlazan a `#/ranked`. La pantalla Sport sobre Cobalt muestra el calendario, las dos escaleras, la clasificación general y el historial de la cuenta. Las insignias geométricas originales distinguen los cinco rangos. La pantalla inicia la preparación de Ranked en la Arena, reutiliza la importación de equipos y muestra el estado de búsqueda. El marcador de la partida muestra el cambio de ELO y el ascenso confirmado por el servidor, con animación condicionada a la preferencia de movimiento.
+
+### 18F · Seguridad y recuperación
+
+El cliente solo solicita acciones. La sala Ranked fija de antemano cuentas, formato y equipo. El servidor calcula el ELO y guarda de forma atómica el resultado, las puntuaciones y el contador de cruces. Crear el resultado con el ID de partida y condicionar las actualizaciones al ETag evita dobles cobros después de una respuesta perdida, una carrera de escritura o un reinicio. El estado final se publica tras la confirmación. Las escrituras pendientes se reintentan con espera progresiva mientras vive el proceso.
+
+Cada pareja puede puntuar dos veces por escalera en 24 horas. En una salida unilateral antes de resolver tres turnos, solo el jugador que abandona pierde ELO. La segunda cuenta no gana puntuación por esa salida. Las dos conexiones de una misma cuenta no pueden emparejarse. La búsqueda y las salas se acotan al cupo existente. Una sala anulada por cierre del proceso, fallo detectado del servidor o pérdida de ambos clientes no aplica ELO. El registro público sigue con su compuerta previa. Al borrar una cuenta se retira su alias de las clasificaciones y se conservan los resultados históricos con identificadores de partida y distintivos opacos.

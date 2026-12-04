@@ -4,6 +4,7 @@ import {eloChange,initialRating,rankedFormats,rankedTiers,rankFor} from './ranke
 
 const partition=season=>'ranked:'+season;
 const ratingId=id=>'rating:'+id;
+const pairWindow=24*60*60*1000;
 const initial={rating:initialRating,peak:initialRating,matches:0,wins:0,losses:0,draws:0};
 const ladders=Object.keys(rankedFormats);
 const parameter=(name,value)=>({name:'@'+name,value});
@@ -30,29 +31,51 @@ export function createRanked({store,seasons,now}){
   return {
     active,
     async score(season,ladder,id){return (await rating(season,id))?.[ladder]?.rating??initialRating},
+    async anonymize(id){
+      for(const season of seasons.filter(item=>item.start<=now())){
+        const pk=partition(season.id);
+        for(let attempt=0;;attempt++){
+          const previous=await rating(season.id,id);
+          if(previous?.type==='ranked-anonymous')break;
+          try{
+            await store.batch(pk,[operation(previous,{id:ratingId(id),pk,type:'ranked-anonymous'})]);
+            break;
+          }catch(error){if(attempt>=4||!conflict(error))throw error}
+        }
+      }
+    },
     async record({season,ladder,id,players,winner,reason,turns,at}){
       const pk=partition(season);
       const ids=players.map(p=>p.id);
-      if(ids.length!==2||!ids.every(Boolean)||ids[0]===ids[1]||!ladders.includes(ladder)||![0,1,null].includes(winner)){
+      if(ids.length!==2||!ids.every(Boolean)||ids[0]===ids[1]||!ladders.includes(ladder)||
+        !['played','resign','disconnect'].includes(reason)||![0,1,null].includes(winner)||reason!=='played'&&winner===null){
         throw Error('Resultado Ranked inválido.');
       }
+      const pairId=`pair:${ladder}:${[...ids].sort().join(':')}`;
       for(let attempt=0;attempt<5;attempt++){
         const saved=await store.get(id,pk);
         if(saved){
-          if(saved.type!=='ranked-result'||saved.ladder!==ladder||saved.winner!==winner||saved.reason!==reason||
+          if(saved.type!=='ranked-result'||saved.ladder!==ladder||saved.winner!==winner||saved.reason!==reason||saved.turns!==turns||saved.at!==at||
             !ids.every((player,i)=>player===saved.players[i]))throw Error('Resultado Ranked en conflicto.');
           return saved;
         }
-        const ratings=await Promise.all(ids.map(player=>rating(season,player)));
+        const [left,right,pair]=await Promise.all([...ids.map(player=>rating(season,player)),store.get(pairId,pk)]);
+        const ratings=[left,right];
+        const protectedMatch=ratings.some(document=>document?.type==='ranked-anonymous');
+        const recent=(pair?.scored??[]).filter(time=>time>at-pairWindow);
+        const pairLimit=recent.length>=2;
+        const early=reason!=='played'&&turns<4;
         const current=ratings.map(document=>document?.[ladder]??initial);
         const change=eloChange(current[0].rating,current[1].rating,winner===null?0.5:Number(winner===0));
         const entries=current.map((stats,i)=>{
-          const after=stats.rating+(i===0?change:-change);
-          return {before:stats.rating,after,rank:rankFor(after),previousRank:rankFor(stats.rating)};
+          const status=protectedMatch?'protected':pairLimit?'pair-limit':early&&winner===i?'early-win':'rated';
+          const after=stats.rating+(status==='rated'?(i===0?change:-change):0);
+          return {before:stats.rating,after,status,rank:rankFor(after),previousRank:rankFor(stats.rating)};
         });
-        const updated=players.map(({id:player,alias},i)=>{
+        const updated=players.flatMap(({id:player,alias},i)=>{
+          const {after,status}=entries[i];
+          if(status!=='rated')return [];
           const before=current[i];
-          const {after}=entries[i];
           const next={...ratings[i],id:ratingId(player),pk,type:'ranked-rating',alias,[ladder]:{
             rating:after,peak:Math.max(before.peak,after),matches:before.matches+1,
             wins:before.wins+Number(winner===i),losses:before.losses+Number(winner!==null&&winner!==i),
@@ -63,6 +86,9 @@ export function createRanked({store,seasons,now}){
         });
         const result={id,pk,type:'ranked-result',ladder,players:ids,winner,reason,turns,at,entries};
         try{
+          if(updated.length){
+            updated.push(operation(pair,{id:pairId,pk,type:'ranked-pair',scored:[...recent,at]}));
+          }
           await store.batch(pk,[operation(null,result),...updated]);
           return result;
         }catch(error){if(!conflict(error))throw error}
