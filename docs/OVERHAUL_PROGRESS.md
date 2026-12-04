@@ -188,6 +188,8 @@ Si el proceso termina antes de guardar el resultado, el combate sigue siendo vol
 
 #### Comprobación en Cosmos DB real
 
+Para el cierre de 17H y Ranked, usa el procedimiento combinado con comprobación explícita de limpieza. [Validación aislada de Cosmos DB](AZURE_RANKED_CHECK.md)
+
 Usar un contenedor existente de prueba con clave /pk y permisos de datos para lectura, creación, consulta, batch y borrado. Usar COSMOS_ENDPOINT, COSMOS_DATABASE y COSMOS_CONTAINER del entorno de prueba. En un entorno con identidad administrada, omitir --azure-cli. En una estación de trabajo con Azure CLI, usar una cuenta que ya tenga permisos de datos sobre el contenedor. Los comandos generan documentos temporales aislados con el identificador de ejecución y no crean recursos de Azure.
 
 ```powershell
@@ -229,7 +231,7 @@ El WebSocket existente acepta una cola Ranked autenticada por formato. El servid
 
 ### 18D · Temporadas y pasaporte
 
-El calendario conserva las temporadas cerradas para consultar resultados y clasificaciones. La cola solo empareja en la temporada activa. Cada sala conserva la temporada en la que se abrió. Las recompensas del pasaporte se conceden al consultar una temporada cerrada y reclamarlas con la cuenta. El servidor toma el pico de la mejor escalera jugada, con medallas y títulos acumulativos desde Bronce y cinco cosméticos equipables.
+El calendario conserva las temporadas cerradas para consultar resultados y clasificaciones. La cola solo empareja en la temporada activa. Cada sala conserva la temporada en la que se abrió. Al vencer el plazo UTC se cierran las partidas pendientes de resolución sin ELO. Los resultados resueltos antes del corte pueden terminar de guardarse después. Las recompensas del pasaporte se conceden al consultar una temporada cerrada y reclamarlas con la cuenta. El servidor toma el pico de la mejor escalera jugada, con medallas y títulos acumulativos desde Bronce y cinco cosméticos equipables.
 
 Ejemplo de `RANKED_SEASONS` en un entorno autorizado, con un identificador permanente por temporada y fechas UTC:
 
@@ -245,7 +247,7 @@ Trainer League y la Arena enlazan a `#/ranked`. La pantalla Sport sobre Cobalt m
 
 ### 18F · Seguridad y recuperación
 
-El cliente solo solicita acciones. La sala Ranked fija de antemano cuentas, formato y equipo. El servidor calcula el ELO y guarda de forma atómica el resultado, las puntuaciones y el contador de cruces. Crear el resultado con el ID de partida y condicionar las actualizaciones al ETag evita dobles cobros después de una respuesta perdida, una carrera de escritura o un reinicio. El estado final se publica tras la confirmación. Las escrituras pendientes se reintentan con espera progresiva mientras vive el proceso. Un resultado puntuable usa hasta cuatro operaciones en el lote del contenedor existente. La aplicación conserva el cupo actual y necesita un calendario explícito para abrir la cola. Las RU reales de Ranked quedan pendientes de medición.
+El cliente solo solicita acciones. La sala Ranked fija de antemano cuentas, formato y equipo. El servidor calcula el ELO y guarda de forma atómica el resultado, las puntuaciones y el contador de cruces. Crear el resultado con el ID de partida y condicionar las actualizaciones al ETag evita dobles cobros después de una respuesta perdida, una carrera de escritura o un reinicio. El estado final se publica tras la confirmación. Las escrituras pendientes se reintentan con espera progresiva mientras vive el proceso. Un resultado puntuable usa hasta cinco operaciones en el lote del contenedor existente cuando incluye una entrega de progresión. La aplicación conserva el cupo actual y necesita un calendario explícito para abrir la cola. Las RU reales de Ranked quedan pendientes de medición.
 
 Cada pareja puede puntuar dos veces por escalera en 24 horas. En una salida unilateral antes de resolver tres turnos, solo el jugador que abandona pierde ELO. La segunda cuenta no gana puntuación por esa salida. Las dos conexiones de una misma cuenta no pueden emparejarse. La búsqueda y las salas se acotan al cupo existente. Una sala anulada por cierre del proceso, fallo detectado del servidor o pérdida de ambos clientes no aplica ELO. El registro público sigue con su compuerta previa. Al borrar una cuenta se retira su alias de las clasificaciones y se conservan los resultados históricos con identificadores de partida y distintivos opacos.
 
@@ -265,3 +267,15 @@ Dos navegadores Chromium recorrieron el inicio de sesión, la importación de eq
 La prueba LAN personalizada tampoco produce una oferta ICE en Chromium sobre la base `5aea06f` en este entorno. Firefox ESR abrió, pero Playwright agotó el tiempo al conectarse al agente del navegador. La verificación LAN personalizada y VGC por WebRTC requieren un entorno con un navegador compatible y acceso ICE. Cosmos DB real sigue pendiente de la validación del operador.
 
 Pasaron las diez pruebas de Ranked y la prueba de caché del grafo PvP, cuyas URL se sincronizaron en v8. La política de Chromium bloquea `file://`. Las mismas comprobaciones del prototipo de entrenador pasaron por HTTP local con las peticiones externas bloqueadas.
+
+### Revisión de cierre de 17H y Ranked
+
+**Ramas.** `main` (`710004f`) y `feature/trainer-profile-overhaul` (`590a3d9`) tienen el mismo árbol Git. Los tres commits de `main` ausentes de `feature/ranked-update` (`5bab11b`, `590a3d9` y `710004f`) son commits de integración. El ancestro común con `main` es `b4e8301` (18A). La diferencia de archivos corresponde a Ranked y su integración con Trainer League. La PR #32 conserva la rama del perfil como base.
+
+**Resultados y progresión.** Ranked persiste el resultado, los ETag de las puntuaciones, el control por pareja y, cuando corresponde, la entrega de progresión en un solo lote de temporada. Una partida resuelta por el simulador con al menos tres turnos y ambas puntuaciones válidas se entrega por 17H. Rendiciones, desconexiones, partidas anuladas y cruces fuera del límite quedan fuera de ese cómputo. El reinicio recupera las entregas pendientes de Ranked incluso si el calendario está ausente o es inválido. Ambas modalidades usan `progress-match:<id>` en la partición de cuenta, con el recibo y los contadores en la misma transacción. Para optar a cosméticos Ranked se requiere una partida puntuable resuelta por el simulador en esa escalera. Los cosméticos del pico de temporada se conceden por identificador de logro, aunque se reclamen en paralelo o en temporadas sucesivas.
+
+**Acceso y temporada.** Showdown valida el equipo al entrar en cola y el servidor comprueba de nuevo las dos sesiones al asignar la sala. El ELO procede del motor y respeta dos cruces puntuables por pareja, escalera y ventana de 24 horas. El cierre UTC anula los combates aún sin resolver. Un calendario inválido cierra la cola y mantiene el arranque de cuentas y Online. El borrado de cuenta busca también sus alias en clasificaciones de temporadas retiradas del calendario. La consulta tiene el identificador de la cuenta como filtro. [Calendario de ejemplo y pruebas de límites UTC](examples/ranked-seasons.json)
+
+**Cosmos y publicación.** Cloud carece de credenciales o identidad de Azure autorizadas para esta validación. El procedimiento pasó con almacenamiento simulado, incluida la relectura, la escritura rechazada por ETag, la recuperación, la doble entrega del mismo ID y la comprobación de limpieza. La prueba real, los permisos de la identidad administrada y la comprobación de RU y 429 siguen pendientes. [Procedimiento local de prueba y criterios de publicación](AZURE_RANKED_CHECK.md)
+
+**Regresión de cierre.** `CHROMIUM_PATH=/usr/bin/chromium npm test` ejecutó 104 casos con 101 aprobados, dos fallidos por restricciones del entorno y uno omitido. El LAN personalizado se detuvo al no obtener una oferta ICE. VGC LAN quedó omitido tras agotar el tiempo de conexión de Playwright con Firefox ESR en la comprobación aislada. El prototipo de entrenador pasó el mismo recorrido por HTTP local con peticiones externas bloqueadas después del rechazo de `file://`. Las 20 pruebas focalizadas de Ranked y del adaptador de Cosmos también pasaron en Node.js 22.

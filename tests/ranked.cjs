@@ -21,6 +21,8 @@ test('Ranked config, divisions, ELO and bounded matchmaking range',async()=>{
   assert.throws(()=>rankedSeasons(JSON.stringify([...schedule,{...schedule[0],id:'duplicate'}])),/solaparse/);
   assert.throws(()=>rankedSeasons(JSON.stringify([{...schedule[0],startsAt:'2026-02-31T00:00:00Z'}])),/inválida/);
   assert.throws(()=>rankedSeasons(JSON.stringify([{...schedule[0],formats:{vgc:'gen9ou'}}])),/Formato/);
+  assert.throws(()=>rankedSeasons(JSON.stringify([{...schedule[0],formats:{vgcc:'gen9ou'}}])),/Escaleras/);
+  assert.throws(()=>rankedSeasons(JSON.stringify([{...schedule[0],formats:{vgc:null}}])),/Formato/);
   assert.deepEqual([802,900,1000,1100,1499,1799,2000].map(value=>rankFor(value).name),
     ['Bronce III','Bronce II','Bronce I','Plata III','Oro III','Cobalto III','Maestro']);
   assert.equal(eloChange(1000,1000,1),16);
@@ -57,15 +59,27 @@ test('Ranked limits repeated opponents, withholds early wins and hides deleted a
   assert.deepEqual(forfeited.entries.map(x=>[x.after,x.status]),[[1000,'early-win'],[984,'rated']]);
   const results=await Promise.all(['one','two','three'].map(id=>service.record(match(id))));
   assert.equal(results.filter(result=>result.entries[0].status==='rated').length,1);
+  assert.equal(results.filter(result=>result.progression).length,1);
+  assert.equal(forfeited.progression,false);
   const next=await service.record(match('new-day',{at:start+86400_000+1000,winner:null}));
   assert.equal(next.entries[0].status,'rated');
   const vgc=await service.record(match('separate',{ladder:'vgc',winner:1}));
   assert.deepEqual(vgc.entries.map(x=>x.after),[984,1016]);
-  await service.anonymize(fixturePlayers[0].id);
+  const {createRanked}=await import('../online/ranked.mjs');
+  await createRanked({store,seasons:[],now:()=>close}).anonymize(fixturePlayers[0].id);
   const pending=await service.record(match('after-deletion',{at:start+2*86400_000}));
   assert.ok(pending.entries.every(x=>x.status==='protected'&&x.before===x.after));
   assert.deepEqual((await service.standings('circuito','general',fixturePlayers[1].id)).map(x=>x.alias),['Sierra']);
   assert.equal((await service.history('circuito','general',fixturePlayers[1].id)).history.length,7);
+});
+
+test('An early resignation alone does not unlock a seasonal cosmetic',async()=>{
+  const service=await model(undefined,()=>close);
+  await service.record(match('too-early',{reason:'resign',turns:0}));
+  for(const player of fixturePlayers){
+    const view=await service.overview(player.id,'circuito');
+    assert.deepEqual(view.rewards,[]);
+  }
 });
 
 test('Ranked history pages preserve the selected ladder and account with equal timestamps',async()=>{
@@ -183,6 +197,10 @@ test('Ranked WebSocket authenticates teams and plays an Individual result before
   }
   assert.equal(boards[0].match.state.over,'p');
   assert.deepEqual(boards.map(board=>board.ranked.result.after),[1016,984]);
+  await Promise.all([red.take('progression'),blue.take('progression')]);
+  const passports=await Promise.all(trainers.map(trainer=>request('progression',trainer).then(res=>res.json())));
+  assert.deepEqual(passports.map(passport=>passport.verified.matches),[1,1]);
+  assert.deepEqual(passports.map(passport=>passport.experience),[100,45]);
   const overview=await request('ranked?ladder=individual',trainers[0]).then(res=>res.json());
   assert.equal(overview.history[0].outcome,'win');
   assert.equal(overview.standings[0].alias,'Costa');
@@ -260,4 +278,119 @@ test('Ranked cancels dropped pairs and server restarts without fabricating a res
   const view=await service.overview(trainers[0].account.userId,'circuito','vgc');
   assert.equal(view.ratings.vgc.rating,1000);
   assert.deepEqual(view.history,[]);
+});
+
+test('Ranked and 17H recover a shared match ID without duplicate EXP or receipts',async t=>{
+  const {createProgressionResults}=await import('../online/progression-results.mjs');
+  const {creditMatch}=await import('../online/progression-store.mjs');
+  const {store,trainers:[a,b]}=await setup(t);
+  const players=[a,b].map(({account})=>({id:account.userId,alias:account.username}));
+  const [left,right]=players.map(player=>player.id);
+  await store.delete('stats',right);
+  const result=match('shared-17h',{players});
+  const service=await model(store);
+  await service.record(result);
+  await creditMatch(store,left,right,result.id,true,result.at);
+  const cloned=new MemoryStore();cloned.documents=structuredClone(store.documents);
+  const {createOnlineServer}=await import('../online/server.mjs');
+  const server=createOnlineServer({trainerEnabled:true,trainerStore:cloned,rankedSchedule:'{'}).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const pending=()=>cloned.get('progress:'+result.id,'ranked:circuito');
+  for(let i=0;i<100&&await pending();i++)await delay(10);
+  assert.equal(await pending(),null);
+  const outbox=createProgressionResults(cloned);
+  await outbox.record(result.id,[left,right],0,result.at);
+  await Promise.all([outbox.recover(),outbox.recover(),(await model(cloned)).record(result)]);
+  assert.equal(await pending(),null);
+  for(const [index,id] of [left,right].entries()){
+    const wins=Number(index===0);
+    assert.deepEqual((await cloned.get('stats',id)).progress.verified,{matches:1,wins,rivals:1,rivalWins:wins});
+    assert.ok(await cloned.get('progress-match:'+result.id,id));
+  }
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/health');
+  assert.equal(response.status,200);
+});
+
+test('A malformed Ranked calendar leaves trainer accounts available with a closed queue',async t=>{
+  const {request,trainers:[a]}=await setup(t,{rankedSchedule:'{"bad":true}'});
+  const identity=await request('auth/me',a);
+  assert.equal(identity.status,200);
+  const overview=await request('ranked',a).then(res=>res.json());
+  assert.equal(overview.active,null);
+  assert.deepEqual(overview.seasons,[]);
+  assert.equal((await request('auth/status').then(res=>res.json())).registrationEnabled,false);
+});
+
+test('Ranked revalidates waiting sessions when a room is assigned',async t=>{
+  const {root,request,trainers:[a,b]}=await setup(t);
+  const red=await socketClient(t,root,request,a,'Costa');
+  queued(red,'individual',individual);
+  await red.take('directory',message=>message.ranked);
+  assert.equal((await request('auth/logout',a,'POST')).status,200);
+  const blue=await socketClient(t,root,request,b,'Sierra');
+  queued(blue,'individual',quiet);
+  const result=await blue.take('left');
+  assert.match(result.message,/sesión de entrenador/);
+  assert.ok(blue.inbox.every(message=>message.type!=='state'));
+});
+
+test('Ranked closes live rooms at the season cutoff without changing either ranking',async t=>{
+  let time=close-1000;
+  const {root,request,trainers:[a,b],store}=await setup(t,{now:()=>time});
+  const red=await socketClient(t,root,request,a,'Costa'),blue=await socketClient(t,root,request,b,'Sierra');
+  queued(red,'individual',individual);await red.take('directory',message=>message.ranked);
+  queued(blue,'individual',quiet);
+  const [board]=await Promise.all([state(red),state(blue)]);
+  time=close;
+  action(red,board,undefined,'resign');
+  assert.match((await blue.take('left')).message,/ha terminado/);
+  assert.equal(await store.get(board.match.id,'ranked:circuito'),null);
+  assert.equal((await request('ranked',a).then(res=>res.json())).ratings.individual.rating,1000);
+});
+
+test('The example calendar opens and changes season at the exact UTC boundary',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const {rankedSeasons}=await import('../online/ranked-rules.mjs');
+  const {createRanked}=await import('../online/ranked.mjs');
+  const file=await readFile(require('node:path').join(__dirname,'../docs/examples/ranked-seasons.json'),'utf8');
+  const seasons=rankedSeasons(file);
+  assert.deepEqual(seasons.map(item=>item.id),['2027-s01','2027-s02']);
+  let time=seasons[0].start-1;
+  const service=createRanked({store:new MemoryStore(),seasons,now:()=>time});
+  assert.equal(service.active(),undefined);
+  time++;
+  assert.equal(service.active().id,'2027-s01');
+  time=seasons[0].end;
+  assert.equal(service.active().id,'2027-s02');
+  time=seasons[1].end;
+  assert.equal(service.active(),undefined);
+});
+
+test('The Cosmos procedure isolates, recovers and verifies cleanup after each process',async()=>{
+  const {checkCosmosRanked,testTarget}=await import('../scripts/check-cosmos-ranked.mjs');
+  const store=new MemoryStore(),run='smoke-1234567890abcdef01234567';
+  const account={id:'account',pk:'existing-account',status:'active'};
+  await store.create(account);
+  assert.match(await checkCosmosRanked(store,'seed',run),/reversión/);
+  await assert.rejects(checkCosmosRanked(store,'seed',run),/ya se usó/);
+  const restarted=new MemoryStore();restarted.documents=structuredClone(store.documents);
+  assert.match(await checkCosmosRanked(restarted,'recover',run),/entregas únicas/);
+  assert.match(await checkCosmosRanked(restarted,'cleanup',run),/cuatro particiones/);
+  await checkCosmosRanked(restarted,'cleanup',run);
+  assert.deepEqual([...restarted.documents.values()],[await store.get(account.id,account.pk)]);
+  const partial=new MemoryStore(),create=partial.create.bind(partial);
+  partial.create=doc=>doc.pk===run+'-b'?Promise.reject(Error('seed interrumpido')):create(doc);
+  await assert.rejects(checkCosmosRanked(partial,'seed',run),/interrumpido/);
+  await checkCosmosRanked(partial,'cleanup',run);
+  assert.equal(partial.documents.size,0);
+  const protectedPk=run+'-a';
+  await restarted.create({id:'account',pk:protectedPk,status:'active'});
+  await assert.rejects(checkCosmosRanked(restarted,'cleanup',run),/Limpieza sin confirmar/);
+  assert.ok(await restarted.get('account',protectedPk));
+  const env={COSMOS_SMOKE_ENDPOINT:'https://neggydex-db.documents.azure.com:443/',COSMOS_SMOKE_DATABASE:'neggydex',COSMOS_SMOKE_CONTAINER:'accounts'};
+  assert.throws(()=>testTarget(env,'neggydex-db.documents.azure.com/neggydex/accounts'),/producción/);
+  env.COSMOS_SMOKE_CONTAINER='test-existing';
+  assert.throws(()=>testTarget(env,'otro'),/Confirma/);
+  assert.equal(testTarget(env,'neggydex-db.documents.azure.com/neggydex/test-existing').containerName,'test-existing');
 });

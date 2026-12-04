@@ -8,15 +8,22 @@ export const rankedFormats={
 export function rankedSeasons(source='[]') {
   const input=JSON.parse(source);
   if(!Array.isArray(input)||input.length>24)throw Error('RANKED_SEASONS debe contener hasta 24 temporadas.');
+  const isObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
   const seasons=input.map(season=>{
-    const {id,name,startsAt,endsAt}=season??{};
+    if(!isObject(season)||Object.keys(season).some(key=>!['id','name','startsAt','endsAt','formats'].includes(key))){
+      throw Error('Temporada Ranked inválida.');
+    }
+    const {id,name,startsAt,endsAt,formats:overrides}=season;
     const start=Date.parse(startsAt),end=Date.parse(endsAt);
     const utc=(value,time)=>Number.isFinite(time)&&new Date(time).toISOString().replace('.000Z','Z')===value;
     if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,31}$/.test(id)||typeof name!=='string'||!name.trim()||name.length>60||
       !utc(startsAt,start)||!utc(endsAt,end)||!(end>start))throw Error('Temporada Ranked inválida.');
+    if(Object.hasOwn(season,'formats')&&(!isObject(overrides)||Object.keys(overrides).some(key=>!Object.hasOwn(rankedFormats,key)))){
+      throw Error('Escaleras desconocidas en la temporada Ranked.');
+    }
     const rules={};
     for(const [ladder,{defaultFormat}] of Object.entries(rankedFormats)){
-      const format=season.formats?.[ladder]??defaultFormat;
+      const format=overrides&&Object.hasOwn(overrides,ladder)?overrides[ladder]:defaultFormat;
       if(typeof format!=='string'||!Object.hasOwn(formats,format)||(ladder==='individual'?formats[format].doubles:!format.startsWith('gen9vgc'))){
         throw Error('Formato Ranked inválido para '+ladder+'.');
       }

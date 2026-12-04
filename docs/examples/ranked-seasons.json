@@ -1,0 +1,16 @@
+[
+  {
+    "id": "2027-s01",
+    "name": "Circuito Cobalto",
+    "startsAt": "2027-01-01T00:00:00Z",
+    "endsAt": "2027-04-01T00:00:00Z",
+    "formats": { "individual": "gen9ou", "vgc": "gen9vgc2025regi" }
+  },
+  {
+    "id": "2027-s02",
+    "name": "Circuito Cobalto II",
+    "startsAt": "2027-04-01T00:00:00Z",
+    "endsAt": "2027-07-01T00:00:00Z",
+    "formats": { "individual": "gen9ou", "vgc": "gen9vgc2025regi" }
+  }
+]

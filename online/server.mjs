@@ -8,7 +8,7 @@ import {createTeamLoader} from './data.mjs';
 import {createTrainerApi} from './trainer-api.mjs';
 import {createTrainerAccounts} from './accounts.mjs';
 import {createProgression} from './progression-service.mjs';
-import {createProgressionResults} from './progression-results.mjs';
+import {createProgressionResults,progressionPartition} from './progression-results.mjs';
 import {createCosmosStore} from './store.mjs';
 import {createRanked} from './ranked.mjs';
 import {rankedFormats,rankedSeasons,searchRange} from './ranked-rules.mjs';
@@ -34,7 +34,13 @@ export function createOnlineServer({
   serve=empty
 }={}) {
   check(Number.isInteger(limit) && limit>0,'MAX_WS_CONNECTIONS debe ser un entero positivo.');
-  const ranked=trainerEnabled&&trainerStore?.enabled&&createRanked({store:trainerStore,seasons:rankedSeasons(rankedSchedule),now});
+  const trainerAvailable=trainerEnabled&&trainerStore?.enabled;
+  let seasons=[];
+  if(trainerAvailable){
+    try{seasons=rankedSeasons(rankedSchedule)}
+    catch{console.error('RANKED_SEASONS inválido. La cola Ranked queda cerrada.')}
+  }
+  const ranked=trainerAvailable&&createRanked({store:trainerStore,seasons,now});
   const accounts=ranked&&createTrainerAccounts({store:trainerStore,anonymizeRanked:ranked.anonymize});
   const progression=accounts&&createProgression({store:trainerStore,accounts,now});
   const results=progression&&createProgressionResults(trainerStore);
@@ -108,33 +114,52 @@ export function createOnlineServer({
     room.queue=task.catch(()=>{});
     return task;
   }
-  let recoveryTimer,recovering=false,recoveryRequested=false,closed=false,retryDelay=5000;
-  function recover(){
+  const recoveryRequests=new Set();
+  let recoveryTimer,recovering=false,closed=false,retryDelay=5000;
+  function notifyProgress(id){
+    for(const room of rooms)if(room.session.match?.id===id){
+      for(const player of room.people)send(player,{type:'progression'});
+    }
+  }
+  function recover(partition){
     if(closed)return;
-    recoveryRequested=true;
-    if(recovering)return;
+    if(partition!==undefined)recoveryRequests.add(partition);
+    if(recovering||!recoveryRequests.size)return;
     clearTimeout(recoveryTimer);
     recovering=true;
-    recoveryRequested=false;
-    void results.recover(id=>{
-      for(const room of rooms)if(room.session.match?.id===id){
-        for(const player of room.people)send(player,{type:'progression'});
+    const requests=[...recoveryRequests];
+    recoveryRequests.clear();
+    void (async()=>{
+      let failedAny=false;
+      for(const pk of requests){
+        try{
+          const {more,failed}=pk===progressionPartition?await results.recover(notifyProgress):
+            await results.recoverRanked(notifyProgress,pk??undefined);
+          if(more||failed)recoveryRequests.add(pk);
+          failedAny||=failed;
+        }catch(error){
+          console.error('Recuperación de progresión:',error.name);
+          recoveryRequests.add(pk);
+          failedAny=true;
+        }
       }
-    }).catch(error=>{
-      console.error('Recuperación de progresión:',error.name);
-      return {failed:true};
-    }).then(({more,failed})=>{
       recovering=false;
       if(closed)return;
-      if(recoveryRequested||more&&!failed){retryDelay=5000;recover();return}
-      if(failed){
+      if(failedAny){
         recoveryTimer=setTimeout(recover,retryDelay);
         recoveryTimer.unref();
         retryDelay=Math.min(retryDelay*2,60000);
-      }else retryDelay=5000;
-    });
+      }else{
+        retryDelay=5000;
+        recover();
+      }
+    })();
   }
-  if(results)server.once('listening',recover);
+  if(results)server.once('listening',()=>{
+    // Discover committed Ranked deliveries even when the calendar is missing or invalid.
+    recoveryRequests.add(null);
+    recover(progressionPartition);
+  });
 
   async function persistReward(room,pending){
     if(pending.saving)return;
@@ -155,7 +180,7 @@ export function createOnlineServer({
         room.expires=now()+roomTTL;
         publish(room);
       }
-      if(recorded)recover();
+      if(recorded)recover(progressionPartition);
     }catch(error){
       if(!pending.reported){
         pending.reported=true;
@@ -171,6 +196,7 @@ export function createOnlineServer({
       room.rankedResult=await ranked.record(pending.result);
       rankedPending.delete(room);
       room.expires=now()+roomTTL;
+      if(room.rankedResult.progression)recover(room.rankedResult.pk);
       publish(room);
     }catch(error){
       pending.delay=Math.min((pending.delay??7500)*2,60_000);
@@ -183,9 +209,11 @@ export function createOnlineServer({
     }finally{pending.saving=false}
   }
   function finishRanked(room,reason){
+    const at=now();
+    if(at>=room.ranked.endsAt){release(room,'La temporada Ranked ha terminado.');return}
     const match=room.session.match;
     const side=match.state.over;
-    const pending={result:{...room.ranked,id:match.id,reason,turns:match.state.turn,at:now(),
+    const pending={result:{...room.ranked,id:match.id,reason,turns:match.state.turn,at,
       winner:side==='draw'?null:room.people.findIndex(p=>p.id===match.sides[side])}};
     rankedPending.set(room,pending);
     return persistRanked(room,pending);
@@ -216,7 +244,7 @@ export function createOnlineServer({
         }
       }
       if(best){
-        pair(player,best,{season:season.id,ladder:search.ladder,format:season.formats[search.ladder],
+        pair(player,best,{season:season.id,ladder:search.ladder,format:season.formats[search.ladder],endsAt:season.end,
           players:[search.player,best.rankedSearch.player]});
         rankedRooms++;
       }
@@ -233,6 +261,13 @@ export function createOnlineServer({
       await room.session.receive(host.id,{type:'create',name:host.name},true);
       await room.session.receive(guest.id,{type:'join',name:guest.name},false);
       if(rankedMatch){
+        const identities=await Promise.all(room.people.map(player=>progression.verify(player.identity)));
+        if(!identities.every((identity,index)=>identity?.account.userId===rankedMatch.players[index].id)){
+          release(room,'Una sesión de entrenador ha caducado. Vuelve a conectarte para jugar Ranked.');
+          return;
+        }
+        if(!rooms.has(room)||closed)return;
+        if(now()>=rankedMatch.endsAt){release(room,'La temporada Ranked ha terminado.');return}
         const format=rankedMatch.format;
         for(const [index,p] of room.people.entries()){
           await room.session.receive(p.id,{type:'ready',ready:true,team:teams[index],competitive:format},p===host);
@@ -335,6 +370,10 @@ export function createOnlineServer({
         check(rooms.has(room) && p.room===room && room.session.players.size===2,'El rival ha salido de la sala.');
         check(!room.ranked||msg.type==='action','Ranked usa el formato y el equipo confirmados en la cola.');
         check(!unsaved.has(room)&&!rankedPending.has(room),'El resultado todavía se está guardando.');
+        if(room.ranked&&now()>=room.ranked.endsAt&&!room.session.match?.state.over){
+          release(room,'La temporada Ranked ha terminado.');
+          return;
+        }
         check(msg.kind==='resign'||room.people.every(q=>players.has(q.id)),'Esperando la reconexión del rival.');
         const before=room.session.match?.state.over;
         await room.session.receive(p.id,msg,p===room.host);
@@ -468,7 +507,11 @@ export function createOnlineServer({
       clearSearch(host);send(host,{type:'notice',message:'El código de sala ha caducado.'});changed=true;
     }
     for(const [id,i] of challenges) if(time>=i.expires) {challenges.delete(id);changed=true}
-    for(const room of rooms) if(time>=room.expires&&!rankedPending.has(room)) release(room,'La sala ha caducado.');
+    for(const room of rooms){
+      if(rankedPending.has(room))continue;
+      if(room.ranked&&time>=room.ranked.endsAt&&!room.session.match?.state.over)release(room,'La temporada Ranked ha terminado.');
+      else if(time>=room.expires)release(room,'La sala ha caducado.');
+    }
     if(changed) directory();
     for(const p of players.values()) {
       if(!p.alive || (time-p.activity>=(p.name?15*MINUTE:MINUTE))) p.socket.terminate();

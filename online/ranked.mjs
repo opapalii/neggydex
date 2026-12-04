@@ -1,3 +1,4 @@
+import {rankedProgressionResult} from './progression-results.mjs';
 import {creditRankedSeason} from './progression-store.mjs';
 import {TrainerError} from './trainer-errors.mjs';
 import {eloChange,initialRating,rankedFormats,rankedTiers,rankFor} from './ranked-rules.mjs';
@@ -6,7 +7,7 @@ const partition=season=>'ranked:'+season;
 const ratingId=id=>'rating:'+id;
 const pairWindow=24*60*60*1000;
 const historyPageSize=20;
-const initial={rating:initialRating,peak:initialRating,matches:0,wins:0,losses:0,draws:0};
+const initial={rating:initialRating,peak:initialRating,matches:0,completed:0,wins:0,losses:0,draws:0};
 const ladders=Object.keys(rankedFormats);
 const parameter=(name,value)=>({name:'@'+name,value});
 const operation=(previous,resourceBody)=>previous?
@@ -17,7 +18,7 @@ const tag=id=>'#'+id.slice(0,8).toUpperCase();
 const summary=(stats=initial)=>({...stats,rank:rankFor(stats.rating),peakRank:rankFor(stats.peak)});
 
 function seasonRewards(document){
-  const earned=ladders.flatMap(key=>document?.[key]?.matches?[document[key].peak]:[]);
+  const earned=ladders.flatMap(key=>(document?.[key]?.completed??document?.[key]?.matches)?[document[key].peak]:[]);
   if(!earned.length)return [];
   const best=rankFor(Math.max(...earned)).id;
   return rankedTiers.slice(0,rankedTiers.findIndex(tier=>tier.id===best)+1).map(tier=>'ranked-'+tier.id);
@@ -33,13 +34,18 @@ export function createRanked({store,seasons,now}){
     active,
     async score(season,ladder,id){return (await rating(season,id))?.[ladder]?.rating??initialRating},
     async anonymize(id){
-      for(const season of seasons.filter(item=>item.start<=now())){
-        const pk=partition(season.id);
+      const idToRemove=ratingId(id);
+      const archived=await store.query({
+        query:'SELECT c.pk FROM c WHERE c.type = @type AND c.id = @id',
+        parameters:[parameter('type','ranked-rating'),parameter('id',idToRemove)]
+      });
+      const partitions=new Set([...archived.map(row=>row.pk),...seasons.filter(item=>item.start<=now()).map(item=>partition(item.id))]);
+      for(const pk of partitions){
         for(let attempt=0;;attempt++){
-          const previous=await rating(season.id,id);
+          const previous=await store.get(idToRemove,pk);
           if(previous?.type==='ranked-anonymous')break;
           try{
-            await store.batch(pk,[operation(previous,{id:ratingId(id),pk,type:'ranked-anonymous'})]);
+            await store.batch(pk,[operation(previous,{id:idToRemove,pk,type:'ranked-anonymous'})]);
             break;
           }catch(error){if(attempt>=4||!conflict(error))throw error}
         }
@@ -47,8 +53,10 @@ export function createRanked({store,seasons,now}){
     },
     async record({season,ladder,id,players,winner,reason,turns,at}){
       const pk=partition(season);
+      const configured=seasons.find(item=>item.id===season);
       const ids=players.map(p=>p.id);
-      if(ids.length!==2||!ids.every(Boolean)||ids[0]===ids[1]||!ladders.includes(ladder)||
+      if(!configured||!Number.isSafeInteger(at)||at<configured.start||at>=configured.end||
+        !Number.isInteger(turns)||turns<0||ids.length!==2||!ids.every(Boolean)||ids[0]===ids[1]||!ladders.includes(ladder)||
         !['played','resign','disconnect'].includes(reason)||![0,1,null].includes(winner)||reason!=='played'&&winner===null){
         throw Error('Resultado Ranked inválido.');
       }
@@ -73,12 +81,14 @@ export function createRanked({store,seasons,now}){
           const after=stats.rating+(status==='rated'?(i===0?change:-change):0);
           return {before:stats.rating,after,status,rank:rankFor(after),previousRank:rankFor(stats.rating)};
         });
+        const completed=reason==='played'&&entries.every(entry=>entry.status==='rated');
         const updated=players.flatMap(({id:player,alias},i)=>{
           const {after,status}=entries[i];
           if(status!=='rated')return [];
           const before=current[i];
           const next={...ratings[i],id:ratingId(player),pk,type:'ranked-rating',alias,[ladder]:{
             rating:after,peak:Math.max(before.peak,after),matches:before.matches+1,
+            completed:(before.completed??before.matches)+Number(completed),
             wins:before.wins+Number(winner===i),losses:before.losses+Number(winner!==null&&winner!==i),
             draws:before.draws+Number(winner===null)
           }};
@@ -86,11 +96,13 @@ export function createRanked({store,seasons,now}){
           return operation(ratings[i],next);
         });
         const historyKey=String(at).padStart(16,'0')+id;
-        const result={id,pk,type:'ranked-result',ladder,players:ids,winner,reason,turns,at,historyKey,entries};
+        const progression=completed&&turns>=3;
+        const result={id,pk,type:'ranked-result',ladder,players:ids,winner,reason,turns,at,historyKey,entries,progression};
         try{
           if(updated.length){
             updated.push(operation(pair,{id:pairId,pk,type:'ranked-pair',scored:[...recent,at]}));
           }
+          if(progression)updated.push(operation(null,rankedProgressionResult(pk,id,ids,winner,at)));
           await store.batch(pk,[operation(null,result),...updated]);
           return result;
         }catch(error){if(!conflict(error))throw error}
