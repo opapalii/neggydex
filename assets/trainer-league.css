@@ -44,3 +44,45 @@
 #trainer-profile #league-library{padding:10px 0;border-block:1px solid var(--line)}
 #league-library h3{margin:8px 0}
 #trainer-profile summary:focus-visible,#league-options button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+
+/* Pasaporte: hoja de resultados Sport, carcasa Cobalt. */
+:root{
+  --league-paper:var(--surface-reading);--league-ink:var(--reading-ink);
+  --league-blue:var(--console);--league-volt:var(--stadium);--league-on-blue:#eef5ff;
+  --league-dim:#23364a;--league-medal:#b6df5c;--league-border:var(--stroke);
+  --league-confetti:#67e7ff;--league-victory:#ffcc87;
+}
+#trainer-progress{max-width:1000px;margin:1.6rem auto 0;background:var(--league-paper);color:var(--league-ink);border:1px solid var(--league-border);border-top:5px solid var(--league-blue)}
+#trainer-progress[hidden],#progress-title[hidden],#arena-titles:empty{display:none}
+.progress-score{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem 1rem;align-items:end;padding:clamp(1rem,3vw,2rem);background:var(--league-blue);color:var(--league-on-blue)}
+.progress-score h2{font:400 clamp(1.05rem,3.8vw,1.9rem)/1.2 var(--pixel);overflow-wrap:break-word;margin:0 0 .45rem}
+.progress-score p{font-size:.875rem;max-width:64ch}
+#progress-level{font-weight:800;font-variant-numeric:tabular-nums;color:var(--league-volt)}
+#progress-meter{grid-column:1/-1;width:100%;height:.65rem;appearance:none;border:0;background:var(--league-dim);color:var(--league-volt)}
+#progress-meter::-webkit-progress-bar{background:var(--league-dim)}
+#progress-meter::-webkit-progress-value{background:var(--league-volt)}
+#progress-meter::-moz-progress-bar{background:var(--league-volt)}
+#progress-status:not(:empty){padding:.55rem 1rem;border-bottom:1px solid var(--league-border)}
+#trainer-progress>details{padding:.8rem clamp(.8rem,3vw,1.6rem);border-top:1px solid var(--league-border)}
+#trainer-progress summary{min-height:44px;align-content:center;cursor:pointer;font-weight:800}
+#progress-log>section{margin:.65rem 0 1.2rem}
+#progress-log h3{margin:0;padding:.36rem .45rem;border-bottom:2px solid currentColor;font-size:.95rem}
+.progress-medal{display:grid;grid-template-columns:2.5rem minmax(0,1fr) auto;align-items:center;gap:.75rem;padding:.7rem 0;border-bottom:1px solid var(--league-border)}
+.progress-medal p{margin:.2em 0;line-height:1.35}
+.progress-medal small{font-variant-numeric:tabular-nums}
+.medal-icon{align-self:start;display:grid;place-items:center;aspect-ratio:1;border:1px solid var(--league-border);border-radius:38% 38% 48% 48%;font-size:1.35rem}
+.progress-medal[data-earned=true] .medal-icon{background:var(--league-medal);color:var(--league-blue);border:3px double var(--league-blue)}
+#progress-rewards{display:flex;flex-wrap:wrap;gap:.6rem 1.1rem;list-style:none;padding:.25rem 0}
+#progress-rewards .btn[aria-pressed=true]{border:2px solid var(--league-confetti)}
+#progress-title{margin-top:.4rem;font-size:.79rem}
+#trainer-profile[data-reward-background=field-banner] .league-banner{background-image:url('marea/helecho.svg')!important}
+#arena-titles{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;padding:.5rem;background:var(--league-blue);color:var(--league-on-blue);font-size:.875rem}
+#arena-titles span{display:inline-flex;align-items:center;gap:.4rem}
+#arena-titles img{image-rendering:pixelated}
+.league-match-intro{border-bottom:3px double var(--league-volt)}
+#bt-res[data-reward-victory=arcade-victory] .rc{border:3px double var(--league-victory);box-shadow:0 0 20px var(--league-confetti)}
+@media(max-width:540px){
+  .progress-score{grid-template-columns:minmax(0,1fr)}
+  .progress-medal .btn{grid-column:2;justify-self:start}
+}
+html:is(.calm,[data-quality=low]) .dev-title,html:is(.calm,[data-quality=low]) .dev-title::after{animation:none}

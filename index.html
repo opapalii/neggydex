@@ -3901,6 +3901,16 @@ function updateMusic(){
   let step=0;musicTimer=setInterval(()=>gameTone([196,246.94,293.66,220][step++%4],'music',1.1),1800);
 }
 document.addEventListener('visibilitychange',updateMusic);
+document.addEventListener('trainer-unlock',()=>{
+  const notice=$('progress-status');
+  if(curView!=='trainer')toast(notice.textContent);
+  gameTone(660,'effects',.17);
+  if(curView!=='trainer'||PREF.calm||PREF.quality==='low'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(PREF.quality==='high')void loadVendor('gsap.min.js').then(ok=>{
+    if(ok&&curView==='trainer')window.gsap.fromTo(notice,{opacity:.65,y:4},{opacity:1,y:0,duration:.32,clearProps:'opacity,transform'});
+  });
+  else notice.animate([{opacity:.65},{opacity:1}],{duration:220});
+});
 document.addEventListener('click',e=>{if(e.target.closest('button'))gameTone(440);if(!musicTimer&&PREF.music)updateMusic()});
 const savePrefs=()=>{try{localStorage.setItem(PREF_K,JSON.stringify(PREF))}catch(e){}};
 function mixHex(a,b,f){const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*f).toString(16).padStart(2,'0')).join('')}
