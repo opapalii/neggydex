@@ -208,3 +208,13 @@ Seleccionar `opapalii/neggydex` y la rama `feature/trainer-profile-overhaul`. El
 - El repositorio incluye el código, el lockfile, las librerías gráficas incorporadas, el simulador, el favicon, los prototipos, las capturas comparativas y el guion para validar Cosmos. El seguimiento recoge las decisiones aplicadas, incluidas las que se tomaron después de los prototipos.
 - Para repetir la suite en Linux, usar Node.js 22 o superior y ejecutar `npm ci`. Con los navegadores instalados, indicar sus binarios mediante `CHROMIUM_PATH` y `FIREFOX_PATH` y ejecutar `npm test`. La prueba competitiva LAN se omite si falta `FIREFOX_PATH`. La suite local usa datos de prueba y funciona sin credenciales de Azure.
 - La fase 16 está cerrada y la optimización adicional de carga móvil se aplazó. La comprobación pendiente es la prueba de 17H con Cosmos DB real. El entorno de prueba necesita su propia configuración y permisos de datos. Para comprobar el título exclusivo con una cuenta real también se necesita el identificador de fundador en `TRAINER_FOUNDER_ID`.
+
+## Fase 18 · Ranked & Competitive Update
+
+Base `5aea06f` de `feature/trainer-profile-overhaul`, sucesor de `e85db69` y revisión final de la PR #29. El trabajo continúa en `feature/ranked-update`, con la rama del perfil como base de la nueva PR.
+
+### 18A · Arquitectura
+
+Ranked reutiliza la sesión Online, los tickets de entrenador, el validador Showdown y el contenedor `/pk`. El calendario (`RANKED_SEASONS`, JSON, fechas UTC) selecciona un formato existente por escalera. Los valores iniciales son Individual OU (SV) y VGC Regulación I (SV). Sin calendario configurado, la cola Ranked queda cerrada. La configuración de cuentas y los límites de WebSocket aplican también a Ranked.
+
+Cada temporada tendrá una partición lógica para confirmar en una sola transacción el resultado, ambas puntuaciones y el control por pareja. Las salas y la cola permanecen en la memoria del proceso, como en Online. Un reinicio antes de confirmar el resultado dará por anulada la partida en curso. Los resultados confirmados serán consultables tras reiniciar. Este diseño usa el contenedor y el proceso existentes.
