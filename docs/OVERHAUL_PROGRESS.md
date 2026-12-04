@@ -128,7 +128,7 @@ Consultado con el comando local de listado el catálogo de Hallmark 2.0.0 (50 te
 
 Las seis guías solicitadas están accesibles. Hallmark ofrece operaciones separadas para listar, generar, descargar y activar hooks; para esta selección se ejecutó únicamente el listado. El lanzador Windows de Impeccable contempla descargar y verificar un motor mediante SHA-256. Se consultó su guía local. Se conservaron los procesos Playwright existentes. Las nueve librerías gráficas figuran en el manifiesto del directorio personal; Puppeteer Core y Lighthouse están instalados globalmente. Antes de incorporar una dependencia comprobar paquete oficial, licencia, peso y compatibilidad en el punto de uso.
 
-**Reanudación:** recoger dirección global y movimiento. Después, 16C menús y navegación, 16D animación por eventos y audio, 16E chat privado LAN/Online, 16F equipos, 16G Arcade, 16H integración de Pokédex, calculadora y perfil, 16I rendimiento, accesibilidad y regresión final. Mantener las reglas de autoridad del motor, privacidad, costes y despliegue. Ninguna de estas ampliaciones se ha marcado como terminada.
+**Decisión posterior.** Se aprobó Cobalt como identidad común, con Furrow para navegación, Sport para la Liga y el combate, Arcade para minijuegos, Blueprint para equipos y calculadora, y Almanac para la Pokédex. La intensidad media quedó como valor inicial. Los resultados de la implementación figuran a continuación.
 
 ### 16C–16I · Consola Cobalt
 
@@ -200,3 +200,11 @@ node scripts/check-cosmos-progression.mjs cleanup $run --confirm-fixtures --azur
 
 Seed guarda un resultado y entrega solo al primer jugador. Recover abre una conexión nueva, completa la entrega y repite el resultado en paralelo. Comprueba los recibos y contadores de ambos jugadores. Cleanup elimina únicamente los documentos del identificador de prueba, incluso si un paso anterior falla. La prueba con Cosmos real queda preparada y requiere un entorno con credenciales y permisos ya configurados.
 Regresión local: 87 pruebas aprobadas. Se repitieron los casos de permisos, recuperación tras reinicio y confirmación de partida con la escritura del resultado pausada.
+
+## Reanudación en Codex Cloud
+
+Seleccionar `opapalii/neggydex` y la rama `feature/trainer-profile-overhaul`. El punto de recuperación mínimo es `e85db69` (17H). La pull request en borrador reúne las fases 16 y 17H con base en `main`. El cambio siguiente debe continuar en esa rama y en la misma PR. [PR #29](https://github.com/opapalii/neggydex/pull/29)
+
+- El repositorio incluye el código, el lockfile, las librerías gráficas incorporadas, el simulador, el favicon, los prototipos, las capturas comparativas y el guion para validar Cosmos. El seguimiento recoge las decisiones aplicadas, incluidas las que se tomaron después de los prototipos.
+- Para repetir la suite en Linux, usar Node.js 22 o superior y ejecutar `npm ci`. Con los navegadores instalados, indicar sus binarios mediante `CHROMIUM_PATH` y `FIREFOX_PATH` y ejecutar `npm test`. La prueba competitiva LAN se omite si falta `FIREFOX_PATH`. La suite local usa datos de prueba y funciona sin credenciales de Azure.
+- La fase 16 está cerrada y la optimización adicional de carga móvil se aplazó. La comprobación pendiente es la prueba de 17H con Cosmos DB real. El entorno de prueba necesita su propia configuración y permisos de datos. Para comprobar el título exclusivo con una cuenta real también se necesita el identificador de fundador en `TRAINER_FOUNDER_ID`.
