@@ -7,6 +7,7 @@ import {Session} from '../lan/session.mjs';
 import {createTeamLoader} from './data.mjs';
 import {createTrainerApi} from './trainer-api.mjs';
 import {createTrainerAccounts} from './accounts.mjs';
+import {createProgression} from './progression-service.mjs';
 import {createCosmosStore} from './store.mjs';
 
 const MINUTE=60000;
@@ -28,8 +29,10 @@ export function createOnlineServer({
   serve=empty
 }={}) {
   check(Number.isInteger(limit) && limit>0,'MAX_WS_CONNECTIONS debe ser un entero positivo.');
-  const trainer=trainerEnabled && trainerStore?.enabled && createTrainerApi({
-    accounts:createTrainerAccounts({store:trainerStore}),
+  const accounts=trainerEnabled&&trainerStore?.enabled&&createTrainerAccounts({store:trainerStore});
+  const progression=accounts&&createProgression({store:trainerStore,accounts,now});
+  const trainer=accounts&&createTrainerApi({
+    accounts,progression,
     ready:()=>trainerStore.ready(),allowedOrigin:origin,trustHttpsProxy,trustAzureClientIp
   });
   const server=createServer((req,res)=>{
@@ -88,6 +91,15 @@ export function createOnlineServer({
     room.queue=task.catch(()=>{});
     return task;
   }
+  async function awardMatch(room,match){
+    const connected=await Promise.all(room.people.map(p=>progression.verify(p.identity)));
+    if(connected.some(p=>!p)||connected[0].account.userId===connected[1].account.userId)return;
+    await Promise.all(connected.map(async(identity,i)=>{
+      const player=room.people[i];
+      const result=await progression.credit(identity,connected[1-i],match.id,match.sides[match.state.over]===player.id);
+      send(player,{type:'progression',result});
+    }));
+  }
   function pair(host,guest) {
     const room={id:randomUUID(),host,people:[host,guest],session:new Session(battle.createBattleEngine,prepareTeam,battle.battleRecorder,battle.battleRandom),
       queue:Promise.resolve(),expires:now()+roomTTL};
@@ -145,6 +157,7 @@ export function createOnlineServer({
       const name=msg.name.trim().normalize('NFC');
       check(name.length<=24,'El alias puede tener hasta 24 caracteres.');
       check(![...players.values()].some(q=>q.name?.toLowerCase()===name.toLowerCase()),'Ese alias está en uso.');
+      if(progression&&typeof msg.ticket==='string')p.identity=await progression.consume(msg.ticket);
       p.name=name;p.resumable=msg.resume===true;directory();return;
     }
     if(msg.type==='chat'){
@@ -164,7 +177,12 @@ export function createOnlineServer({
       await enqueue(room,async()=>{
         check(rooms.has(room) && p.room===room && room.session.players.size===2,'El rival ha salido de la sala.');
         check(msg.kind==='resign'||room.people.every(q=>players.has(q.id)),'Esperando la reconexión del rival.');
+        const before=room.session.match?.state.over;
         await room.session.receive(p.id,msg,p===room.host);
+        const match=room.session.match;
+        if(progression&&!before&&match?.competition&&match.state.over&&match.state.turn>=3&&msg.kind==='competitive'){
+          awardMatch(room,match).catch(error=>console.error('Resultado de progresión pendiente:',error.name));
+        }
         room.expires=now()+(room.session.match&&!room.session.match.state.over?2*roomTTL:roomTTL);
         publish(room);
       });

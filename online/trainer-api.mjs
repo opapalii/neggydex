@@ -70,7 +70,7 @@ function rateAddress(req,trustAzureClientIp) {
 }
 
 export function createTrainerApi({
-  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready
+  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression
 }={}) {
   const attempts=new Map();
   let passwordJobs=0,nextSweep=0;
@@ -145,6 +145,15 @@ export function createTrainerApi({
         return json(res,200,{token:result.session.token,expiresAt:result.session.expiresAt});
       }
       const token=bearer(req);
+      if(progression&&path==='/api/trainer/progression/ticket'&&req.method==='POST'){
+        const identity=await accounts.authenticate(token);
+        return json(res,200,{ticket:progression.ticket(identity)});
+      }
+      if(progression&&path==='/api/trainer/progression'&&['GET','POST'].includes(req.method)){
+        const identity=await accounts.authenticate(token);
+        return json(res,200,req.method==='GET'?progression.read(identity):
+          await progression.save(identity,await readJson(req)));
+      }
       if(path==='/api/trainer/auth/me'&&req.method==='GET') {
         const identity=await accounts.authenticate(token);
         const {account,profile,stats}=identity;

@@ -50,7 +50,11 @@ export function createTrainerAccounts({
 
   async function readSession(token) {
     if(typeof token!=='string'||token.length!==43) return null;
-    const digest=hash(token),session=await store.get(digest,'session:'+digest);
+    return readSessionId(hash(token));
+  }
+
+  async function readSessionId(digest) {
+    const session=await store.get(digest,'session:'+digest);
     if(!session||session.expiresAt<=now()) return null;
     const account=await store.get('account',session.userId);
     if(!account||account.status!=='active'||account.credentialVersion!==session.version) return null;
@@ -69,6 +73,7 @@ export function createTrainerAccounts({
 
   return {
     available:store.enabled,
+    battleIdentity:readSessionId,
     registrationEnabled:!!(store.enabled&&registrationEnabled),
     async register(username,password) {
       if(!store.enabled) throw error(503,'Las cuentas no están configuradas.');
@@ -131,6 +136,7 @@ export function createTrainerAccounts({
       const session=await createSession(account);
       return {session,account,profile:await store.get('profile',account.userId),stats:await store.get('stats',account.userId)};
     },
+    battleIdentity:readSessionId,
     async authenticate(token) {
       if(!store.enabled) throw error(503,'Las cuentas no están configuradas.');
       return current(token);
