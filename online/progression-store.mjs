@@ -1,16 +1,16 @@
-import {progressState,validActivity} from './progression.mjs';
+import {owns,progressState,unlockAchievements,validActivity} from './progression.mjs';
 import {TrainerError} from './trainer-errors.mjs';
-import {progressState} from './progression.mjs';
 
-export async function changeProgress(store,userId,change){
+async function changeProgress(store,userId,change,now){
   for(let attempt=0;attempt<5;attempt++){
     const [stats,account]=await Promise.all([store.get('stats',userId),store.get('account',userId)]);
     if(account?.status!=='active'||!stats)throw new TrainerError(409,'La progresión de la cuenta no está disponible.');
-    if(!stats)throw new TrainerError(404,'No se encontró el registro del entrenador.');
     const state=progressState(stats);
-    const operations=await change(state);
+    const founder=userId===process.env.TRAINER_FOUNDER_ID;
+    unlockAchievements(state,now,founder);
+    const operations=await change(state,founder);
     if(!operations)return state;
-    if(!operations)return state;
+    unlockAchievements(state,now,founder);
     try{
       // The stats document already exists. Its conditional replacement also prevents
       // a delayed match result from recreating documents after account deletion.
@@ -35,7 +35,19 @@ export async function saveActivity(store,accountId,keys,now){
     if(!fresh.length)return null;
     for(const key of fresh)state.activity[key]=now;
     return [];
-  });
+  },now);
+}
+
+export function equipReward(store,userId,kind,id,now){
+  return changeProgress(store,userId,(state,founder)=>{
+    if(!['title','frame','card','badge','background','intro','victory'].includes(kind)||
+      typeof id!=='string'||id&&!owns(state,kind,id,founder)){
+      throw new TrainerError(400,'Esta recompensa no está disponible.');
+    }
+    if(id)state.equipped[kind]=id;
+    else delete state.equipped[kind];
+    return [];
+  },now);
 }
 
 export async function creditMatch(store,accountId,opponentId,matchId,won,now){
@@ -55,5 +67,5 @@ export async function creditMatch(store,accountId,opponentId,matchId,won,now){
         {operationType:'Replace',id:rival,ifMatch:known._etag,resourceBody:{...known,won:true}}
       ]:[])
     ];
-  });
+  },now);
 }

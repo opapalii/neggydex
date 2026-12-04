@@ -1,18 +1,25 @@
 import {randomUUID} from 'node:crypto';
-import {experienceFor,levelInfo,progressState,unlockAchievements} from './progression.mjs';
-import {creditMatch,saveActivity} from './progression-store.mjs';
+import {equippedRewards,experienceFor,levelInfo,progressState,unlockAchievements} from './progression.mjs';
+import {creditMatch,equipReward,saveActivity} from './progression-store.mjs';
 
 export function createProgression({store,accounts,now}){
   const tickets=new Map();
-  const project=state=>({...state,...levelInfo(experienceFor(state))});
+  const founder=id=>id===process.env.TRAINER_FOUNDER_ID;
+  const project=(state,id)=>({...state,equipped:equippedRewards(state,founder(id)),...levelInfo(experienceFor(state))});
   return {
     read(identity){
       const state=progressState(identity.stats);
       unlockAchievements(state,now(),identity.account.userId===process.env.TRAINER_FOUNDER_ID);
-      return project(state);
+      if(!founder(identity.account.userId))delete state.earned.dev;
+      return project(state,identity.account.userId);
     },
     async save(identity,body){
-      return project(await saveActivity(store,identity.account.userId,body.activity,now()));
+      const id=identity.account.userId;
+      const state=Object.hasOwn(body,'equip')
+        ?await equipReward(store,id,body.equip?.kind,body.equip?.id,now())
+        :await saveActivity(store,id,body.activity,now());
+      if(!founder(id))delete state.earned.dev;
+      return project(state,id);
     },
     ticket(identity){
       const time=now();
@@ -31,7 +38,7 @@ export function createProgression({store,accounts,now}){
       return identity&&await accounts.battleIdentity(identity.session.id);
     },
     async credit(identity,rival,matchId,won){
-      return project(await creditMatch(store,identity.account.userId,rival.account.userId,matchId,won,now()));
+      await creditMatch(store,identity.account.userId,rival.account.userId,matchId,won,now());
     }
   };
 }

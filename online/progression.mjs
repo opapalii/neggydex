@@ -58,3 +58,23 @@ export function unlockAchievements(state,now,founder=false){
     if(values[a.metric]>=a.goal && !Object.hasOwn(state.earned,a.id))state.earned[a.id]=now;
   }
 }
+
+export const cosmetics=[
+  {id:'route-frame',kind:'frame',name:'Marco de ruta',unlock:'route'},
+  {id:'blueprint-card',kind:'card',name:'Tarjeta de estrategia',unlock:'strategy'},
+  {id:'type-badge',kind:'badge',name:'Insignia del prisma',unlock:'types'},
+  {id:'field-banner',kind:'background',name:'Fondo Bosque',unlock:'collection'},
+  {id:'league-intro',kind:'intro',name:'Entrada de la Liga',unlock:'specialist'},
+  {id:'arcade-victory',kind:'victory',name:'Destellos de Arcade',unlock:'arcade'}
+];
+
+export function owns(state,kind,id,founder=false){
+  if(kind==='title')return id==='dev'?founder:
+    achievements.some(a=>a.id===id)&&Object.hasOwn(state.earned,id);
+  const reward=cosmetics.find(r=>r.id===id&&r.kind===kind);
+  return !!reward&&Object.hasOwn(state.earned,reward.unlock);
+}
+
+export function equippedRewards(state,founder=false){
+  return Object.fromEntries(Object.entries(state.equipped).filter(([kind,id])=>owns(state,kind,id,founder)));
+}

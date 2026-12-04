@@ -96,8 +96,8 @@ export function createOnlineServer({
     if(connected.some(p=>!p)||connected[0].account.userId===connected[1].account.userId)return;
     await Promise.all(connected.map(async(identity,i)=>{
       const player=room.people[i];
-      const result=await progression.credit(identity,connected[1-i],match.id,match.sides[match.state.over]===player.id);
-      send(player,{type:'progression',result});
+      await progression.credit(identity,connected[1-i],match.id,match.sides[match.state.over]===player.id);
+      send(player,{type:'progression'});
     }));
   }
   function pair(host,guest) {
