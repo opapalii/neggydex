@@ -1192,7 +1192,7 @@ main:has(.bintro:not([hidden])){z-index:100}
 @media(max-width:700px){#v-dex .hero::after{background:#17352dba}.view .thead{align-items:stretch}}
 .dex-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:18px}.dex-actions .calcgo{margin:0}
 #lan-chat[hidden]{display:none}#lan-messages{max-height:12rem;overflow:auto;overflow-wrap:anywhere}#lan-messages p{margin:.35em 0}#lan-chat label{display:inline-flex;align-items:center;margin:.4rem}#lan-compose{display:flex;gap:.4rem}#lan-message{min-width:0;flex:1}
-.slot-order{display:flex;align-items:center;gap:8px;margin-top:12px}.slot-order button{min-width:44px;min-height:44px}
+.slot-grip{cursor:grab;touch-action:none;padding:8px}.squad-strip{display:flex;flex-wrap:wrap;gap:4px;padding-block:8px}.squad-strip button{min-width:44px;min-height:44px}.squad-strip img{width:42px;height:42px;image-rendering:pixelated;vertical-align:middle}.slot-order{display:flex;align-items:center;gap:8px;margin-top:12px}.slot-order button{min-width:44px;min-height:44px}
 /* Arena del mirador */
 #bt-game{max-width:1050px;margin-inline:auto}
 #ar{height:clamp(250px,47vw,470px);aspect-ratio:auto;background:#323d58;border:2px solid #5c6e8e;border-radius:12px 12px 0 0;box-shadow:none}
@@ -1735,6 +1735,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
         <div class="tp"><h3>Tu equipo</h3>
           <div class="acts"><select id="bt-imp" onchange="btImport(this.value);this.value=''" aria-label="Importar equipo"></select>
             <button class="btn alt" onclick="btRandom()">🎲 Aleatorio</button><button class="btn alt danger" onclick="btClear()">Vaciar</button></div></div>
+        <div class="squad-strip" id="bt-squad" aria-label="Puestos del equipo"></div>
         <div class="slots" id="bt-slots"></div>
       </div>
       <label class="bopt" for="bt-format">Formato</label> <select id="bt-format"><optgroup label="Combate libre personalizado"><option value="singles">Individual libre</option><option value="doubles">Dobles libre</option></optgroup><optgroup label="Competitivo"><option value="gen9ou">Individual 6v6 · OU (SV)</option><option value="gen9bssregi">Individual 3v3 · Reg. I (SV)</option><option value="gen9doublesou">Dobles 6v6 · DUO (SV)</option><option value="gen9vgc2024regg">VGC 4v4 · Regulación G (SV)</option><option value="gen9vgc2025regi">VGC 4v4 · Regulación I (SV)</option><option value="gen7ou">Individual 6v6 · OU (USUM)</option></optgroup></select>
@@ -1939,6 +1940,7 @@ function view(v){
     const tab=$('t-'+n);
     if(tab){tab.classList.toggle('on',v===n);if(v===n)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')}
   });
+  if(v==='team')enableTeamDrag();
   if(v==='trainer')$('b-trainer').setAttribute('aria-current','page');else $('b-trainer').removeAttribute('aria-current');
   $('sb').style.display=v==='dex'?'block':'none';
   window.scrollTo(0,0);curView=v;setHash('#/'+v);
@@ -2546,6 +2548,15 @@ function focusTeamSlot(index){
   control.focus({preventScroll:true});
   control.scrollIntoView({block:'center',behavior:'instant'});
 }
+async function enableTeamDrag(){
+  const slots=$('slots');
+  if(!await loadVendor('Sortable.min.js')||Sortable.get(slots))return;
+  Sortable.create(slots,{handle:'.slot-grip',animation:document.documentElement.dataset.motion==='low'?0:120,
+    onEnd({oldIndex,newIndex}){
+      if(oldIndex===newIndex)return;
+      TEAM.m.splice(newIndex,0,TEAM.m.splice(oldIndex,1)[0]);renderTeam();focusTeamSlot(newIndex);
+    }});
+}
 function shiftSlot(from,to){
   [TEAM.m[from],TEAM.m[to]]=[TEAM.m[to],TEAM.m[from]];
   renderTeam();
@@ -2567,7 +2578,7 @@ function slotHTML(s,i){
   const mv=s.mv.map((m,j)=>`<div class="mr" style="--t:${tc(m.t)}"><span class="mi" title="${CAT[m.c]||''}">${m.c==='physical'?'⚔️':m.c==='special'?'✨':'🌀'}</span><span class="mn">${esc(m.n)}</span>${badge(m.t)}<button onclick="rmMove(${i},${j})" aria-label="Quitar movimiento">×</button></div>`).join('');
   return `<div class="slot" style="--c1:${c1};--c2:${c2}"><span class="sn2">${i+1}</span><button class="rm" onclick="rmSlot(${i})" aria-label="Quitar Pokémon" title="Quitar">×</button>
     <div class="top"><div class="pic"><img data-id="${s.id}" alt=""></div><div class="info"><div class="nm">${p.es}</div><div class="types" style="justify-content:flex-start">${ty.map(badge).join('')}</div><input id="sp${i}" class="chg" placeholder="Cambiar Pokémon…" autocomplete="off"></div></div>
-    <div class="slot-order"><span>Posición ${i+1} de 6</span>
+    <div class="slot-order"><span class="slot-grip" title="Arrastrar para reordenar">⠿ Posición ${i+1} de 6</span>
       <button class="btn alt" aria-label="Mover a la posición anterior" onclick="shiftSlot(${i},${i-1})" ${i===0?'disabled':''}>←</button>
       <button class="btn alt" aria-label="Mover a la posición siguiente" onclick="shiftSlot(${i},${i+1})" ${i===5?'disabled':''}>→</button></div>
     <div class="sbars">${bars}</div>
@@ -3253,6 +3264,7 @@ function btRender(){
   if(!pvp&&!$('bt-go').disabled)$('bt-go').textContent='⚔️ Comenzar combate';
   battlePvp?.sync();
   $('bt-diffs').innerHTML=BDIFF.map(d=>`<button class="dc ${BT.diff===d.id?'on':''}" onclick="BT.diff='${d.id}';btRender()"><span>${d.icon}</span><b>${d.name}</b><small>${d.desc}</small></button>`).join('');
+  $('bt-squad').innerHTML=BT.team.map((s,i)=>`<button class="btn alt" onclick="$('bp${i}').focus()" aria-label="Editar puesto ${i+1}: ${s?esc(all[s.id-1]?.es||'Pokémon'):'vacío'}">${i+1}${s?`<img alt="" src="${mini(s.id)}">`:''}</button>`).join('');
   $('bt-slots').innerHTML=BT.team.map(btSlot).join('');
   refreshBattleImports();
   BT.team.forEach((s,i)=>{
