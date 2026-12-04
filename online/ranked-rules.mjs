@@ -17,7 +17,7 @@ export function rankedSeasons(source='[]') {
     const rules={};
     for(const [ladder,{defaultFormat}] of Object.entries(rankedFormats)){
       const format=season.formats?.[ladder]??defaultFormat;
-      if(!Object.hasOwn(formats,format)||(ladder==='individual'?formats[format].doubles:!format.startsWith('gen9vgc'))){
+      if(typeof format!=='string'||!Object.hasOwn(formats,format)||(ladder==='individual'?formats[format].doubles:!format.startsWith('gen9vgc'))){
         throw Error('Formato Ranked inválido para '+ladder+'.');
       }
       rules[ladder]=format;

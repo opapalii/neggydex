@@ -1,4 +1,4 @@
-import {achievements} from '../online/progression.mjs';
+import {achievements} from '../online/progression.mjs?v=18';
 
 const $=id=>document.getElementById('ranked-'+id);
 const labels={individual:'Individual',vgc:'VGC',general:'General'};
@@ -47,6 +47,10 @@ export function setupRanked(client,{openLeague,prepare,refreshProgress}){
   let ladder='individual',selected='',data,version=0;
   const claimed=new Set();
   $('league').onclick=$('login').onclick=openLeague;
+  document.addEventListener('trainer-ranked-logout',()=>{
+    version++;data=null;selected='';ladder='individual';claimed.clear();
+    $('data').hidden=true;
+  });
   function render(){
     const {season,seasons,active,next,standings,history,ratings,rewards}=data;
     $('data').hidden=!season;
@@ -80,7 +84,12 @@ export function setupRanked(client,{openLeague,prepare,refreshProgress}){
       return tr;
     }));
     $('history-empty').hidden=history.length>0;
-    $('history').replaceChildren(...history.map(game=>{
+    $('history').replaceChildren();
+    appendHistory(history,data.before);
+  }
+  function appendHistory(history,before){
+    $('history-more').hidden=!before;
+    $('history').append(...history.map(game=>{
       const row=node('li'),text=node('div');
       row.dataset.outcome=game.outcome;
       const date=node('time',dates.format(game.at));date.dateTime=new Date(game.at).toISOString();
@@ -114,6 +123,18 @@ export function setupRanked(client,{openLeague,prepare,refreshProgress}){
   }
   controls.forEach(button=>button.onclick=()=>{ladder=button.dataset.ladder;void refresh()});
   $('season').onchange=()=>{selected=$('season').value;void refresh()};
+  $('history-more').onclick=async()=>{
+    const current=data,request=version;
+    if(!current?.before)return;
+    $('history-more').disabled=true;
+    try{
+      const page=await client.ranked({season:current.season.id,ladder:current.ladder,before:current.before});
+      if(request!==version||current!==data)return;
+      current.before=page.before;
+      appendHistory(page.history,page.before);
+    }catch(error){if(request===version)$('status').textContent=error.message}
+    finally{$('history-more').disabled=false}
+  };
   $('prepare').onclick=()=>{
     const season=data?.season;
     if(!season||season.id!==data.active||data.ladder==='general')return;
@@ -126,7 +147,7 @@ export function setupRanked(client,{openLeague,prepare,refreshProgress}){
     $('claim').disabled=true;
     try{
       await client.claimRanked(season);
-      if(!client.authenticated)return;
+      if(!client.authenticated||!data)return;
       claimed.add(season);
       await refreshProgress();
       if(season===data?.season.id){render();$('status').textContent='Recompensas añadidas al pasaporte de la Liga.'}

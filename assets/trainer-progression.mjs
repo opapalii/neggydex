@@ -1,4 +1,4 @@
-import {achievementStats,achievements,cosmetics,equippedRewards,experienceFor,levelInfo,progressState,unlockAchievements,validActivity} from '../online/progression.mjs';
+import {achievementStats,achievements,cosmetics,equippedRewards,experienceFor,levelInfo,progressState,unlockAchievements,validActivity} from '../online/progression.mjs?v=18';
 
 const guestKey='neggydex_progress_guest';
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};

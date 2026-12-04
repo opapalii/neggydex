@@ -1499,7 +1499,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 @media(max-width:700px){.tabs .tab{border-radius:3px;padding-inline:2px}}
 @media(prefers-reduced-motion:reduce){.btn:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css"><link rel="stylesheet" href="assets/cobalt.css"><link rel="stylesheet" href="assets/ranked.css">
+<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css?v=18"><link rel="stylesheet" href="assets/cobalt.css"><link rel="stylesheet" href="assets/ranked.css">
 </head>
 <body>
 <div class="splash" id="splash"><div class="spball"></div><p>Cargando NeggyDex…</p></div>
@@ -1654,6 +1654,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
           <h2 id="ranked-history-heading">Últimas partidas</h2>
           <p id="ranked-history-empty">Tus resultados aparecerán aquí.</p>
           <ol id="ranked-history"></ol>
+          <button type="button" class="btn alt" id="ranked-history-more" hidden>Ver partidas anteriores</button>
         </section>
       </div>
     </div>
@@ -1911,7 +1912,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <button class="totop" id="top" aria-label="Volver arriba">↑</button>
 <div class="overlay" id="ov"><div class="modal" id="md" role="dialog" aria-modal="true" aria-labelledby="mh-name"></div></div>
 
-<script src="battle.js?v=7"></script>
+<script src="battle.js?v=8"></script>
 <script>
 const $=id=>document.getElementById(id);
 const API='https://pokeapi.co/api/v2/';
@@ -2001,7 +2002,7 @@ let curView='dex';
 function setHash(h){try{history.replaceState(null,'',h)}catch(e){}}
 let progressionUi,trainerBattleTicket,trainerLook={};
 function loadProgress(){
-  return progressionUi??=import('./assets/trainer-progression.mjs');
+  return progressionUi??=import('./assets/trainer-progression.mjs?v=18');
 }
 function trackProgress(key){
   void loadProgress().then(()=>document.dispatchEvent(new CustomEvent('trainer-activity',{detail:key}))).catch(()=>{});
@@ -4671,6 +4672,7 @@ if(typeof document!=='undefined') {
     }
   }
   function stopCloud(){
+    document.dispatchEvent(new Event('trainer-ranked-logout'));
     $('team-showdown').value='';$('team-comp-status').textContent='';
     savedCard=null;void loadProgress().then(ui=>ui.activate(null,client));loginForm.reset();registerForm.reset();cardForm.reset();
     editor?.clear();cardForm.hidden=true;$('league-activity').textContent='';

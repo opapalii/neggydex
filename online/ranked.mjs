@@ -5,6 +5,7 @@ import {eloChange,initialRating,rankedFormats,rankedTiers,rankFor} from './ranke
 const partition=season=>'ranked:'+season;
 const ratingId=id=>'rating:'+id;
 const pairWindow=24*60*60*1000;
+const historyPageSize=20;
 const initial={rating:initialRating,peak:initialRating,matches:0,wins:0,losses:0,draws:0};
 const ladders=Object.keys(rankedFormats);
 const parameter=(name,value)=>({name:'@'+name,value});
@@ -84,7 +85,8 @@ export function createRanked({store,seasons,now}){
           next.overall=Math.round(ladders.reduce((sum,key)=>sum+(next[key]?.rating??initialRating),0)/ladders.length);
           return operation(ratings[i],next);
         });
-        const result={id,pk,type:'ranked-result',ladder,players:ids,winner,reason,turns,at,entries};
+        const historyKey=String(at).padStart(16,'0')+id;
+        const result={id,pk,type:'ranked-result',ladder,players:ids,winner,reason,turns,at,historyKey,entries};
         try{
           if(updated.length){
             updated.push(operation(pair,{id:pairId,pk,type:'ranked-pair',scored:[...recent,at]}));
@@ -107,17 +109,19 @@ export function createRanked({store,seasons,now}){
         return {alias:row.alias,tag:tag(player),self:player===id,rating:value,rank:rankFor(value)};
       });
     },
-    async history(season,ladder,id){
+    async history(season,ladder,id,before){
       const all=ladder==='general';
       const rows=await store.query({
-        query:`SELECT TOP 20 * FROM c WHERE c.type = @type AND ARRAY_CONTAINS(c.players, @player)${all?'':' AND c.ladder = @ladder'} ORDER BY c.at DESC`,
-        parameters:[parameter('type','ranked-result'),parameter('player',id),...(all?[]:[parameter('ladder',ladder)])]
+        query:`SELECT TOP ${historyPageSize+1} * FROM c WHERE c.type = @type AND ARRAY_CONTAINS(c.players, @player)${all?'':' AND c.ladder = @ladder'}${before?' AND c.historyKey < @before':''} ORDER BY c.historyKey DESC`,
+        parameters:[parameter('type','ranked-result'),parameter('player',id),...(all?[]:[parameter('ladder',ladder)]),
+          ...(before?[parameter('before',before)]:[])]
       },partition(season));
-      return rows.map(({id:match,players,winner,reason,turns,at,entries,ladder:format})=>{
+      const history=rows.slice(0,historyPageSize).map(({id:match,players,winner,reason,turns,at,entries,ladder:format})=>{
         const index=players.indexOf(id);
         return {id:match,ladder:format,rival:tag(players[1-index]),reason,turns,at,
           outcome:winner===null?'draw':winner===index?'win':'loss',...entries[index]};
       });
+      return {history,before:rows.length>historyPageSize?rows[historyPageSize-1].historyKey:null};
     },
     async claim(identity,seasonId){
       const season=seasons.find(item=>item.id===seasonId && item.end<=now());
@@ -129,18 +133,22 @@ export function createRanked({store,seasons,now}){
       }
       return {rewards};
     },
-    async overview(id,seasonId,ladder='individual'){
+    async overview(id,seasonId,ladder='individual',before){
       if(ladder!=='general'&&!ladders.includes(ladder))throw new TrainerError(400,'Clasificación desconocida.');
       const current=active();
       const season=seasonId?seasons.find(item=>item.id===seasonId):current??seasons.findLast(item=>item.start<=now());
       if(seasonId&&(!season||season.start>now()))throw new TrainerError(404,'Temporada Ranked no disponible.');
+      if(before!==null&&before!==undefined){
+        if(!season||!/^\d{16}[a-z0-9-]{1,64}$/.test(before))throw new TrainerError(400,'Página de historial inválida.');
+        return this.history(season.id,ladder,id,before);
+      }
       const view={active:current?.id??null,season:season??null,next:seasons.find(item=>item.start>now())??null,
         seasons:seasons.filter(item=>item.start<=now()).reverse(),ladder};
-      if(!season)return {...view,ratings:{individual:summary(),vgc:summary()},standings:[],history:[],rewards:[]};
-      const [document,standings,history]=await Promise.all([
+      if(!season)return {...view,ratings:{individual:summary(),vgc:summary()},standings:[],history:[],before:null,rewards:[]};
+      const [document,standings,page]=await Promise.all([
         rating(season.id,id),this.standings(season.id,ladder,id),this.history(season.id,ladder,id)
       ]);
-      return {...view,ratings:Object.fromEntries(ladders.map(key=>[key,summary(document?.[key])])),standings,history,rewards:season.end<=now()?seasonRewards(document):[]};
+      return {...view,ratings:Object.fromEntries(ladders.map(key=>[key,summary(document?.[key])])),standings,...page,rewards:season.end<=now()?seasonRewards(document):[]};
     }
   };
 }

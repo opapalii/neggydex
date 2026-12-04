@@ -149,7 +149,7 @@ export function createTrainerApi({
       if(ranked&&path==='/api/trainer/ranked'&&req.method==='GET'){
         if(rateLimited(req,'ranked',30,60000))throw new TrainerError(429,'Demasiadas consultas a Ranked.');
         const {account}=await accounts.authenticate(token);
-        return json(res,200,await ranked.overview(account.userId,url.searchParams.get('season'),url.searchParams.get('ladder')??undefined));
+        return json(res,200,await ranked.overview(account.userId,url.searchParams.get('season'),url.searchParams.get('ladder')??undefined,url.searchParams.get('before')));
       }
       if(ranked&&path==='/api/trainer/ranked/rewards'&&req.method==='POST'){
         if(rateLimited(req,'ranked-rewards',15,60000))throw new TrainerError(429,'Demasiadas consultas a Ranked.');

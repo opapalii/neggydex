@@ -1,7 +1,7 @@
 // Keep this version in sync with the entry URL in index.html.
-import {Session} from './session.mjs?v=7';
-import {LanPeer} from './peer.mjs?v=7';
-import {prepareTeam} from './teams.mjs?v=7';
+import {Session} from './session.mjs?v=8';
+import {LanPeer} from './peer.mjs?v=8';
+import {prepareTeam} from './teams.mjs?v=8';
 
 const el=id=>document.getElementById('lan-'+id);
 const content=el('content');
@@ -496,7 +496,8 @@ function showDirectory(msg) {
   if(!el('connect').hidden || el('status').textContent==='Conectando…') el('status').textContent='Conectado online';
   el('connect').hidden=el('room').hidden=true;
   el('directory').hidden=el('leave').hidden=false;
-  rankedBusy=false;rankedWaiting=!!msg.ranked;
+  rankedWaiting=!!msg.ranked;
+  if(rankedWaiting)rankedBusy=false;
   const waiting=!!msg.code || msg.queued || !!msg.outgoing || rankedWaiting;
   el('waiting').hidden=!waiting;
   // A trainer with a pending outgoing challenge can still answer an incoming one.

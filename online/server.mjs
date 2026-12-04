@@ -245,9 +245,16 @@ export function createOnlineServer({
   }
   function leaveRanked(room,p,reason,serverFailure=false){
     return enqueue(room,async()=>{
-      if(!rooms.has(room)||closed||rankedPending.has(room)||reason==='disconnect'&&p.socket)return;
+      if(!rooms.has(room)||p.room!==room||closed||rankedPending.has(room)||reason==='disconnect'&&p.socket)return;
       const match=room.session.match;
-      if(!match||match.state.over||!room.rankedStarted||serverFailure||room.people.every(q=>!players.has(q.id))){
+      if(match?.state.over){
+        p.room=null;clearTimeout(p.disconnectTimer);p.resume=null;
+        if(room.people.every(q=>q.room!==room))rooms.delete(room);
+        send(p,{type:'left',message:'Has salido de la sala Ranked.'});
+        directory();
+        return;
+      }
+      if(!match||!room.rankedStarted||serverFailure||room.people.every(q=>!players.has(q.id))){
         release(room,'La sala Ranked se ha cerrado.');
         return;
       }
@@ -385,7 +392,7 @@ export function createOnlineServer({
         const rating=await ranked.score(season.id,ladder,player.id);
         check(players.has(p.id)&&free(p)&&ranked.active()?.id===season.id,'La búsqueda ya no está disponible.');
         check(![...players.values()].some(q=>q.rankedSearch?.player.id===player.id)&&
-          ![...rooms].some(r=>r.ranked?.players.some(q=>q.id===player.id)),'Esta cuenta ya está en Ranked.');
+          ![...rooms].some(r=>r.ranked?.players.some((q,index)=>q.id===player.id&&r.people[index].room===r)),'Esta cuenta ya está en Ranked.');
         clearSearch(p);
         p.rankedSearch={season:season.id,ladder,player,rating,team:msg.team,at:now()};
         matchRanked();

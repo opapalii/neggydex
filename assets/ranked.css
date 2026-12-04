@@ -39,6 +39,7 @@
 #ranked-board tr[data-self]{background:#507bc627;box-shadow:inset 3px 0 #608ddd}
 #ranked-history{margin:0;padding:0;list-style:none}
 #ranked-history li{display:flex;justify-content:space-between;align-items:center;gap:.65rem;border-bottom:1px solid var(--league-border);padding:.58rem 0 .58rem .55rem;border-inline-start:3px solid #8794ab;font-size:.85rem}
+#ranked-history-more{margin-top:.65rem}
 #ranked-history li[data-outcome=win]{border-inline-start-color:#489c65}
 #ranked-history li[data-outcome=loss]{border-inline-start-color:#bd5855}
 #ranked-history li>div>strong{display:block}
