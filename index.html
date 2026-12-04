@@ -2551,7 +2551,7 @@ function focusTeamSlot(index){
 async function enableTeamDrag(){
   const slots=$('slots');
   if(!await loadVendor('Sortable.min.js')||Sortable.get(slots))return;
-  Sortable.create(slots,{handle:'.slot-grip',animation:document.documentElement.dataset.motion==='low'?0:120,
+  Sortable.create(slots,{handle:'.slot-grip',animation:document.documentElement.dataset.quality==='low'?0:120,
     onEnd({oldIndex,newIndex}){
       if(oldIndex===newIndex)return;
       TEAM.m.splice(newIndex,0,TEAM.m.splice(oldIndex,1)[0]);renderTeam();focusTeamSlot(newIndex);
@@ -3518,7 +3518,7 @@ function gProf(){
   return GM._prof;
 }
 const profHTML=()=>gProf()?`<img class="prof" src="${gProf()}" alt="">`:'<div class="prof emo">🧑‍🔬</div>';
-GM.confetti=el=>{for(let i=0;i<40;i++){const c=document.createElement('i');c.className='cf';c.style.cssText='left:'+Math.random()*100+'%;background:'+['#ff7a6b','#f6c76c','#7ddc9a','#8ab4ff','#c9a0ff'][i%5]+';animation-delay:'+(Math.random()*.8)+'s;animation-duration:'+(1.8+Math.random()*1.4)+'s;--fh:'+((el.offsetHeight||300)+30)+'px';el.appendChild(c)}};
+GM.confetti=el=>{const count=PREF.calm||matchMedia('(prefers-reduced-motion: reduce)').matches||PREF.quality==='low'?0:PREF.quality==='high'?40:16;for(let i=0;i<count;i++){const c=document.createElement('i');c.className='cf';c.style.cssText='left:'+Math.random()*100+'%;background:'+['#ff7a6b','#f6c76c','#7ddc9a','#8ab4ff','#c9a0ff'][i%5]+';animation-delay:'+(Math.random()*.8)+'s;animation-duration:'+(1.8+Math.random()*1.4)+'s;--fh:'+((el.offsetHeight||300)+30)+'px';el.appendChild(c)}};
 const gShare=t=>{try{navigator.clipboard.writeText(t).then(()=>toast('Resultado copiado'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}};
 
 /* ---------- Portada de juegos ---------- */
@@ -3532,11 +3532,17 @@ const GCARDS=[
   ['t','kgt','Laboratorio de tipos','Medio','¿Cuánto daño hace un tipo contra otro Pokémon? Cuenta también su segundo tipo.',()=>'<div class="quiz-preview"><span>×2</span><b>TIPOS</b><span>×½</span></div>'],
   ['r','kgr','Pasaporte regional','Medio','Reconoce la región de origen de cada Pokémon. Usa el filtro para elegir qué regiones practicar.',()=>'<div class="quiz-preview"><span>Ⅰ</span><b>REGIONES</b><span>Ⅸ</span></div>']
 ];
+const recentArcade=new Map();
+function arcadePick(pool,mode){
+  const recent=recentArcade.get(mode)||[],fresh=pool.filter(p=>!recent.includes(p.id));
+  const candidates=fresh.length?fresh:pool,p=candidates[Math.floor(Math.random()*candidates.length)];
+  recentArcade.set(mode,[...recent.slice(-7),p.id]);return p;
+}
 function gHome(){
   GM.epoch++;GM.mode=null;$('gm-area').hidden=true;$('gm-home').hidden=false;
   const S=gStats(),pn=all.filter(gInPool).length;
   const st=id=>{const t=S[id]||{};return id==='s'?`Mejor racha ${t.best||0} · Partidas ${t.played||0}`:`Victorias ${t.won||0}/${t.played||0} · Racha ${t.streak||0} · Mejor racha ${t.bs||t.streak||0}`};
-  $('gm-home').innerHTML=`<div class="gpool"><span>Generaciones · ${pn} Pokémon</span><button class="gpc ${GM.gens.size?'':'on'}" aria-pressed="${!GM.gens.size}" data-generation="-1" onclick="gTog(-1)"><b>★</b>Todas</button>${GENS.map((g,i)=>`<button class="gpc ${GM.gens.has(i)?'on':''}" aria-pressed="${GM.gens.has(i)}" data-generation="${i}" onclick="gTog(${i})"><b>${g[0]}</b>${g[1]}</button>`).join('')}</div>
+  $('gm-home').innerHTML=`<div class="gpool"><label><input type="checkbox" onchange="GM.expert=this.checked" ${GM.expert?'checked':''}> Modo experto</label><span>Generaciones · ${pn} Pokémon</span><button class="gpc ${GM.gens.size?'':'on'}" aria-pressed="${!GM.gens.size}" data-generation="-1" onclick="gTog(-1)"><b>★</b>Todas</button>${GENS.map((g,i)=>`<button class="gpc ${GM.gens.has(i)?'on':''}" aria-pressed="${GM.gens.has(i)}" data-generation="${i}" onclick="gTog(${i})"><b>${g[0]}</b>${g[1]}</button>`).join('')}</div>
     <div class="memory-feature">
       <div><h3>Memoria Pokémon</h3><p>Da la vuelta a las cartas y encuentra todas las parejas.</p>
         <button class="btn" id="memory-play" onclick="gOpen('memory')">Jugar a Memoria</button></div>
@@ -3576,7 +3582,7 @@ function wEval(sec,g){
 function wStart(){
   GM.epoch++;WG.map=new Map();
   all.forEach(p=>{const k=wKeyOf(p.es);if(/^[a-z]{3,}$/.test(k)&&!WG.map.has(k))WG.map.set(k,p)});
-  const full=[...WG.map.values()],pl=full.filter(gInPool),arr=pl.length?pl:full,p=arr[Math.floor(Math.random()*arr.length)];
+  const full=[...WG.map.values()],pl=full.filter(gInPool),arr=pl.length?pl:full,p=arcadePick(arr,'w');WG.max=GM.expert?5:7;
   Object.assign(WG,{secret:p,key:wKeyOf(p.es),n:wKeyOf(p.es).length,row:0,buf:'',over:false,busy:false,keys:{},hist:[]});
   const n=WG.n;
   $('gm-area').innerHTML=gBar('Pokéwordle','<div class="gtok" id="w-tok"></div>','wStart()')+
@@ -3674,7 +3680,7 @@ function gCells(a,s){
   ];
 }
 async function gStart(){
-  const pl=all.filter(gInPool),p=(pl.length?pl:all)[Math.floor(Math.random()*(pl.length||all.length))];
+  const pl=all.filter(gInPool),p=arcadePick(pl.length?pl:all,'g');
   Object.assign(GG,{id:p.id,sec:null,list:[],over:false,busy:false,hints:0});
   $('gm-area').innerHTML=gBar('Adivina el Pokémon','<div class="gcnt" id="g-cnt">Intentos: 0</div>','gStart()')+
    `<div class="gprof">${profHTML()}<div class="bubble say" id="g-say"></div></div>
@@ -3683,7 +3689,7 @@ async function gStart(){
     <div class="ghint" id="g-hint"></div>
     <div class="gscroll"><div class="grows" id="g-rows"></div></div><div class="gend" id="g-end"></div>`;
   attach($('g-in'),q=>rank(all.filter(x=>!GG.list.some(g=>g.id===x.id)),q,60),monRow,m=>m.es,m=>{$('g-in').value='';gGuess(m.id)});
-  gSay('He pensado en un Pokémon al azar. ¡Prueba con cualquiera y compara las pistas!');
+  gSay(GM.expert?'Descubre el Pokémon en ocho intentos. Compara los rasgos de cada especie.':'He pensado en un Pokémon al azar. ¡Prueba con cualquiera y compara las pistas!');
   try{GG.sec=await gInfo(p.id)}catch(e){gSay('No se pudo cargar el Pokémon secreto (¿sin conexión con PokeAPI?).')}
 }
 async function gGuess(id){
@@ -3693,6 +3699,7 @@ async function gGuess(id){
     $('g-rows').insertAdjacentHTML('afterbegin',`<div class="gr"><div class="gp"><img src="${mini(a.id)}" alt=""><b>${esc(all[a.id-1].es)}</b></div>${cells.map((c,i)=>`<div class="gc ${c.st}" style="--d:${i*110+120}ms"><small>${c.k}</small>${c.type!==undefined?(c.type?badge(c.type):'<b>—</b>'):`<b>${c.t}${c.ar?' <i class="ar">'+c.ar+'</i>':''}</b>`}${c.sub?`<em>${c.sub}</em>`:''}</div>`).join('')}</div>`);
     $('g-cnt').textContent='Intentos: '+GG.list.length;
     if(id===GG.id)gEnd(true);
+    else if(GM.expert&&GG.list.length>=8)gEnd(false);
     else{const ok=cells.filter(c=>c.st==='ok').length;gSay(ok>=8?`¡Muy cerca! ${ok} de ${cells.length} pistas en verde.`:ok>=4?`Vas bien: ${ok} pistas en verde.`:'Aún queda por descubrir… fíjate en las flechas y los amarillos.')}
   }catch(e){gSay('No se pudieron cargar los datos de ese Pokémon.')}
   GG.busy=false;
@@ -4007,7 +4014,7 @@ async function xStart(m){
   const epoch=++GM.epoch,cfg=XM[m];GM.mode=m;
   const pl=all.filter(gInPool),arr=pl.length?pl:all;
   if(XG.audio){try{XG.audio.pause()}catch(e){}}
-  Object.assign(XG,{mode:m,max:cfg.max,tries:[],over:false,lvl:0,data:null,plays:0,audio:null});
+  Object.assign(XG,{mode:m,max:cfg.max-(GM.expert?2:0),tries:[],over:false,lvl:0,data:null,plays:0,audio:null});
   $('gm-area').innerHTML=gBar(GT[m],'<div class="gtok" id="x-tok"></div>',`xStart('${m}')`)+
    `<div class="gprof">${profHTML()}<div class="bubble say" id="g-say"></div></div>
     <div class="xpuz" id="x-puz"><div class="none">Preparando el reto…</div></div>
@@ -4016,10 +4023,10 @@ async function xStart(m){
   attach($('x-in'),q=>rank(all.filter(x=>!XG.tries.includes(x.id)),q,60),monRow,x=>x.es,x=>{$('x-in').value='';xGuess(x.id)});
   gSay('Preparando el reto…');
   let ok=false;
-  for(let i=0;i<4&&!ok;i++){XG.p=arr[Math.floor(Math.random()*arr.length)];try{const data=await cfg.prep(XG.p);if(GM.epoch!==epoch||GM.mode!==m)return;XG.data=data;ok=true}catch(e){if(GM.epoch!==epoch||GM.mode!==m)return}}
+  for(let i=0;i<4&&!ok;i++){XG.p=arcadePick(arr,m);try{const data=await cfg.prep(XG.p);if(GM.epoch!==epoch||GM.mode!==m)return;XG.data=data;ok=true}catch(e){if(GM.epoch!==epoch||GM.mode!==m)return}}
   if(GM.epoch!==epoch||GM.mode!==m)return;
   if(!ok){gSay('No se pudo preparar el reto. Comprueba tu conexión e inténtalo de nuevo.');$('x-puz').innerHTML='<div class="none">No hay datos disponibles para este reto.</div>';return}
-  cfg.render();xTok();xHints();gSay(cfg.intro);
+  cfg.render();xTok();xHints();gSay(cfg.intro+(GM.expert?' Tienes '+XG.max+' intentos.':''));
 }
 function xTok(){const e=$('x-tok');if(e)e.innerHTML=Array.from({length:XG.max},(_,i)=>`<img src="${gBall(i<XG.tries.length?'used':'full')}" alt="">`).join('')}
 function xHints(){const e=$('x-hn');if(e&&XG.data)e.innerHTML=hintCards(XM[XG.mode].hints(XG.lvl,XG.data,XG.p))}
@@ -4062,9 +4069,11 @@ async function sdStart(){
 }
 async function sdRound(){
   const run=++SD.run;SD.busy=true;
-  const pl=all.filter(gInPool),R=()=>pl[Math.floor(Math.random()*pl.length)];
+  const pl=all.filter(gInPool),R=()=>arcadePick(pl,'s');
   SD.l=SD.r||R();SD.k=SDS[Math.floor(Math.random()*SDS.length)];
-  let cands=[];while(cands.length<(SD.streak>=3?3:1)){const c=R();if(c.id!==SD.l.id&&!cands.some(x=>x.id===c.id))cands.push(c)}
+  const pool=pl.filter(c=>c.id!==SD.l.id),cands=[];
+  while(pool.length&&cands.length<(GM.expert||SD.streak>=3?3:1))cands.push(...pool.splice(Math.floor(Math.random()*pool.length),1));
+  if(!cands.length){gSay('Selecciona al menos dos especies para comparar.');return}
   try{
     const ds=await Promise.all([SD.l,...cands].map(p=>getMon(p.id)));
     SD.lv=sdVal(ds[0],SD.k[0]);let bi=0,bd=1e9;
@@ -4103,7 +4112,7 @@ function sdAfter(ok){
 const QUIZ={mode:null,pokemon:null,answer:null,done:false};
 function quizStart(mode){
   const pool=all.filter(p=>gInPool(p)&&(mode!=='t'||p.types.length));if(!pool.length){$('gm-area').innerHTML=gBar(GT[mode],'',`quizStart('${mode}')`)+"<div class='none'>No hay datos suficientes para este reto. Prueba otra región.</div>";return}
-  const p=pool[Math.floor(Math.random()*pool.length)];
+  const p=arcadePick(pool,mode);
   QUIZ.mode=mode;QUIZ.pokemon=p;QUIZ.done=false;
   let question,options;
   if(mode==='t'){
@@ -4116,7 +4125,7 @@ function quizStart(mode){
     question=`¿En qué región se descubrió ${esc(p.es)}?`;
     options=GENS.map((g,i)=>`<button class="quiz-choice" data-value="${i}" onclick="quizAnswer(${i})">${g[1]}</button>`).join('');
   }
-  $('gm-area').innerHTML=gBar(GT[mode],'',`quizStart('${mode}')`)+`<div class="quiz-panel"><div class="quiz-meta">${mode==='t'?'EFICACIA / TIPOS':'PASAPORTE / REGIONES'}</div><div class="quiz-mon"><div class="quiz-sprite"><img data-id="${p.id}" alt=""></div><div><span class="quiz-number">#${String(p.id).padStart(4,'0')}</span><h2>${esc(p.es)}</h2><div class="types">${p.types.map(badge).join('')}</div></div></div><h3>${question}</h3><p>${mode==='t'?'Sin habilidades, objetos ni otros modificadores.':'Elige la región de su primera aparición.'}</p><div class="quiz-choices">${options}</div><div id="quiz-result" class="quiz-result" role="status" aria-live="polite"></div></div>`;
+  $('gm-area').innerHTML=gBar(GT[mode],'',`quizStart('${mode}')`)+`<div class="quiz-panel"><div class="quiz-meta">${mode==='t'?'EFICACIA / TIPOS':'PASAPORTE / REGIONES'}</div><div class="quiz-mon"><div class="quiz-sprite"><img data-id="${p.id}" alt=""></div><div><span class="quiz-number">#${String(p.id).padStart(4,'0')}</span><h2>${esc(p.es)}</h2><div class="types">${GM.expert?'':p.types.map(badge).join('')}</div></div></div><h3>${question}</h3><p>${mode==='t'?'Sin habilidades, objetos ni otros modificadores.':'Elige la región de su primera aparición.'}</p><div class="quiz-choices">${options}</div><div id="quiz-result" class="quiz-result" role="status" aria-live="polite"></div></div>`;
   animInto($('gm-area').querySelector('.quiz-sprite img'),p.id,false,128);
 }
 function quizAnswer(value){
@@ -4189,7 +4198,7 @@ function memoryFlip(i){
         card.textContent='?';
       }
       memory.open=[];
-    },850);
+    },GM.expert?400:850);
     return;
   }
   for(const index of memory.open){
