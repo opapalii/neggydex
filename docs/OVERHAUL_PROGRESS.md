@@ -218,3 +218,7 @@ Base `5aea06f` de `feature/trainer-profile-overhaul`, sucesor de `e85db69` y rev
 Ranked reutiliza la sesión Online, los tickets de entrenador, el validador Showdown y el contenedor `/pk`. El calendario (`RANKED_SEASONS`, JSON, fechas UTC) selecciona un formato existente por escalera. Los valores iniciales son Individual OU (SV) y VGC Regulación I (SV). Sin calendario configurado, la cola Ranked queda cerrada. La configuración de cuentas y los límites de WebSocket aplican también a Ranked.
 
 Cada temporada tendrá una partición lógica para confirmar en una sola transacción el resultado, ambas puntuaciones y el control por pareja. Las salas y la cola permanecen en la memoria del proceso, como en Online. Un reinicio antes de confirmar el resultado dará por anulada la partida en curso. Los resultados confirmados serán consultables tras reiniciar. Este diseño usa el contenedor y el proceso existentes.
+
+### 18B · Clasificación
+
+Cada escalera comienza en 1.000 ELO y usa K=32, con empate puntuado como media victoria. Bronce, Plata, Oro y Cobalto tienen tres divisiones. Maestro queda por encima de 2.000. La clasificación general usa la media de Individual y VGC, con 1.000 para la escalera aún sin jugar. La API autenticada devuelve hasta 30 puestos y las últimas 20 partidas de la cuenta en el filtro seleccionado, junto con su puntuación actual y máxima. El historial identifica a los rivales por su distintivo de entrenador.

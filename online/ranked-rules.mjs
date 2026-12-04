@@ -29,3 +29,23 @@ export function rankedSeasons(source='[]') {
   }
   return seasons;
 }
+
+export const initialRating=1000;
+const tiers=[
+  {id:'bronze',name:'Bronce',min:800},
+  {id:'silver',name:'Plata',min:1100},
+  {id:'gold',name:'Oro',min:1400},
+  {id:'cobalt',name:'Cobalto',min:1700},
+  {id:'master',name:'Maestro',min:2000}
+];
+
+export function rankFor(score){
+  const {id,name,min}=tiers.findLast(tier=>score>=tier.min)??tiers[0];
+  const division=id==='master'?null:['III','II','I'][Math.max(0,Math.floor((score-min)/100))];
+  return {id,division,name:division?`${name} ${division}`:name};
+}
+
+export function eloChange(left,right,score){
+  const expected=1/(1+10**((right-left)/400));
+  return Math.max(-left,Math.min(right,Math.round(32*(score-expected))));
+}

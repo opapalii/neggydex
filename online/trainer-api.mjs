@@ -70,7 +70,7 @@ function rateAddress(req,trustAzureClientIp) {
 }
 
 export function createTrainerApi({
-  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression
+  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression,ranked
 }={}) {
   const attempts=new Map();
   let passwordJobs=0,nextSweep=0;
@@ -124,7 +124,8 @@ export function createTrainerApi({
       try {await ready()} catch {return json(res,503,{error:'El almacén de cuentas no está disponible.'})}
     }
     try {
-      const path=new URL(req.url,'https://api.invalid').pathname;
+      const url=new URL(req.url,'https://api.invalid');
+      const path=url.pathname;
       if(path==='/api/trainer/auth/status'&&req.method==='GET') {
         return json(res,200,{available:accounts.available,registrationEnabled:accounts.registrationEnabled});
       }
@@ -145,6 +146,11 @@ export function createTrainerApi({
         return json(res,200,{token:result.session.token,expiresAt:result.session.expiresAt});
       }
       const token=bearer(req);
+      if(ranked&&path==='/api/trainer/ranked'&&req.method==='GET'){
+        if(rateLimited(req,'ranked',30,60000))throw new TrainerError(429,'Demasiadas consultas a Ranked.');
+        const {account}=await accounts.authenticate(token);
+        return json(res,200,await ranked.overview(account.userId,url.searchParams.get('season'),url.searchParams.get('ladder')??undefined));
+      }
       if(progression&&path==='/api/trainer/progression/ticket'&&req.method==='POST'){
         const identity=await accounts.authenticate(token);
         return json(res,200,{ticket:progression.ticket(identity)});
