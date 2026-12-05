@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://beta.pokeapi.co" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="preload" as="style" href="assets/marea.css">
-<link rel="preload" as="style" href="assets/cobalt.css">
+<link rel="preload" as="style" href="assets/cobalt.css?v=20b2">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="NeggyDex">
@@ -1499,7 +1499,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 @media(max-width:700px){.tabs .tab{border-radius:3px;padding-inline:2px}}
 @media(prefers-reduced-motion:reduce){.btn:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css?v=20d"><link rel="stylesheet" href="assets/cobalt.css"><link rel="stylesheet" href="assets/ranked.css"><link rel="stylesheet" href="assets/social.css?v=20">
+<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css?v=20d"><link rel="stylesheet" href="assets/cobalt.css?v=20b2"><link rel="stylesheet" href="assets/ranked.css"><link rel="stylesheet" href="assets/social.css?v=20">
 </head>
 <body>
 <div class="splash" id="splash"><div class="spball"></div><p>Cargando NeggyDex…</p></div>
@@ -2115,6 +2115,17 @@ document.querySelector('nav.tabs').addEventListener('keydown', event => {
   next.focus();
   next.click();
 });
+const narrowNav=matchMedia('(max-width: 1100px)');
+function keepMainFocusVisible(target){
+  if(!narrowNav.matches||!target.closest('main')||!target.matches(':focus-visible'))return;
+  const control=target.getBoundingClientRect();
+  const top=$('hd').getBoundingClientRect().bottom+6;
+  const bottom=$('t-dex').closest('nav').getBoundingClientRect().top-6;
+  if(control.height>bottom-top)return;
+  if(control.top<top)scrollBy({top:control.top-top,behavior:'instant'});
+  else if(control.bottom>bottom)scrollBy({top:control.bottom-bottom,behavior:'instant'});
+}
+document.querySelector('main').addEventListener('focusin',({target})=>keepMainFocusVisible(target));
 /* Clic en el logo: vuelve al menú principal (Pokédex) */
 function resetDexFilters(){
   if(typeFilter||genF!==null||favOnly||$('q').value){favOnly=false;document.querySelectorAll('.fchip').forEach(c=>c.classList.remove('on'));$('q').value='';$('qclear').hidden=true;typeFilter=null;genF=null;document.querySelectorAll('.gchip').forEach(c=>c.classList.remove('on'));document.querySelectorAll('.chip').forEach(c=>{c.classList.remove('on');c.style.background=''});applyFilter()}
@@ -2122,13 +2133,13 @@ function resetDexFilters(){
 function goHome(){
   closeModal();
   resetDexFilters();
-  if($('v-dex').classList.contains('on'))scrollTo({top:0,behavior:'smooth'});else view('dex');
+  if($('v-dex').classList.contains('on'))scrollTo({top:0});else view('dex');
 }
 $('logo').onclick=goHome;
 $('logo').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goHome()}});
 /* Saludo según la hora */
 (function(){const h=new Date().getHours(),g=h<6||h>=20?'Buenas noches':h<13?'Buenos días':'Buenas tardes';
-  $('hero').innerHTML='<p>'+g+', entrenador.</p><div class="hbtns"><button class="btn" onclick="document.getElementById(&quot;sb&quot;).scrollIntoView({behavior:&quot;smooth&quot;});document.getElementById(&quot;q&quot;).focus({preventScroll:true})">Explorar <span aria-hidden="true">→</span></button><button class="btn alt" onclick="randMon()">Pokémon al azar</button></div>'})();
+  $('hero').innerHTML='<p>'+g+', entrenador.</p><div class="hbtns"><button class="btn" onclick="document.getElementById(&quot;sb&quot;).scrollIntoView();document.getElementById(&quot;q&quot;).focus({preventScroll:true})">Explorar <span aria-hidden="true">→</span></button><button class="btn alt" onclick="randMon()">Pokémon al azar</button></div>'})();
 /* Luz que sigue al cursor */
 const glowMotion=matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)');
 document.addEventListener('pointermove',event=>{
@@ -2146,7 +2157,7 @@ addEventListener('scroll',()=>{
   const y=scrollY;
   $('top').classList.toggle('show',y>700);const H=document.documentElement.scrollHeight-innerHeight;$('prog').style.transform='scaleX('+(H>0?y/H:0)+')';
 },{passive:true});
-$('top').onclick=()=>scrollTo({top:0,behavior:'smooth'});
+$('top').onclick=()=>scrollTo({top:0});
 
 /* ---------- Pokédex (la lista se pinta de golpe: no hay que pedir datos por cada Pokémon) ---------- */
 let all=[],list=[],typeFilter=null,genF=null;
@@ -2660,7 +2671,17 @@ const AB_IMM={levitate:'ground','flash-fire':'fire','water-absorb':'water','dry-
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const monRow=m=>`<img src="${mini(m.id)}" alt="" loading="lazy"><span class="on">${m.es}</span><span class="oid">#${String(m.id).padStart(4,'0')}</span>`;
 const mvRow=m=>`<span class="mvn">${m.n}</span>${m.t?badge(m.t):''}<span class="mvc">${m.c?CAT[m.c]:''}${m.c&&m.c!=='status'?' · '+(m.p||'—'):''}</span>`;
-function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.classList.add('show'),10);setTimeout(()=>{e.classList.remove('show');setTimeout(()=>e.remove(),300)},2200)}
+function toast(m){
+  const host=narrowNav.matches&&!$('hd').inert?$('hd'):document.body;
+  host.querySelector(':scope > .toast')?.remove();
+  const notice=document.createElement('div');
+  notice.className='toast';notice.setAttribute('role','status');host.append(notice);
+  setTimeout(()=>{
+    notice.textContent=m;notice.classList.add('show');
+    keepMainFocusVisible(document.activeElement);
+  },10);
+  setTimeout(()=>{notice.classList.remove('show');setTimeout(()=>notice.remove(),300)},2200);
+}
 function loadTeams(){
   try{TEAMS=(JSON.parse(localStorage.getItem(LSK)||'{}').teams)||[]}catch(e){TEAMS=[]}
   try{const d=JSON.parse(localStorage.getItem(DK)||'null');if(d&&Array.isArray(d.m)&&d.m.length===6)TEAM=d}catch(e){}

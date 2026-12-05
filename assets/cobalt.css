@@ -2,9 +2,36 @@
 :root{--console:#13274a;--console-key:#2458bc;--console-paper:#edf2fa;--console-ink:#162c4c;--console-focus:#ffca66;--route:#afcba1;--blueprint:#164774;--stadium:#ddf88b;--arcade:#472343;--folio:#eee9d9;--cut:3px}
 #hd{background:var(--console);border-color:var(--route)}
 #hd .tabs{border-radius:var(--cut);background:var(--console)}
-#hd .tab{border-radius:var(--cut);border-inline-start:3px solid transparent}
-#hd .tab.on{border-color:var(--console-focus);background:var(--console-key);color:white}
+#hd .tab{border:1px solid transparent;border-radius:var(--cut)}
+#hd .tab[aria-current=page]{border-color:var(--console-focus);background:var(--console-key);color:white;box-shadow:inset 0 -3px var(--console-focus)}
+#hd .hacts .ib[aria-current=page]{background:var(--console-key);border-color:var(--console-focus);color:white}
 :where(button,select,a,input,summary):focus-visible{outline:3px solid var(--console-focus);outline-offset:2px}
+#hd :is(.tab,.ib,.logo):focus-visible{outline:2px solid #fff;outline-offset:2px;z-index:2}
+:is(.btn,.go,.calcgo):focus-visible{outline:2px solid #fff4d2;outline-offset:0;box-shadow:0 0 0 4px var(--console)}
+:is(.btn:not(.alt),.go,.calcgo:not([style])):active:not(:disabled){box-shadow:inset 0 2px #172a4a55;transform:none}
+.toast{pointer-events:none;max-inline-size:min(28rem,calc(100% - 24px));overflow-wrap:anywhere;border-radius:var(--cut)}
+@media(max-width:1100px){
+  :root{--dock-gap:max(8px,env(safe-area-inset-bottom));--dock-clearance:calc(76px + var(--dock-gap))}
+  html{scroll-padding-bottom:var(--dock-clearance)}
+  #hd .tabs{bottom:var(--dock-gap);padding:4px;gap:4px}
+  #hd .tab{padding:5px 2px;gap:4px;line-height:1.15}
+  #hd .tab[aria-current=page] .ti{color:#fff4d2}
+  main{padding-bottom:calc(var(--dock-clearance) + 32px)}
+  .totop{bottom:var(--dock-clearance)}
+  #hd .toast{position:static;max-inline-size:none;margin:0 8px 6px;padding:5px 10px;transform:none;box-shadow:none;background:var(--panel2);border-inline-start:3px solid var(--console-focus);color:var(--text);font-size:.875rem}
+}
+@media(min-width:390px) and (max-width:700px){
+  #hd .hacts .ib{width:44px;min-width:44px}
+  #hd .logo img{width:32px;height:32px}
+}
+@media(min-width:390px) and (max-width:430px){
+  #hd .logo{gap:2px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  :is(.btn,.go,.calcgo,.tab):is(:hover,:active){transform:none}
+  body>.toast{transform:translateX(-50%)}
+}
 #v-team .thead,#v-calc .field-section-heading{background-color:var(--blueprint);background-image:linear-gradient(90deg,#ffffff12 1px,transparent 1px),linear-gradient(#ffffff12 1px,transparent 1px);background-size:18px 18px;border:3px double #b2d8fa;border-radius:var(--cut)}
 #v-games .thead{background:var(--arcade);border-inline-start:6px solid #ffab73;border-radius:var(--cut)}
 #v-battle .arena-cover{border-bottom:4px solid var(--stadium)}
