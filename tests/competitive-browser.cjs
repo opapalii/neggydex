@@ -18,11 +18,15 @@ const draft=[
 ].map(([id,slug])=>({id,mv:[{slug,n:slug,t:dex[id][1][0],c:'special'},{slug:'protect',n:'Protect',t:'normal',c:'status'}]}));
 const args=['--no-sandbox'];
 const openChromium=()=>chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args});
-async function openPage(browser,server,{width=1180,theme='dark'}={}){
+async function openPage(browser,server,{width=1180,theme='dark',online=false}={}){
   const page=await browser.newPage({viewport:{width,height:width<500?1160:1000}});
   page.setDefaultTimeout(16000);
   await page.route('https://**/*',route=>{
     const url=new URL(route.request().url()),folder=process.env.BATTLE_SPRITE_DIR;
+    if(online&&/\/gen5(?:ani)?(?:-back)?\/charizard\.(gif|png)$/.test(url.pathname)){
+      if(url.pathname.includes('/gen5ani-back/'))return route.fulfill({status:404});
+      return route.fulfill({contentType:'image/gif',body:Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAAKAAAALAAAAAABAAEAAAIBRAAh+QQACgAAACwAAAAAAQABAAACAUwAOw==','base64')});
+    }
     const sprite=folder&&join(folder,(url.pathname.includes('-back/')?'back-':'')+basename(url.pathname));
     if(sprite&&existsSync(sprite))return route.fulfill({path:sprite});
     if(url.pathname.endsWith('/api/trainer/auth/status')){
@@ -102,7 +106,7 @@ for(const mode of ['Online','LAN'])test('VGC '+mode+' with two browsers, hidden 
   const launch=mode==='Online'?openChromium:()=>firefox.launch({channel:'moz-firefox',executablePath:process.env.FIREFOX_PATH});
   const browsers=await Promise.all([launch(),launch()]);
   t.after(()=>Promise.all(browsers.map(b=>b.close())));
-  const [host,guest]=await Promise.all(browsers.map(b=>openPage(b,server)));
+  const [host,guest]=await Promise.all(browsers.map(b=>openPage(b,server,{online:mode==='Online'})));
   for(const [i,page] of [host,guest].entries()){
     await page.locator('#bt-mode-pvp').click();
     await page.locator('#bt-go').click();
@@ -138,7 +142,25 @@ for(const mode of ['Online','LAN'])test('VGC '+mode+' with two browsers, hidden 
     await guest.reload({waitUntil:'domcontentloaded'});
     await guest.locator('#bt-ctl .mc').first().waitFor();
     assert.equal(await guest.locator('#b-turn').textContent(),'Turno 1');
-    await guest.getByLabel('Velocidad',{exact:true}).selectOption('instant');
+    await guest.getByLabel('Movimiento reducido',{exact:true}).check();
+    await guest.waitForFunction(()=>document.getElementById('b-sp').currentSrc.endsWith('/gen5-back/charizard.png'));
+    await guest.getByLabel('Movimiento reducido',{exact:true}).uncheck();
+    for(const page of [host,guest]){
+      await page.getByLabel('Velocidad',{exact:true}).selectOption('fast');
+      await page.waitForFunction(()=>['b-sp','b-se'].every(id=>{
+        const sprite=document.getElementById(id);
+        return sprite.complete&&sprite.naturalWidth>0&&sprite.currentSrc.endsWith('/gen5ani/charizard.gif');
+      }));
+      await page.evaluate(()=>{
+        window.attackAnimations=0;
+        const animate=Element.prototype.animate;
+        Element.prototype.animate=function(...args){
+          const animation=animate.apply(this,args);
+          if(this.parentElement?.id==='b-fx')window.attackAnimations++;
+          return animation;
+        };
+      });
+    }
   }
   await move(host,'Heat Wave');
   await move(host,'Thunderbolt');
@@ -150,6 +172,7 @@ for(const mode of ['Online','LAN'])test('VGC '+mode+' with two browsers, hidden 
     await page.locator('#b-turn').filter({hasText:'Turno 2'}).waitFor();
     assert.match(await page.locator('#bt-log').textContent(),/Heat Wave/);
     assert.equal(await page.evaluate(()=>B.a.team[0].mv.length),0);
+    if(mode==='Online')assert.ok(await page.evaluate(()=>window.attackAnimations>0));
   }
   guest.once('dialog',d=>d.accept());
   await guest.getByRole('button',{name:/Rendirse/}).press('Enter');
