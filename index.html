@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://beta.pokeapi.co" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="preload" as="style" href="assets/marea.css">
-<link rel="preload" as="style" href="assets/cobalt.css?v=20b2">
+<link rel="preload" as="style" href="assets/cobalt.css?v=20c">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="NeggyDex">
@@ -335,9 +335,6 @@ table{border-collapse:separate;border-spacing:3px;font-size:.85rem}
 /* ---- Constructor de equipos: nueva interfaz ---- */
 .thead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:22px}
 .thead h2{font-size:1.9rem;letter-spacing:-.03em;margin-bottom:10px}
-.steps{display:flex;gap:10px;flex-wrap:wrap}
-.steps span{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:6px 14px 6px 6px;font-size:.85rem;color:var(--muted)}
-.steps b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:.8rem}
 .tbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0}
 .tname{display:block;flex:1 1 220px}.tname span{display:block;font-size:.75rem;color:var(--muted);font-weight:600;margin-bottom:5px}
 .tname input{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);outline:none;font-size:1rem;font-weight:600}
@@ -470,7 +467,6 @@ table{border-collapse:separate;border-spacing:3px;font-size:.85rem}
 .blog{height:300px;overflow-y:auto;font-size:.85rem;display:flex;flex-direction:column;gap:4px;padding-right:6px}
 .lt{margin-top:10px;font-weight:800;color:var(--accent);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
 .ln{color:#cfd3e0;line-height:1.35}.ln.good{color:#86efac}.ln.bad{color:#fcd34d}.ln.crit{color:#fde047}.ln.dmg{color:var(--muted)}
-.bopt{margin-top:12px;color:var(--muted);font-size:.8rem;display:flex;gap:8px;align-items:center;cursor:pointer}
 .bres{position:fixed;inset:0;z-index:250;background:#08060dcc;backdrop-filter:blur(8px);display:grid;place-items:center;padding:20px}
 .bres[hidden]{display:none}
 .rc{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:40px 44px;text-align:center;max-width:460px;box-shadow:0 30px 70px #000a;animation:up .45s cubic-bezier(.2,.9,.3,1)}
@@ -1168,7 +1164,7 @@ main:has(.bintro:not([hidden])){z-index:100}
 .tab .ti svg{display:block;width:21px;height:21px}.tab{gap:8px}.tab.on{color:#26362b}.tab:active{transform:scale(.98)}
 :is(input:not([type=checkbox]),select){border:1px solid #586c89;border-radius:10px;background:#17243c;color:#f5f1e7}
 :is(input:not([type=checkbox]),select):focus-visible{outline:3px solid #f6e4ad;outline-offset:2px}
-.tgl input,.bopt input{accent-color:var(--sky);width:20px;height:20px}
+.tgl input{accent-color:var(--sky);width:20px;height:20px}
 .kk{border:1px solid #536681;background:var(--panel);box-shadow:inset 0 -3px 0 var(--edge)}
 .kk.ok{background:#327247}.kk.near{background:#9a7224}.kk.no{background:#505054}
 .setp,.cmdb,.modal,.rc{border:1px solid #91a18d;border-radius:18px;box-shadow:0 18px 45px #090f0db3}
@@ -1499,7 +1495,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 @media(max-width:700px){.tabs .tab{border-radius:3px;padding-inline:2px}}
 @media(prefers-reduced-motion:reduce){.btn:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css?v=18"><link rel="stylesheet" href="assets/cobalt.css?v=20b2"><link rel="stylesheet" href="assets/ranked.css"><link rel="stylesheet" href="assets/social.css?v=20">
+<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css?v=18"><link rel="stylesheet" href="assets/cobalt.css?v=20c"><link rel="stylesheet" href="assets/ranked.css"><link rel="stylesheet" href="assets/social.css?v=20">
 </head>
 <body>
 <div class="splash" id="splash"><div class="spball"></div><p>Cargando NeggyDex…</p></div>
@@ -1730,7 +1726,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 </section>
 <section class="view on" id="v-dex">
   <div class="marea-device"><div class="marea-cap"><i aria-hidden="true"></i><b aria-hidden="true">● ● ●</b><h1>Pokédex Marea</h1></div>
-  <div class="marea-wings"><div class="marea-monitor"><div class="daily" id="daily" role="button" tabindex="0" aria-label="Pokémon del día"></div><div class="hmsg" id="hero"></div></div>
+  <div class="marea-wings">
   <div class="marea-index">  <div class="catalog-heading"><div><h2>Explora la Pokédex</h2><p>Encuentra a tu próximo compañero.</p></div><div class="catalog-count" id="count"></div></div>
   <div class="search" id="sb">
     <div class="sbox">
@@ -1742,7 +1738,9 @@ input::placeholder{color:#a7b6ce;opacity:1}
     <div class="filter-row"><span>TIPO</span><div class="chips" id="chips"></div></div>
     </details><div class="catalog-controls"><button id="clear-filters">Limpiar filtros</button><button id="compact" aria-pressed="false">Vista compacta</button><label class="sortl">Ordenar <select id="sortSel"><option value="id">Nº Pokédex</option><option value="az">Nombre A–Z</option><option value="za">Nombre Z–A</option><option value="fav">Favoritos primero</option><option value="type">Por tipo</option></select></label></div>
   </div>
-  <div id="visor-indice" aria-label="Primeras fichas del índice"></div></div></div></div>
+  <div id="visor-indice" aria-label="Primeras fichas del índice"></div></div>
+  <div class="marea-monitor"><div class="daily" id="daily" role="button" tabindex="0" aria-label="Pokémon del día"></div><div class="hmsg" id="hero"></div></div>
+  </div></div>
     <div class="trail-links" aria-label="Explorar NeggyDex">
       <button type="button" onclick="view('team')"><b>Tu equipo</b><small>Reúne a tus compañeros</small><i aria-hidden="true">→</i></button>
       <button type="button" onclick="view('battle')"><b>Combate</b><small>Pon a prueba tu estrategia</small><i aria-hidden="true">→</i></button>
@@ -1764,7 +1762,6 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <section class="view" id="v-calc">
   <div class="field-section-heading">
     <div><span>LABORATORIO</span><h2>Calculadora de daño</h2><p>Elige los Pokémon y el movimiento para calcular el intervalo de daño.</p></div>
-    <button class="btn alt" onclick="calcSwap()">⇄ Intercambiar lados</button>
   </div>
   <div class="duel">
     <div class="side">
@@ -1792,6 +1789,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
     </div>
   </div>
 
+  <div class="calc-swap"><button class="btn alt" onclick="calcSwap()">⇄ Intercambiar lados</button></div>
   <div class="move">
     <div class="field-label">MOVIMIENTO</div>
     <label for="mv-name">Buscar movimiento</label>
@@ -1825,16 +1823,24 @@ input::placeholder{color:#a7b6ce;opacity:1}
 </section>
 <section class="view" id="v-team">
   <div class="thead">
-    <div><h2>Constructor de equipos</h2>
-      <div class="steps"><span><b>1</b> Elige hasta 6 Pokémon</span><span><b>2</b> Añade sus movimientos</span><span><b>3</b> Revisa el análisis</span></div></div>
+    <h2>Constructor de equipos</h2>
     <div class="tbar">
       <label class="tname"><span>Nombre del equipo</span><input id="t-name" type="text" placeholder="Mi equipo" maxlength="40"></label>
       <button class="btn" onclick="saveTeam()">💾 Guardar</button>
+    </div>
+  </div>
+  <details class="team-tools">
+    <summary>Más acciones del equipo</summary>
+    <div class="team-actions">
       <button class="btn alt" onclick="saveTeam(true)">📑 Guardar como nuevo</button>
       <button class="btn alt" onclick="newTeam()">＋ Nuevo</button>
       <button class="btn alt" onclick="teamExport()">📤 Exportar</button><button class="btn alt" onclick="teamImport()">📥 Importar</button>
     </div>
-  </div>
+  </details>
+  <div class="slots" id="slots"></div>
+  <div id="analysis"></div>
+  <h3 class="sect">Mis equipos guardados</h3>
+  <div class="saved" id="saved"></div>
   <details class="panel" id="team-competitive" ontoggle="if(this.open)loadCompetitive().then(m=>m.prepareBuilder()).catch(e=>$('team-comp-status').textContent=e.message)">
     <summary>Formato Showdown y legalidad competitiva</summary>
     <label>Validar para <select id="team-comp-format"></select></label>
@@ -1847,10 +1853,6 @@ input::placeholder{color:#a7b6ce;opacity:1}
     </div>
     <p id="team-comp-status" role="status"></p>
   </details>
-  <h3 class="sect">Mis equipos guardados</h3>
-  <div class="saved" id="saved"></div>
-  <div class="slots" id="slots"></div>
-  <div id="analysis"></div>
 </section>
 <section class="view" id="v-battle">
   <div id="bt-prep">
@@ -1858,6 +1860,11 @@ input::placeholder{color:#a7b6ce;opacity:1}
     <div class="modes" id="bt-modes"></div>
     <div class="panel" id="bt-difficulty"><h3>Dificultad</h3><div class="diffs" id="bt-diffs"></div></div>
     <div class="panel">
+      <div class="bt-setup">
+        <div class="bt-format-field"><label for="bt-format">Formato</label><select id="bt-format"><optgroup label="Combate libre personalizado"><option value="singles">Individual libre</option><option value="doubles">Dobles libre</option></optgroup><optgroup label="Competitivo"><option value="gen9ou">Individual 6v6 · OU (SV)</option><option value="gen9bssregi">Individual 3v3 · Reg. I (SV)</option><option value="gen9doublesou">Dobles 6v6 · DUO (SV)</option><option value="gen9vgc2024regg">VGC 4v4 · Regulación G (SV)</option><option value="gen9vgc2025regi">VGC 4v4 · Regulación I (SV)</option><option value="gen7ou">Individual 6v6 · OU (USUM)</option></optgroup></select></div>
+        <button class="go" id="bt-go" onclick="btStart()">⚔️ Comenzar combate</button>
+      </div>
+      <div class="berr" id="bt-err" role="status"></div>
       <div id="bt-team">
         <div class="tp"><h3>Tu equipo</h3>
           <div class="acts"><select id="bt-imp" onchange="btImport(this.value);this.value=''" aria-label="Importar equipo"></select>
@@ -1865,9 +1872,6 @@ input::placeholder{color:#a7b6ce;opacity:1}
         <div class="squad-strip" id="bt-squad" aria-label="Puestos del equipo"></div>
         <div class="slots" id="bt-slots"></div>
       </div>
-      <label class="bopt" for="bt-format">Formato</label> <select id="bt-format"><optgroup label="Combate libre personalizado"><option value="singles">Individual libre</option><option value="doubles">Dobles libre</option></optgroup><optgroup label="Competitivo"><option value="gen9ou">Individual 6v6 · OU (SV)</option><option value="gen9bssregi">Individual 3v3 · Reg. I (SV)</option><option value="gen9doublesou">Dobles 6v6 · DUO (SV)</option><option value="gen9vgc2024regg">VGC 4v4 · Regulación G (SV)</option><option value="gen9vgc2025regi">VGC 4v4 · Regulación I (SV)</option><option value="gen7ou">Individual 6v6 · OU (USUM)</option></optgroup></select>
-      <button class="go" id="bt-go" onclick="btStart()">⚔️ Comenzar combate</button>
-      <div class="berr" id="bt-err"></div>
     </div>
     <div class="panel" id="lan-panel" hidden>
       <div id="lan-ranked-mode" hidden><h3 id="lan-ranked-heading" tabindex="-1">Preparación Ranked</h3>
