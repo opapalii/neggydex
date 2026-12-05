@@ -1499,7 +1499,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 @media(max-width:700px){.tabs .tab{border-radius:3px;padding-inline:2px}}
 @media(prefers-reduced-motion:reduce){.btn:hover{transform:none}}
 </style>
-<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css?v=18"><link rel="stylesheet" href="assets/cobalt.css"><link rel="stylesheet" href="assets/ranked.css"><link rel="stylesheet" href="assets/social.css?v=20">
+<link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css?v=20d"><link rel="stylesheet" href="assets/cobalt.css"><link rel="stylesheet" href="assets/ranked.css"><link rel="stylesheet" href="assets/social.css?v=20">
 </head>
 <body>
 <div class="splash" id="splash"><div class="spball"></div><p>Cargando NeggyDex…</p></div>
@@ -1622,7 +1622,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <button class="ranked-back" id="social-back" type="button">← Trainer League</button> <button class="ranked-back" type="button" onclick="view('ranked')">Ranked</button>
       <h1 id="social-title" tabindex="-1">Amigos</h1>
     </div></header>
-    <p id="social-status" role="status" aria-live="polite"></p>
+    <p id="social-status" role="status" aria-live="polite">Cargando Amigos…</p>
     <button class="btn" id="social-login" type="button" hidden>Ir a mi cuenta</button>
     <section class="ranked-paper" id="social-public" aria-label="Perfil público" hidden></section>
     <div id="social-data" hidden>
@@ -1689,7 +1689,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <h1 id="ranked-title" tabindex="-1">Ranked</h1><p id="ranked-season-line"></p></div>
       <span class="ranked-emblem" id="ranked-hero-emblem" data-tier="cobalt" aria-hidden="true"><i></i></span>
     </header>
-    <p id="ranked-status" class="ranked-status" role="status" aria-live="polite"></p>
+    <p id="ranked-status" class="ranked-status" role="status" aria-live="polite">Cargando Ranked…</p>
     <button class="btn" id="ranked-login" type="button" hidden>Ir a mi cuenta</button>
     <div id="ranked-data" hidden>
       <div class="ranked-bar">
@@ -4672,7 +4672,7 @@ if(typeof document!=='undefined') {
   document.addEventListener('trainer-social-online',showNotices);
   let rankedUi;
   function showRanked(){
-    void (rankedUi??=import('./assets/ranked.mjs').then(({setupRanked})=>setupRanked(client,{
+    void (rankedUi??=import('./assets/ranked.mjs?v=20d').then(({setupRanked})=>setupRanked(client,{
       openLeague:()=>view('trainer'),
       prepare:(ladder,format,label)=>battlePvp?.prepareRanked(ladder,format,label),
       refreshProgress:()=>loadProgress().then(ui=>ui.refresh())
@@ -4682,7 +4682,7 @@ if(typeof document!=='undefined') {
   if(curView==='ranked')showRanked();
   let socialUi;
   function showSocial(){
-    void (socialUi??=import('./assets/social.mjs?v=20').then(({setupSocial})=>setupSocial(client,{
+    void (socialUi??=import('./assets/social.mjs?v=20d').then(({setupSocial})=>setupSocial(client,{
       visible:()=>curView==='social',league:()=>view('trainer'),open:code=>view('social',code),
       sprite:id=>mini(id),online:()=>battlePvp?.social
     }))).then(ui=>ui.show(socialTarget)).catch(()=>{$('social-status').textContent='No se pudo abrir Amigos.'});
@@ -4983,7 +4983,7 @@ if(typeof document!=='undefined') {
       registerFields.disabled=!registrationEnabled;
       service.textContent=available
         ? registrationEnabled?'Cuentas disponibles.':'Cuentas disponibles; el registro público permanece desactivado.'
-        :'Servicio de cuentas desactivado. Se habilitará tras completar configuración y revisión de seguridad.';
+        :'El servicio de cuentas no está disponible. Puedes seguir jugando como invitado.';
     } catch {
       available=false;registrationEnabled=false;registerTab.hidden=true;
       loginFields.disabled=true;registerFields.disabled=true;
