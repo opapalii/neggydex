@@ -1,6 +1,64 @@
 const {test,after}=require('node:test');const assert=require('node:assert/strict');const http=require('node:http'),fs=require('node:fs');const {chromium}=require('playwright');
 const server=http.createServer(require('../lan/assets.cjs')).listen(0,'127.0.0.1');after(()=>server.close());
 const mon=id=>({id,name:id===1?'bulbasaur':'ivysaur',height:7,weight:69,stats:['hp','attack','defense','special-attack','special-defense','speed'].map(name=>({base_stat:50,stat:{name}})),types:[{type:{name:'grass'}}],abilities:[],moves:[],sprites:{front_default:null,other:{'official-artwork':{front_default:null}}}});
+
+test('tools keep their first controls reachable across viewport sizes',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({reducedMotion:'reduce'});
+    await page.route('https://**/*',route=>route.abort());
+    await page.addInitScript(()=>localStorage.setItem('neggydex_base_v1',JSON.stringify({
+      t:Date.now(),n:Array.from({length:1025},(_,i)=>i?'pokemon'+(i+1):'bulbasaur'),
+      ty:Array.from({length:1025},()=>['grass'])
+    })));
+    await page.goto(`http://127.0.0.1:${server.address().port}`,{waitUntil:'domcontentloaded'});
+    await page.waitForSelector('.card');
+    const checkWidth=()=>page.evaluate(()=>document.documentElement.scrollWidth===innerWidth);
+    for(const width of [390,768,1440]){
+      await page.setViewportSize({width,height:900});
+      for(const theme of ['light','dark']){
+        await page.evaluate(theme=>appearancePref('appearance',theme),theme);
+        const open=async section=>{
+          await page.locator('#t-'+section).press('Enter');
+          assert.equal(await checkWidth(),true,`${section} @ ${width} ${theme}`);
+        };
+        await open('dex');
+        const search=page.getByRole('searchbox',{name:'Buscar Pokémon'});
+        await search.fill('bulbasaur');
+        await page.locator('#grid .card').filter({hasText:/bulbasaur/i}).waitFor();
+        if(width===390)assert.ok((await search.boundingBox()).y<(await page.locator('#daily').boundingBox()).y);
+        await search.clear();
+        await open('team');
+        const tools=page.locator('.team-tools');
+        await tools.locator('summary').press('Enter');
+        assert.equal(await tools.getByRole('button',{name:/Importar/}).isVisible(),true);
+        await tools.locator('summary').press('Enter');
+        if(width===390){
+          const firstSlot=await page.locator('#sp0').boundingBox();
+          assert.ok(firstSlot.y+firstSlot.height<(await page.locator('#hd .tabs').boundingBox()).y);
+        }
+        await open('calc');
+        const swap=page.getByRole('button',{name:/Intercambiar lados/});
+        assert.ok((await page.locator('#d-name').boundingBox()).y<(await swap.boundingBox()).y);
+        await page.locator('#a-lv').fill('42');
+        await swap.press('Enter');
+        assert.equal(await page.locator('#d-lv').inputValue(),'42');
+        await open('battle');
+        const format=page.getByLabel('Formato',{exact:true});
+        await format.selectOption('doubles');
+        assert.ok((await page.locator('#bt-go').boundingBox()).y<(await page.locator('#bt-slots').boundingBox()).y);
+        await open('games');
+        const play=page.locator('#memory-play');
+        assert.ok((await play.boundingBox()).y<760);
+      }
+    }
+    await page.locator('#t-battle').press('Enter');
+    await page.locator('#bt-mode-pvp').press('Enter');
+    await page.locator('#bt-go').press('Enter');
+    assert.equal(await page.locator('#lan-panel').isVisible(),true);
+  }finally{await browser.close()}
+});
+
 test('team edits persist, calculator works and wordle accepts a guess',async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});try{const p=await b.newPage({viewport:{width:768,height:900},reducedMotion:'reduce'});await p.route('https://**/*',r=>{const match=r.request().url().match(/\/api\/v2\/pokemon\/(\d+)$/);return match?r.fulfill({json:mon(+match[1])}):r.abort()});await p.addInitScript(()=>localStorage.setItem('neggydex_base_v1',JSON.stringify({t:Date.now(),n:Array.from({length:1025},(_,i)=>i===0?'bulbasaur':i===1?'ivysaur':'pokemon'+(i+1)),ty:Array.from({length:1025},()=>['grass'])})));await p.goto(`http://127.0.0.1:${server.address().port}`,{waitUntil:'domcontentloaded'});await p.waitForSelector('.card');await p.locator('#t-team').click();await p.locator('#sp0').fill('bulbasaur');await p.locator('#sp0').press('Enter');await p.locator('#slots .slot:not(.empty)').waitFor();await p.locator('#t-name').fill('Exploración');await p.getByRole('button',{name:'💾 Guardar',exact:true}).click();await p.locator('#sp0').fill('ivysaur');await p.locator('#sp0').press('Enter');await p.waitForFunction(()=>document.querySelector('#slots .nm')?.textContent.toLowerCase()==='ivysaur');await p.getByRole('button',{name:'💾 Guardar',exact:true}).click();await p.reload();await p.waitForSelector('#slots .slot:not(.empty)');assert.equal(await p.locator('#t-name').inputValue(),'Exploración');assert.match(await p.locator('#slots .nm').first().innerText(),/ivysaur/i);await p.locator('#t-calc').click();await p.locator('#mv-pow').fill('80');await p.locator('#mv-pow').dispatchEvent('input');assert.match(await p.locator('#res .big').innerText(),/PS/);await p.locator('#t-games').click();await p.getByRole('button',{name:/Pokéwordle/}).first().click();const key=await p.evaluate(()=>WG.key);await p.keyboard.type(key);await p.keyboard.press('Enter');await p.waitForSelector('#w-end .endc',{timeout:12000});assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('neggydex_games_v1')).w.won),1)}finally{await b.close()}});
 
 test('evolution retry, team order and manual damage input', async () => {

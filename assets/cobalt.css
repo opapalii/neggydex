@@ -63,3 +63,29 @@ html[data-theme=light] #v-dex .trail-links button{color:#243849;--muted:#485e69;
 #v-games .kgc .arcade-screen{border-radius:50%;inset:4% 25%;border-color:#5ce7c4}
 #v-games .kgz .arcade-screen{inset:15% 28%;outline:1px dashed #ffc967;outline-offset:4px}
 #v-dex .seo-about details{background:#233743;color:#f3f5e9}#v-dex .seo-about summary{background:transparent;color:inherit}
+.calc-swap{display:flex;justify-content:center;margin:0 0 18px}
+.team-tools{margin-bottom:12px}
+.team-tools summary{min-height:44px;align-content:center}
+.team-actions{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 12px}
+#v-team .tname span{color:#e1edf9}
+.bt-setup{display:flex;align-items:end;flex-wrap:wrap;gap:8px 14px;margin-bottom:12px}
+.bt-format-field{display:grid;gap:4px;max-width:100%;font-weight:700}
+.bt-setup select{width:100%;min-width:0}
+.bt-setup .go{margin:0;padding:10px 16px}
+#v-games .thead{min-height:0}
+#v-games .gpool{gap:5px;margin-bottom:14px}
+#v-games .gpool label{display:flex;align-items:center;gap:6px;min-height:44px;white-space:nowrap}
+#v-games .gpc{min-height:44px;padding-inline:5px 9px}
+@media(max-width:700px){
+  #v-team .thead,#v-calc .field-section-heading,#v-games .thead{padding:14px}
+  #bt-prep .arena-cover{min-height:124px;padding:12px}
+  #bt-prep :is(.md,.dc){padding:8px 12px}
+  #bt-prep .mico{width:36px;height:36px;font-size:1.35rem}
+  #bt-prep .modes,#bt-prep .diffs{gap:6px}
+}
+@media(min-width:390px) and (max-width:700px){
+  #bt-difficulty .diffs{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+  #bt-prep :is(.md,.dc):hover,#v-games .gcard:hover{transform:none}
+}
