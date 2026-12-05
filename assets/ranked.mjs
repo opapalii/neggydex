@@ -50,11 +50,12 @@ export function setupRanked(client,{openLeague,prepare,refreshProgress}){
   document.addEventListener('trainer-ranked-logout',()=>{
     version++;data=null;selected='';ladder='individual';claimed.clear();
     $('data').hidden=true;
+    $('data').removeAttribute('aria-busy');
   });
   function render(){
     const {season,seasons,active,next,standings,history,ratings,rewards}=data;
     $('data').hidden=!season;
-    $('status').textContent=season?'':next?'Próxima temporada: '+next.name+' · '+dates.format(next.start):'El circuito abrirá cuando haya una temporada configurada.';
+    $('status').textContent=season?'':next?'Próxima temporada: '+next.name+' · '+dates.format(next.start):'Aún no hay una temporada de Ranked.';
     $('season-line').textContent=season?`${season.name} · ${dates.formatRange(season.start,season.end)}`:'Competición Online';
     if(!season)return;
     $('season').replaceChildren(...seasons.map(item=>Object.assign(node('option',item.name+(item.id===active?' · En juego':'')),{value:item.id})));
@@ -103,14 +104,16 @@ export function setupRanked(client,{openLeague,prepare,refreshProgress}){
   async function refresh(){
     const current=++version;
     $('login').hidden=client.authenticated;
-    $('hero-emblem').dataset.tier='cobalt';
     if(!client.authenticated){
+      $('hero-emblem').dataset.tier='cobalt';
       $('season-line').textContent='Competición Online';
       $('status').textContent='Inicia sesión con tu cuenta de entrenador para jugar y consultar tus resultados.';
-      $('data').hidden=true;data=null;selected='';claimed.clear();
+      $('data').hidden=true;$('data').removeAttribute('aria-busy');data=null;selected='';claimed.clear();
       return;
     }
     $('status').textContent='Cargando clasificación…';
+    $('data').setAttribute('aria-busy','true');
+    $('prepare').disabled=true;
     try{
       const next=await client.ranked({ladder,...(selected?{season:selected}:{})});
       if(current!==version||!client.authenticated)return;
@@ -119,6 +122,8 @@ export function setupRanked(client,{openLeague,prepare,refreshProgress}){
       if(current!==version)return;
       $('status').textContent=error.message;
       if(!data)$('data').hidden=true;
+    }finally{
+      if(current===version){$('data').removeAttribute('aria-busy');$('prepare').disabled=false}
     }
   }
   controls.forEach(button=>button.onclick=()=>{ladder=button.dataset.ladder;void refresh()});
