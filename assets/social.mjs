@@ -48,7 +48,7 @@ export function setupSocial(api,{visible,league,open,sprite,online}){
     try{
       await api.changeSocial(body);
       document.dispatchEvent(new Event('trainer-social-updated'));
-      if(current===version){await refresh(body.action==='settings');if(current===version)status(success)}
+      if(current===version&&await refresh(body.action==='settings')&&current===version)status(success);
       return true;
     }catch(error){if(current===version)status(error.message);return false}
     finally{busy=false;if(current===version)schedule()}
@@ -128,6 +128,7 @@ export function setupSocial(api,{visible,league,open,sprite,online}){
   async function refresh(updateForm=false,quiet=false){
     const current=version,read=++readVersion;
     const valid=()=>current===version&&read===readVersion;
+    if(!quiet)status(target?'Cargando perfil…':'Cargando amistades…');
     try{
       if(target){
         const person=await api.socialProfile(target);
@@ -137,7 +138,8 @@ export function setupSocial(api,{visible,league,open,sprite,online}){
         if(valid()&&api.authenticated){data=next;render(updateForm)}
       }
       if(valid()&&!quiet)status('');
-    }catch(error){if(valid()&&!quiet)status(error.message)}
+      return valid();
+    }catch(error){if(valid()&&!quiet)status(error.message);return false}
     finally{if(valid())schedule()}
   }
   $('login').onclick=league;
@@ -179,7 +181,6 @@ export function setupSocial(api,{visible,league,open,sprite,online}){
       $('title').textContent=code?'Perfil de entrenador':'Amigos';
       $('login').hidden=api.authenticated||!!code;
       if(!code&&!api.authenticated){status('Inicia sesión con tu cuenta de entrenador para gestionar tus amistades.');return}
-      status(code?'Cargando perfil…':'Cargando amistades…');
       void refresh(true);
     }
   };
