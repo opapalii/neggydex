@@ -21,6 +21,11 @@ for(const width of [390,768,1440])test(`shared navigation and focus work at ${wi
     for(const theme of ['light','dark']){
       await page.evaluate(theme=>appearancePref('appearance',theme),theme);
       assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+      const {wordmark,actions}=await page.locator('#hd').evaluate(header=>({
+        wordmark:header.querySelector('.wm .t').getBoundingClientRect().right,
+        actions:header.querySelector('.hacts').getBoundingClientRect().left
+      }));
+      if(width<=1100)assert.ok(wordmark+4<=actions,`Header wordmark ends at ${wordmark}, actions start at ${actions}`);
       await page.locator('#t-dex').focus();
       await page.keyboard.press('ArrowRight');
       const calc=page.locator('#t-calc');

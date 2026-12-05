@@ -24,6 +24,9 @@
   #hd .hacts .ib{width:44px;min-width:44px}
   #hd .logo img{width:32px;height:32px}
 }
+@media(min-width:390px) and (max-width:430px){
+  #hd .logo{gap:2px}
+}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   :is(.btn,.go,.calcgo,.tab):is(:hover,:active){transform:none}
