@@ -52,6 +52,22 @@
   --league-dim:#23364a;--league-medal:#b6df5c;--league-border:var(--stroke);
   --league-confetti:#67e7ff;--league-victory:#ffcc87;
 }
+:is(#v-trainer,#v-ranked,#v-social) :is(.trainer-hero,.ranked-hero) h1{
+  font:400 clamp(1.45rem,4vw,2.7rem)/1.2 var(--pixel);
+  letter-spacing:-.06em;overflow-wrap:anywhere
+}
+:is(#v-trainer,#v-ranked,#v-social) :is(.trainer-hero,.ranked-hero){border-bottom:5px solid var(--league-volt)}
+:is(#v-trainer,#v-ranked,#v-social) :is(#trainer-service,#ranked-status,#social-status){
+  margin:0;padding:12px 16px;min-height:0;border:1px solid var(--league-border);
+  border-inline-start:4px solid var(--league-blue);border-radius:4px;
+  background:var(--league-paper);color:var(--league-ink);line-height:1.5
+}
+#v-trainer #trainer-service{margin:14px 0}
+:is(#ranked-status,#social-status):empty{display:none}
+:is(#ranked-login,#social-login){justify-self:start}
+:is(#v-ranked,#v-social) .ranked-paper p[id$="-empty"]{
+  padding:.65rem .8rem;border:1px dashed var(--league-border);border-radius:4px
+}
 #trainer-progress{max-width:1000px;margin:1.6rem auto 0;background:var(--league-paper);color:var(--league-ink);border:1px solid var(--league-border);border-top:5px solid var(--league-blue)}
 #trainer-progress[hidden],#progress-title[hidden],#arena-titles:empty{display:none}
 .progress-score{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem 1rem;align-items:end;padding:clamp(1rem,3vw,2rem);background:var(--league-blue);color:var(--league-on-blue)}
