@@ -1984,7 +1984,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <button class="totop" id="top" aria-label="Volver arriba">↑</button>
 <div class="overlay" id="ov"><div class="modal" id="md" role="dialog" aria-modal="true" aria-labelledby="mh-name"></div></div>
 
-<script src="battle.js?v=10"></script>
+<script src="battle.js?v=21c"></script>
 <script>
 const $=id=>document.getElementById(id);
 const API='https://pokeapi.co/api/v2/';
@@ -2072,7 +2072,7 @@ function attach(input,search,render,label,pick){
 /* ---------- Navegación ---------- */
 let curView='dex',socialTarget='';
 function setHash(h){try{history.replaceState(null,'',h)}catch(e){}}
-let progressionUi,trainerBattleTicket,trainerLook={};
+let progressionUi,trainerBattleTicket,trainerTournamentTicket,trainerLook={};
 function loadProgress(){
   return progressionUi??=import('./assets/trainer-progression.mjs?v=18');
 }
@@ -4584,7 +4584,7 @@ function fSprite(img,f,shiny){
 })();
 init();
 </script>
-<script type="module" src="lan/client.js?v=10"></script>
+<script type="module" src="lan/client.js?v=21c"></script>
 <script type="module" id="trainer-client">
 const TRAINER_API='https://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net';
 
@@ -4649,6 +4649,7 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
     progress:()=>request('progression'),
     saveProgress:body=>request('progression',{method:'POST',body}),
     battleTicket:()=>request('progression/ticket',{method:'POST'}),
+    tournamentTicket:(id,series)=>request(`tournaments/${encodeURIComponent(id)}/arena/${encodeURIComponent(series).replace('%3A',':')}/ticket`,{method:'POST',body:{}}),
     library:()=>request('library'),
     saveLibrary:body=>request('library',{method:'POST',body}),
     async changePassword(body){
@@ -4719,6 +4720,7 @@ if(typeof document!=='undefined') {
   if(curView==='social')showSocial();
   else if(socialLink){view('social',socialLink[1]);hideSplash()}
   trainerBattleTicket=()=>client.authenticated?client.battleTicket().then(data=>data.ticket):null;
+  trainerTournamentTicket=(id,series)=>client.tournamentTicket(id,series);
   const auth=$('trainer-auth'),profile=$('trainer-profile'),service=$('trainer-service');
   const loginFields=$('trainer-login-fields'),registerFields=$('trainer-register-fields');
   const loginForm=$('trainer-login-form'),registerForm=$('trainer-register-form');

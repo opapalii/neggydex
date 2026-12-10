@@ -1,6 +1,7 @@
 import {randomInt} from 'node:crypto';
 
 const terminal = new Set(['bye', 'void', 'decided']);
+export const seriesFinished = series => terminal.has(series?.state);
 
 export function advanceBracket(bracket, active) {
   const available = new Set(active);
@@ -17,7 +18,7 @@ export function advanceBracket(bracket, active) {
     if (slots.includes(undefined)) continue;
     const eligible = slots.filter(id => available.has(id));
     if (eligible.length === 2) {
-      series.state = 'queued';
+      if (series.state === 'waiting_opponents') series.state = 'queued';
     } else {
       series.winner = eligible[0] ?? null;
       series.state = !series.winner ? 'void' : slots.every(Boolean) ? 'decided' : 'bye';

@@ -1,7 +1,7 @@
 // Keep this version in sync with the entry URL in index.html.
-import {Session} from './session.mjs?v=10';
-import {LanPeer} from './peer.mjs?v=10';
-import {prepareTeam} from './teams.mjs?v=10';
+import {Session} from './session.mjs?v=21c';
+import {LanPeer} from './peer.mjs?v=21c';
+import {prepareTeam} from './teams.mjs?v=21c';
 
 const el=id=>document.getElementById('lan-'+id);
 const content=el('content');
@@ -43,7 +43,7 @@ el('compose').addEventListener('submit',e=>{e.preventDefault();const input=el('m
   if(chatMatch&&input.value.trim()){send({type:'chat',match:chatMatch,text:input.value});input.value=''}
 });
 function sync() {
-  chatScope(BT.mode==='pvp'&&state?.match&&!state.match.state.over?state.match.id:null);
+  chatScope(BT.mode==='pvp'&&state?.match&&!state.tournament&&!state.match.state.over?state.match.id:null);
   const pvp=BT.mode==='pvp';
   const me=state?.players.find(p=>p.id===state.id);
   const waiting=pending!==null;
@@ -337,7 +337,7 @@ function renderTitles(id,players,matchId){
     }
   }).catch(()=>{});
 }
-async function showMatch({id,players,match,disconnected,ranked}){
+async function showMatch({id,players,match,disconnected,ranked,tournament}){
   const next=match.state,own=match.sides.p===id?'p':'a';
   const relative=s=>own==='p'?s:(s[0]==='p'?'a':'p')+s.slice(1);
   const first=shownMatch!==match.id, changed=shownRevision!==match.revision;
@@ -353,6 +353,7 @@ async function showMatch({id,players,match,disconnected,ranked}){
     B.trainer=null;
     showBattleState(next,own);
     UI.open();
+    if(tournament)UI.log(`Torneo · Juego ${tournament.game} · BO${tournament.bestOf}`);
     for(const slot of ['p','a'].flatMap(BE.slots)){
       UI.hudEl(relative(slot)).querySelector('.hud-side').textContent=players.find(p=>p.id===match.sides[teamOf(slot)])?.name||'';
     }
@@ -383,6 +384,7 @@ async function showMatch({id,players,match,disconnected,ranked}){
     UI.lock();
     if(match.notice)await UI.say(match.notice);
     await UI.result(B.over,{message:match.notice|| (B.over==='draw'?'El desafío terminó en empate.':B.over==='p'?'Has ganado el desafío.':'Tu rival ha ganado el desafío.'),againLabel:peer || (socket && state?.canRematch)?'Volver al lobby':null});
+    if(tournament&&valid())add('p',`Serie ${tournament.score.join('–')}`,$('bt-res').querySelector('.rc'));
     if(ranked?.result&&valid()){
       const {showRankedResult}=await import('../assets/ranked.mjs');
       if(!valid())return;
@@ -523,10 +525,12 @@ function showDirectory(msg) {
     button('Rechazar',()=>send({type:'reply',from:p.id,accept:false}),false,row);
   }
 }
-function connectOnline(alias,token,deadline=Date.now()+25_000){
-  const current=new WebSocket(onlineEndpoint());
+function connectOnline(alias,token,deadline=Date.now()+25_000,tournament){
+  const current=tournament?new WebSocket(onlineEndpoint(),[tournament.protocol,tournament.ticket]):new WebSocket(onlineEndpoint());
+  let ended=false;
   socket=current;socialDirectory=null;notifySocial();
   current.onopen=async()=>{
+    if(tournament){el('status').textContent='Esperando al rival del torneo…';return}
     let ticket;
     if(!token)try{ticket=await trainerBattleTicket?.()}catch{el('status').textContent='Conectado como invitado'}
     if(current===socket)send(token?{type:'resume',token}:{type:'hello',name:alias,resume:true,ticket});
@@ -535,6 +539,11 @@ function connectOnline(alias,token,deadline=Date.now()+25_000){
     if(current!==socket)return;
     try {
       const msg=JSON.parse(data);
+      if(tournament&&msg.type==='tournament-end'){
+        ended=true;UI.pick({t:'abort'});UI.lock();el('status').textContent=msg.message;
+        if(state?.match&&!state.match.state.over)$('bt-feed').textContent=msg.message;
+        return;
+      }
       if(chatEvent(msg))return;
       if(msg.type==='progression'){void loadProgress().then(ui=>ui.refresh()).catch(()=>{});return}
       if(msg.type==='directory') {
@@ -552,6 +561,7 @@ function connectOnline(alias,token,deadline=Date.now()+25_000){
         reject(msg.message);
       } else if(validState(msg,true)) {
         if(msg.resume)sessionStorage.setItem(resumeKey,msg.resume);
+        if(tournament&&msg.match&&!msg.disconnected)tournament.reconnecting=false;
         state=msg;socialDirectory=null;
         if(curView==='social')view('battle');
         notifySocial();render();
@@ -560,6 +570,26 @@ function connectOnline(alias,token,deadline=Date.now()+25_000){
   };
   current.onclose=()=>{
     if(current!==socket)return;
+    if(tournament){
+      if(ended){
+        socket=null;
+        if(!state?.match)onlineLeft(el('status').textContent,true);
+        return;
+      }
+      UI.pick({t:'abort'});UI.lock();
+      $('bt-feed').textContent='Reconectando al torneo…';
+      const until=state?.match?tournament.reconnecting?deadline:Date.now()+58_000:deadline;
+      const renew=async()=>{
+        if(current!==socket)return;
+        if(Date.now()>=until){onlineLeft('Volvió a cerrarse la conexión al torneo.',true);return}
+        try{
+          const next=await tournament.renew();
+          if(current===socket)connectOnline('',null,until,{...tournament,...next,reconnecting:true});
+        }catch{if(current===socket)retry=setTimeout(renew,1500)}
+      };
+      retry=setTimeout(renew,700);
+      return;
+    }
     const saved=sessionStorage.getItem(resumeKey);
     if(!saved||Date.now()>=deadline){
       onlineLeft('Se cerró la conexión. La sala puede haber caducado.',true);
@@ -605,6 +635,21 @@ function prepareRanked(ladder,format,label){
   sync();el('ranked-heading').focus({preventScroll:true});
   return true;
 }
+async function enterTournament(id,series){
+  if(state?.match&&!state.match.state.over||socket?.readyState===WebSocket.CONNECTING)return false;
+  const renew=()=>trainerTournamentTicket(id,series);
+  const admission=await renew();
+  if(state?.match&&!state.match.state.over||socket?.readyState===WebSocket.CONNECTING)return false;
+  btMenu();view('battle');btMode('pvp');
+  el('panel').hidden=false;el('connect').hidden=true;
+  el('transport').value='online';changeTransport();
+  connectOnline('',null,admission.expiresAt,{...admission,renew});
+  return true;
+}
+function concedeTournament(){
+  if(!state?.tournament||!state.match||state.match.state.over)return;
+  send({type:'concede-series',match:state.match.id,revision:state.match.revision});
+}
 el('code-form').onsubmit=event=>{
   event.preventDefault();
   send({type:'code',code:el('code').value.trim()});
@@ -630,7 +675,7 @@ const social={
   },
   reply(from,accept){if(this.status.connected)send({type:'reply',from,accept})}
 };
-battlePvp={start:()=>start().catch(e=>reject(e.message)),sync,reset,prepareRanked,social,rematch:()=>send({type:'lobby'})};
+battlePvp={start:()=>start().catch(e=>reject(e.message)),sync,reset,prepareRanked,enterTournament,concedeTournament,social,rematch:()=>send({type:'lobby'})};
 if(sessionStorage.getItem(resumeKey)){
   BT.mode='pvp';el('panel').hidden=false;el('transport').value='online';changeTransport();
   connectOnline('',sessionStorage.getItem(resumeKey));

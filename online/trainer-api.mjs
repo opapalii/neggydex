@@ -7,7 +7,8 @@ const BODY_LIMIT=16*1024;
 const WINDOW_MS=15*60*1000;
 const MAX_ATTEMPTS=10;
 const TOURNAMENTS_PATH='/api/trainer/tournaments';
-const TOURNAMENT_PATH=/^\/api\/trainer\/tournaments\/([a-f0-9]{32})(?:\/(register|confirm|unconfirm|withdraw|close|cancel|sheets\/[1-4]:[1-8]))?$/;
+const TOURNAMENT_PATH=/^\/api\/trainer\/tournaments\/([a-f0-9]{32})(?:\/(register|confirm|unconfirm|withdraw|close|cancel|reschedule|sheets\/[1-4]:[1-8]))?$/;
+const TOURNAMENT_ARENA_PATH=/^\/api\/trainer\/tournaments\/([a-f0-9]{32})\/arena\/([1-4]:[1-8])(?:\/(check-in|ticket))?$/;
 const json=(res,status,body)=>{
   res.writeHead(status,{
     'Content-Type':'application/json; charset=utf-8',
@@ -72,7 +73,7 @@ function rateAddress(req,trustAzureClientIp) {
 }
 
 export function createTrainerApi({
-  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression,ranked,social,tournaments
+  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression,ranked,social,tournaments,tournamentArena
 }={}) {
   const attempts=new Map();
   let passwordJobs=0,nextSweep=0;
@@ -148,6 +149,18 @@ export function createTrainerApi({
         return json(res,200,{token:result.session.token,expiresAt:result.session.expiresAt});
       }
       const token=bearer(req);
+      const arenaRoute=tournamentArena&&TOURNAMENT_ARENA_PATH.exec(path);
+      if(arenaRoute){
+        const [,id,series,action]=arenaRoute;
+        if(req.method!==(action?'POST':'GET'))return json(res,404,{error:'Ruta no encontrada.'});
+        if(rateLimited(req,'tournament-arena',150,60000))throw new TrainerError(429,'Demasiadas consultas al torneo.');
+        const identity=await accounts.authenticate(token);
+        if(rateLimited(null,'tournament-arena:'+identity.account.userId,30,60000))throw new TrainerError(429,'Demasiadas consultas al torneo.');
+        if(!action)return json(res,200,await tournamentArena.status(identity,id,series));
+        if(Object.keys(await readJson(req,1024)).length)throw new TrainerError(400,'La solicitud debe estar vacía.');
+        const work=action==='ticket'?tournamentArena.ticket:tournamentArena.checkIn;
+        return json(res,200,await work(identity,id,series));
+      }
       if(tournaments&&(path===TOURNAMENTS_PATH||path.startsWith(TOURNAMENTS_PATH+'/'))){
         const match=TOURNAMENT_PATH.exec(path);
         const list=path===TOURNAMENTS_PATH;
