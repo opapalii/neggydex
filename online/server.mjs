@@ -15,6 +15,7 @@ import {rankedFormats,rankedSeasons,searchRange} from './ranked-rules.mjs';
 import {simulator,validateRoster} from './competitive.mjs';
 import {canInvite,canMeet,createSocial,socialCode} from './social.mjs';
 import {createTournaments} from './tournaments.mjs';
+import {createTournamentArena,tournamentProtocol} from './tournament-arena.mjs';
 
 const MINUTE=60000;
 const matchCommands=new Set(['ready','start','action','lobby']);
@@ -36,6 +37,7 @@ export function createOnlineServer({
   tournamentsEnabled=process.env.TOURNAMENTS_ENABLED==='true',
   tournamentOrganizers=process.env.TOURNAMENT_ORGANIZERS,
   tournamentCodeKey=process.env.TOURNAMENT_CODE_KEY,
+  tournamentTimings,
   serve=empty
 }={}) {
   check(Number.isInteger(limit) && limit>0,'MAX_WS_CONNECTIONS debe ser un entero positivo.');
@@ -54,8 +56,14 @@ export function createOnlineServer({
     removeTournaments:tournaments.remove});
   const progression=accounts&&createProgression({store:trainerStore,accounts,now});
   const results=progression&&createProgressionResults(trainerStore);
+  const wss=new WebSocketServer({noServer:true,maxPayload:8192,
+    handleProtocols:protocols=>protocols.has(tournamentProtocol)?tournamentProtocol:protocols.values().next().value});
+  const socketLimit=tournamentApi?Math.min(limit,5):limit;
+  const tournamentArena=tournamentApi&&createTournamentArena({competition:tournaments.competition,
+    verify:accounts.battleIdentity,limit:socketLimit,connections:()=>wss.clients.size,now,timings:tournamentTimings,
+    session:()=>new Session(battle.createBattleEngine,prepareTeam,battle.battleRecorder,battle.battleRandom)});
   const trainer=accounts&&createTrainerApi({
-    accounts,progression,ranked,social,tournaments:tournamentApi,
+    accounts,progression,ranked,social,tournaments:tournamentApi,tournamentArena,
     ready:()=>trainerStore.ready(),allowedOrigin:origin,trustHttpsProxy,trustAzureClientIp
   });
   const server=createServer((req,res)=>{
@@ -63,7 +71,6 @@ export function createOnlineServer({
     if(req.method!=='GET'||req.url!=='/health') return serve(req,res);
     res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end('{"status":"ok"}');
   });
-  const wss=new WebSocketServer({noServer:true,maxPayload:8192});
   const players=new Map(), codes=new Map(), challenges=new Map(), rooms=new Set();
   const unsaved=new Map(),rankedPending=new Map(),friendCooldowns=new Map();
   const send=(p,msg)=>{
@@ -95,6 +102,7 @@ export function createOnlineServer({
     }
   }
   function socialChanged(documents){
+    tournamentArena?.socialChanged(documents);
     const activePlayers=new Set([...players.values(),...[...rooms].flatMap(room=>room.people)]);
     for(const p of activePlayers){
       const doc=p.identity&&documents.find(doc=>doc.id===socialCode(p.identity.accountId));
@@ -551,10 +559,30 @@ export function createOnlineServer({
     directory();
   }
 
-  server.on('upgrade',(req,socket,head)=>{
-    const status=req.url!=='/ws'?'404 Not Found':req.headers.origin!==(typeof origin==='function'?origin(req):origin)?'403 Forbidden':
-      wss.clients.size>=limit?'429 Too Many Requests':null;
-    if(status) {socket.end('HTTP/1.1 '+status+'\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');return}
+  server.on('upgrade',async(req,socket,head)=>{
+    const reject=status=>socket.end('HTTP/1.1 '+status+'\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+    if(req.url!=='/ws')return reject('404 Not Found');
+    if(req.headers.origin!==(typeof origin==='function'?origin(req):origin))return reject('403 Forbidden');
+    const protocols=req.headers['sec-websocket-protocol']?.split(',').map(value=>value.trim());
+    if(protocols?.includes(tournamentProtocol)){
+      const ticket=protocols.find(value=>value!==tournamentProtocol);
+      if(!tournamentArena||protocols.length!==2||!/^[a-f0-9-]{36}$/.test(ticket??''))return reject('403 Forbidden');
+      const ignoreError=()=>socket.destroy();
+      socket.on('error',ignoreError);
+      const claim=await tournamentArena.claim(ticket);
+      socket.off('error',ignoreError);
+      if(!claim)return reject('403 Forbidden');
+      if(socket.destroyed||closed||wss.clients.size>=socketLimit){
+        tournamentArena.dropClaim(claim);
+        if(!socket.destroyed)return reject('429 Too Many Requests');
+        return;
+      }
+      const drop=()=>tournamentArena.dropClaim(claim);
+      socket.once('close',drop);
+      wss.handleUpgrade(req,socket,head,client=>{socket.off('close',drop);tournamentArena.attach(client,claim)});
+      return;
+    }
+    if(wss.clients.size+(tournamentArena?.reserved()??0)>=socketLimit)return reject('429 Too Many Requests');
     wss.handleUpgrade(req,socket,head,client=>wss.emit('connection',client));
   });
   wss.on('connection',socket=>{
@@ -583,16 +611,10 @@ export function createOnlineServer({
     socket.on('close',()=>{if(p.socket===socket)disconnect(p)});
   });
 
-  let nextTournamentSweep=0,tournamentSweeping=false;
+  if(tournamentArena)server.once('listening',tournamentArena.start);
   const timer=setInterval(()=>{
     let changed=matchRanked();
     const time=now();
-    if(tournamentApi&&!tournamentSweeping&&time>=nextTournamentSweep){
-      nextTournamentSweep=time+MINUTE;
-      tournamentSweeping=true;
-      void tournamentApi.sweep().catch(error=>console.error('Cierre de inscripciones:',error.name))
-        .finally(()=>{tournamentSweeping=false});
-    }
     for(const [room,pending] of unsaved)void persistReward(room,pending);
     for(const [room,pending] of rankedPending)void persistRanked(room,pending);
     for(const {host,expires} of codes.values()) if(time>=expires) {
@@ -614,6 +636,7 @@ export function createOnlineServer({
   timer.unref();
   server.on('close',()=>{
     closed=true;clearTimeout(recoveryTimer);
+    if(tournamentArena)tournamentArena.stop();
     clearInterval(timer);
     for(const room of rooms)for(const p of room.people)clearTimeout(p.disconnectTimer);
     for(const client of wss.clients) client.terminate();

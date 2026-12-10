@@ -2,8 +2,9 @@ import {createHash, createHmac, randomInt, randomUUID, timingSafeEqual} from 'no
 import {setTimeout as delay} from 'node:timers/promises';
 import {formats} from './competitive.mjs';
 import {canMeet} from './social.mjs';
-import {buildBracket, advanceBracket} from './tournament-bracket.mjs';
-import {tournamentRules, tournamentTeam} from './tournament-team.mjs';
+import {buildBracket, seriesFinished} from './tournament-bracket.mjs';
+import {tournamentRules, tournamentTeam, teamFingerprint} from './tournament-team.mjs';
+import {seriesAt, settleBracket, tournamentSeries} from './tournament-series.mjs';
 import {TrainerError} from './trainer-errors.mjs';
 
 const registryPk = 'tournament-registry';
@@ -63,9 +64,10 @@ function creation(body) {
 
 function summary(meta) {
   const {tournamentId: id, name, visibility, format, rules, bestOf, capacity, closesAt, startsAt, endsAt,
-    state, confirmedCount, reason} = meta;
+    state, confirmedCount, reason, champion} = meta;
   return {id, name, visibility, format, rules, bestOf, capacity, closesAt, startsAt, endsAt,
-    state, confirmedCount, registeredCount: meta.entries.length, ...(reason ? {reason} : {})};
+    state, confirmedCount, registeredCount: meta.entries.length, ...(reason ? {reason} : {}),
+    ...(state === 'completed' ? {champion: champion ?? null} : {})};
 }
 
 export function createTournaments({store, social, now = Date.now, organizers = '', codeKey = ''}) {
@@ -119,7 +121,7 @@ export function createTournaments({store, social, now = Date.now, organizers = '
 
   async function cancelMeta(meta, reason, eraseOwner = false, entries) {
     entries ??= await Promise.all(meta.entries.map(id => getEntry(meta.pk, id)));
-    const {codeDigest: _code, ...next} = {...meta, state: 'cancelled', reason, entries: [], confirmedCount: 0};
+    const {codeDigest: _code, arena: _arena, ...next} = {...meta, state: 'cancelled', reason, entries: [], confirmedCount: 0};
     if (eraseOwner) delete next.organizer;
     const operations = entries.flatMap(entry => {
       const retired = replace(entry, {...entry, state: 'cancelled'});
@@ -274,9 +276,11 @@ export function createTournaments({store, social, now = Date.now, organizers = '
       if (meta?.entries?.includes(ref.entryId)) {
         const entries = meta.entries.filter(id => id !== ref.entryId);
         const confirmedCount = meta.confirmedCount - Number(['confirmed', 'locked'].includes(entry?.state));
-        const bracket = meta.bracket ? advanceBracket(meta.bracket, entries) : undefined;
-        if (state === 'running' && ['decided', 'void', 'bye'].includes(bracket.rounds.at(-1)[0].state)) state = 'completed';
-        operations.push(replace(meta, {...meta, state, entries, confirmedCount, bracket}));
+        const updated = {...meta, entries, confirmedCount};
+        if (updated.state === 'running' && updated.bracket) settleBracket(updated);
+        if (updated.arena && seriesFinished(seriesAt(updated, updated.arena.series))) delete updated.arena;
+        state = updated.state;
+        operations.push(replace(meta, updated));
       }
       if (['confirmed', 'locked'].includes(entry?.state)) operations.push(remove(teamId(ref.entryId)));
       await store.batch(pk, operations);
@@ -286,8 +290,34 @@ export function createTournaments({store, social, now = Date.now, organizers = '
     return memberCard(result.entry);
   }
 
+  const competition = tournamentSeries({store, getMeta, active: activeTournament, replace, retry, now});
+
   return {
     configured,
+    competition: {
+      ...competition,
+      async participant(userId, id, seriesId) {
+        const meta = await load(id);
+        const {entry} = await readable(meta, userId);
+        const series = seriesAt(meta, seriesId);
+        if (meta.state !== 'running' || entry?.state !== 'locked' || !series?.slots.includes(entry.entryId) || seriesFinished(series)) throw unavailable();
+        return {id: entry.entryId, name: alias(entry.entryId), meta, series};
+      },
+      async eligibility(meta, series) {
+        const entries = await Promise.all(series.slots.map(id => getEntry(meta.pk, id)));
+        if (entries.some(entry => entry?.state !== 'locked')) return 'changed';
+        const users = entries.map(entry => entry.userId);
+        const accounts = await Promise.all(users.map(userId => store.get('account', userId)));
+        if (accounts.some(account => account?.status !== 'active')) return 'changed';
+        return await meet(...users) ? 'eligible' : 'blocked';
+      },
+      async teams(meta, series) {
+        const teams = await Promise.all(series.slots.map(id => store.get(teamId(id), meta.pk)));
+        if (teams.some(team => team?.format !== meta.format || team.rules !== meta.rules ||
+          team.fingerprint !== teamFingerprint(team.roster, meta.format))) throw new Error('Plantilla de torneo no disponible.');
+        return teams.map(team => team.roster);
+      }
+    },
     async list() {
       const current = await activeTournament();
       return {tournaments: current?.visibility === 'public' ? [summary(current)] : []};
@@ -349,7 +379,7 @@ export function createTournaments({store, social, now = Date.now, organizers = '
       const {entry} = await readable(meta, userId);
       const series = meta.bracket?.rounds.flat().find(series => series.id === seriesId);
       if (meta.state !== 'running' || meta.rules !== tournamentRules || entry?.state !== 'locked' ||
-        series?.state !== 'queued' || !series.slots.includes(entry.entryId)) throw unavailable();
+        !series || seriesFinished(series) || !series.slots.every(Boolean) || !series.slots.includes(entry.entryId)) throw unavailable();
       const rivalId = series.slots.find(id => id !== entry.entryId);
       const rival = await getEntry(meta.pk, rivalId);
       if (rival?.state !== 'locked') throw unavailable();
@@ -360,9 +390,9 @@ export function createTournaments({store, social, now = Date.now, organizers = '
       return {sheets: [{entryId: entry.entryId, team: own.sheet}, {entryId: rivalId, team: other.sheet}]};
     },
     async change(userId, id, action, body) {
-      if (action !== 'confirm' && Object.keys(body).length) throw invalid();
+      if (!['confirm', 'reschedule'].includes(action) && Object.keys(body).length) throw invalid();
       const meta = await load(id);
-      if (meta.visibility === 'private' && ['close', 'cancel'].includes(action)) await readable(meta, userId);
+      if (meta.visibility === 'private' && ['close', 'cancel', 'reschedule'].includes(action)) await readable(meta, userId);
       switch (action) {
         case 'register': return {entry: await enroll(meta, userId, false)};
         case 'confirm': return {entry: await setConfirmation(meta, userId, true, body)};
@@ -373,6 +403,23 @@ export function createTournaments({store, social, now = Date.now, organizers = '
           return {entry: await withdraw(id, ref, userId)};
         }
         case 'close': return {tournament: summary(await closeRegistration(id, userId))};
+        case 'reschedule': {
+          const startsAt = utc(body.startsAt), endsAt = utc(body.endsAt);
+          if (Object.keys(body).length !== 2 || !(startsAt < endsAt)) throw invalid();
+          const next = await retry(async () => {
+            const current = await getMeta(id);
+            requireOwner(userId, current);
+            if (current.rescheduled && current.startsAt === startsAt && current.endsAt === endsAt) return current;
+            if (current.state !== 'running' || current.arena || current.rescheduled) throw closed();
+            if (startsAt < now()) throw invalid();
+            const series = current.bracket.rounds.flat().find(series => !seriesFinished(series));
+            if (series) delete series.needsSchedule;
+            const updated = {...current, startsAt, endsAt, rescheduled: true};
+            await store.batch(current.pk, [replace(current, updated)]);
+            return updated;
+          });
+          return {tournament: summary(next)};
+        }
         case 'cancel': {
           const result = await retry(async () => {
             const current = await getMeta(id);
@@ -408,7 +455,6 @@ export function createTournaments({store, social, now = Date.now, organizers = '
         }
         await withdraw(id, ref, userId, true);
       }
-    },
-    sweep: activeTournament
+    }
   };
 }

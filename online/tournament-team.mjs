@@ -11,6 +11,10 @@ function canonical(value) {
   return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]));
 }
 
+export function teamFingerprint(roster, format) {
+  return createHash('sha256').update(JSON.stringify(canonical({rules: tournamentRules, format, roster}))).digest('hex');
+}
+
 export async function tournamentTeam(slots, format) {
   const sim = await simulator();
   const dex = sim.Dex.forFormat(format);
@@ -31,7 +35,5 @@ export async function tournamentTeam(slots, format) {
   const sheet = roster.map(({species, item, ability, moves, teraType}) => ({
     species, item: item || '', ability, moves, ...(teraType ? {teraType} : {})
   }));
-  const fingerprint = createHash('sha256')
-    .update(JSON.stringify(canonical({rules: tournamentRules, format, roster}))).digest('hex');
-  return {format, rules: tournamentRules, roster, sheet, fingerprint};
+  return {format, rules: tournamentRules, roster, sheet, fingerprint: teamFingerprint(roster, format)};
 }
