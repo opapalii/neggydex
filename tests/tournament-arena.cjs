@@ -383,23 +383,26 @@ test('una desconexión durante el guardado del inicio conserva la gracia y el mi
 
 test('dos navegadores abren la Arena desde el ticket y pueden conceder la serie', async t => {
   const {chromium} = require('playwright');
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', args: ['--no-sandbox']});
+  t.after(() => browser.close());
   const env = await setup(t, 3, {}, true);
   const event = await env.event([1, 2], 1);
   await event.checkIn();
-  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', args: ['--no-sandbox']});
-  t.after(() => browser.close());
+  let activeEvent = event;
+  const enter = page => page.evaluate(({id, series}) => battlePvp.enterTournament(id, series),
+    {id: activeEvent.tournament.id, series: activeEvent.first.id});
   const [a, b] = await Promise.all(event.players.map(async player => {
     const page = await browser.newPage({reducedMotion: 'reduce'});
+    page.setDefaultTimeout(15_000);
     await page.route('https://**/*', route => route.abort());
     await page.addInitScript(names => localStorage.setItem('neggydex_base_v1', JSON.stringify({t: Date.now(),
       n: Array.from({length: 1025}, (_, i) => names[i+1] || 'pokemon'+(i+1)),
       ty: Array.from({length: 1025}, () => ['ground'])})), names);
-    await page.exposeFunction('localTournamentTicket', () => event.ticket(player));
+    await page.exposeFunction('localTournamentTicket', () => activeEvent.ticket(player));
     await page.goto('http://'+env.root, {waitUntil: 'domcontentloaded'});
     await page.locator('#t-battle').click();
     await page.evaluate(() => { PREF.battleStill = true; PREF.battleSpeed = 'instant'; trainerTournamentTicket = localTournamentTicket; });
-    assert.equal(await page.evaluate(({id, series}) => battlePvp.enterTournament(id, series),
-      {id: event.tournament.id, series: event.first.id}), true);
+    assert.equal(await enter(page), true);
     await page.locator('.competitive-roster .sw').first().waitFor();
     assert.equal(await page.locator('#lan-chat').isHidden(), true);
     return page;
@@ -409,4 +412,9 @@ test('dos navegadores abren la Arena desde el ticket y pueden conceder la serie'
   const result = await env.http(0, event.route);
   assert.equal(result.state, 'completed');
   assert.equal(result.bracket.rounds[0][0].reason, 'resign');
+  activeEvent = await env.event([1, 2], 1);
+  await activeEvent.checkIn();
+  assert.deepEqual(await Promise.all([enter(a), enter(b)]), [true, true]);
+  await b.locator('.competitive-roster .sw').first().waitFor();
+  await Promise.all([a.close(), b.close()]);
 });

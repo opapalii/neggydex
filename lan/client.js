@@ -585,7 +585,7 @@ function connectOnline(alias,token,deadline=Date.now()+25_000,tournament){
         try{
           const next=await tournament.renew();
           if(current===socket)connectOnline('',null,until,{...tournament,...next,reconnecting:true});
-        }catch{if(current===socket)retry=setTimeout(renew,1500)}
+        }catch{if(current===socket)retry=setTimeout(renew,2500)}
       };
       retry=setTimeout(renew,700);
       return;
@@ -636,10 +636,12 @@ function prepareRanked(ladder,format,label){
   return true;
 }
 async function enterTournament(id,series){
-  if(state?.match&&!state.match.state.over||socket?.readyState===WebSocket.CONNECTING)return false;
+  const busy=()=>socket?.readyState===WebSocket.CONNECTING||
+    state?.match&&!state.match.state.over&&(!state.tournament||socket);
+  if(busy())return false;
   const renew=()=>trainerTournamentTicket(id,series);
   const admission=await renew();
-  if(state?.match&&!state.match.state.over||socket?.readyState===WebSocket.CONNECTING)return false;
+  if(busy())return false;
   btMenu();view('battle');btMode('pvp');
   el('panel').hidden=false;el('connect').hidden=true;
   el('transport').value='online';changeTransport();
