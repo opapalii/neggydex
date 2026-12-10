@@ -6,6 +6,8 @@ import {TrainerError} from './trainer-errors.mjs';
 const BODY_LIMIT=16*1024;
 const WINDOW_MS=15*60*1000;
 const MAX_ATTEMPTS=10;
+const TOURNAMENTS_PATH='/api/trainer/tournaments';
+const TOURNAMENT_PATH=/^\/api\/trainer\/tournaments\/([a-f0-9]{32})(?:\/(register|confirm|unconfirm|withdraw|close|cancel|sheets\/[1-4]:[1-8]))?$/;
 const json=(res,status,body)=>{
   res.writeHead(status,{
     'Content-Type':'application/json; charset=utf-8',
@@ -70,7 +72,7 @@ function rateAddress(req,trustAzureClientIp) {
 }
 
 export function createTrainerApi({
-  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression,ranked,social
+  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression,ranked,social,tournaments
 }={}) {
   const attempts=new Map();
   let passwordJobs=0,nextSweep=0;
@@ -146,6 +148,30 @@ export function createTrainerApi({
         return json(res,200,{token:result.session.token,expiresAt:result.session.expiresAt});
       }
       const token=bearer(req);
+      if(tournaments&&(path===TOURNAMENTS_PATH||path.startsWith(TOURNAMENTS_PATH+'/'))){
+        const match=TOURNAMENT_PATH.exec(path);
+        const list=path===TOURNAMENTS_PATH;
+        const join=path===TOURNAMENTS_PATH+'/join';
+        const action=match?.[2];
+        const sheets=action?.startsWith('sheets/');
+        const write=req.method==='POST';
+        if(!(write&&(list||join||action&&!sheets)||req.method==='GET'&&(list||match&&(!action||sheets)))) {
+          return json(res,404,{error:'Ruta no encontrada.'});
+        }
+        if(rateLimited(req,write?'tournament-write':'tournament-read',write?80:150,60000)||
+          join&&rateLimited(req,'tournament-code',32))throw new TrainerError(429,'Demasiadas solicitudes al torneo.');
+        const {account:{userId}}=await accounts.authenticate(token);
+        if(join&&rateLimited(null,'tournament-code:'+userId,8))throw new TrainerError(429,'Demasiados intentos de código.');
+        if(!write){
+          if(list)return json(res,200,await tournaments.list());
+          return json(res,200,sheets?await tournaments.sheets(userId,match[1],action.slice(7)):
+            await tournaments.detail(userId,match[1]));
+        }
+        const body=await readJson(req,action==='confirm'?BODY_LIMIT:2048);
+        if(list)return json(res,201,await tournaments.create(userId,body));
+        if(join)return json(res,200,await tournaments.join(userId,body));
+        return json(res,200,await tournaments.change(userId,match[1],action,body));
+      }
       if(social&&path==='/api/trainer/social/inbox'&&req.method==='GET'){
         if(rateLimited(req,'social-inbox',20,60000))throw new TrainerError(429,'Demasiadas consultas a Trainer League.');
         const {account}=await accounts.authenticate(token);
