@@ -102,7 +102,8 @@ test('código privado recuperable, datos privados ocultos, bloqueos y límite de
   assert.deepEqual(await expect(200, 2, path), {tournaments: []});
   await expect(404, 2, route);
   await post(404, 2, `${route}/close`);
-  await post(404, 2, `${route}/register`);
+  assert.deepEqual(await post(404, 2, `${route}/register`),
+    await post(404, 2, `${path}/${'0'.repeat(32)}/register`));
   await post(404, 2, `${path}/join`, {code: '000000000000'});
   await social.change(id(0), {action: 'block', code: (await social.get(id(2))).id});
   const blocked = await post(404, 2, `${path}/join`, {code: first.code});

@@ -75,6 +75,7 @@ export function createTournaments({store, social, now = Date.now, organizers = '
   const getMeta = id => store.get('meta', eventPk(id));
   const reference = (userId, id) => store.get(refId(id), userId);
   const getEntry = (pk, id) => store.get(entryId(id), pk);
+  const acceptingEntries = meta => meta.state === 'registration_open' && now() < meta.closesAt;
   const requireOrganizer = userId => { if (!allow.has(userId)) throw forbidden(); };
   const requireOwner = (userId, meta) => {
     requireOrganizer(userId);
@@ -184,14 +185,18 @@ export function createTournaments({store, social, now = Date.now, organizers = '
   }
 
   async function enroll(meta, userId, viaCode) {
-    if (meta.visibility === 'private' && (!viaCode || !await meet(userId, meta.organizer))) throw codeUnavailable();
+    if (viaCode) {
+      if (!acceptingEntries(meta) || !await meet(userId, meta.organizer)) throw codeUnavailable();
+    } else if (meta.visibility === 'private') throw unavailable();
     const existing = await reference(userId, meta.tournamentId);
-    if (!existing && (meta.state !== 'registration_open' || now() >= meta.closesAt)) throw closed();
+    if (!existing && !acceptingEntries(meta)) throw viaCode ? codeUnavailable() : closed();
     const ref = existing ?? await ensureReference(userId, meta.tournamentId);
     return retry(async () => {
       const [current, entry] = await Promise.all([getMeta(meta.tournamentId), getEntry(meta.pk, ref.entryId)]);
+      const accepting = acceptingEntries(current);
+      if (viaCode && !accepting) throw codeUnavailable();
       if (entry?.userId === userId && ['registered', 'confirmed', 'locked'].includes(entry.state)) return memberCard(entry);
-      if (current.state !== 'registration_open' || now() >= current.closesAt) throw closed();
+      if (!accepting) throw closed();
       if (entry) throw new TrainerError(409, 'Esta inscripción ya no está disponible.');
       if (current.entries.length >= current.capacity) throw new TrainerError(409, 'El torneo está lleno.');
       const resource = {id: entryId(ref.entryId), pk: meta.pk, type: 'tournament-entry',
@@ -219,7 +224,7 @@ export function createTournaments({store, social, now = Date.now, organizers = '
   async function setConfirmation(meta, userId, confirm, body) {
     const {entry} = await readable(meta, userId);
     if (!entry || !['registered', 'confirmed', 'locked'].includes(entry.state)) throw unavailable();
-    if (meta.state !== 'registration_open' || now() >= meta.closesAt) throw closed();
+    if (!acceptingEntries(meta)) throw closed();
     let team;
     if (confirm) {
       if (meta.rules !== tournamentRules) throw new TrainerError(409, 'Las reglas del torneo ya no están disponibles.');
@@ -229,14 +234,14 @@ export function createTournaments({store, social, now = Date.now, organizers = '
       if (body.teamId) {
         const account = await store.get('account', userId);
         if (account?.status !== 'active') throw unavailable();
-        slots = account.library?.teams.find(saved => saved.id === body.teamId)?.m.filter(Boolean);
+        slots = account.library?.teams?.find(saved => saved.id === body.teamId)?.m.filter(Boolean);
         if (!slots) throw new TrainerError(404, 'El equipo guardado no está disponible.');
       }
       team = await tournamentTeam(slots, meta.format);
     }
     return retry(async () => {
       const [current, live] = await Promise.all([getMeta(meta.tournamentId), getEntry(meta.pk, entry.entryId)]);
-      if (current.state !== 'registration_open' || now() >= current.closesAt) throw closed();
+      if (!acceptingEntries(current)) throw closed();
       if (live?.userId !== userId || !['registered', 'confirmed'].includes(live.state)) throw unavailable();
       if (live.state === 'confirmed' && confirm) {
         const saved = await store.get(teamId(entry.entryId), meta.pk);
