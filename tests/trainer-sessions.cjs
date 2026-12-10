@@ -5,14 +5,13 @@ const {once} = require('node:events');
 const {readFile,mkdtemp,rm} = require('node:fs/promises');
 const {tmpdir} = require('node:os');
 const {join} = require('node:path');
-const {createHash,webcrypto} = require('node:crypto');
+const {webcrypto} = require('node:crypto');
 const {MemoryStore} = require('./helpers/memory-store.cjs');
 const serve = require('../lan/assets.cjs');
 
 const password = 'trainer-vault-test-only';
 const minute = 60_000;
 const day = 24 * 60 * minute;
-const tokenHash = value => createHash('sha256').update(value).digest('hex');
 
 async function keyPair() {
   const {privateKey, publicKey} = await webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
@@ -51,8 +50,7 @@ async function fixture(t) {
   const front=`http://localhost:${frontPort}`;
   const calls=[];
   const apiPort=await listen(t,createServer((req,res)=>{
-    calls.push({path:req.url,method:req.method,origin:req.headers.origin,cookie:req.headers.cookie,
-      digest:req.headers.authorization?tokenHash(req.headers.authorization.slice(7)):undefined});
+    calls.push({path:req.url,method:req.method,origin:req.headers.origin,cookie:req.headers.cookie});
     api(req,res);
   }),'127.0.0.1');
   const back=`http://127.0.0.1:${apiPort}`;
@@ -70,7 +68,7 @@ async function fixture(t) {
     assert.equal(result.status,status,JSON.stringify(result.data));
     return result.data;
   }
-  return {store,accounts,progression,front,back,url,calls,send,post,advance:ms=>{time+=ms}};
+  return {store,accounts,progression,front,url,calls,send,post,advance:ms=>{time+=ms}};
 }
 
 test('la renovación consume un reto transaccional y mantiene el anclaje de los tickets con un acceso caducado',async t=>{
@@ -230,7 +228,7 @@ test('Chromium y un segundo navegador restauran tras cerrar el proceso, aíslan 
   for(const path of ['auth/session/challenge','auth/session/renew','auth/me']){
     assert.equal(restore.filter(call=>call.path.endsWith(path)).length,1,path);
   }
-  assert.ok(restore.every(call=>!call.cookie));
+  assert.ok(restore.every(call=>!call.cookie&&call.origin===f.front));
   assert.equal(await left.page.locator('html').getAttribute('data-theme'),'dark');
   const foreign=await right.browser.newPage();
   await foreign.goto(f.front.replace('localhost','127.0.0.1')+'/foreign');
