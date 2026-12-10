@@ -3,6 +3,7 @@ import {createHash,randomBytes,randomUUID,scrypt as scryptCallback,timingSafeEqu
 import {promisify} from 'node:util';
 import {readLibrary,writeLibrary} from './trainer-library.mjs';
 import {TrainerError} from './trainer-errors.mjs';
+import {createTrainerSessions} from './trainer-sessions.mjs';
 
 const scrypt=promisify(scryptCallback);
 const SCRYPT={N:32768,r:8,p:1,keylen:64,maxmem:64*1024*1024};
@@ -27,39 +28,18 @@ export function createTrainerAccounts({
   store,
   now=Date.now,
   sessionMs=SESSION_MS,
+  accessMs,browserSessionMs,
   anonymizeRanked,removeSocial,removeTournaments,
   registrationEnabled=process.env.TRAINER_ALLOW_REGISTRATION==='true'&&process.env.TRAINER_SECURITY_REVIEWED==='true'
 }={}) {
   if(!store) throw new TypeError('Se requiere una capa de persistencia.');
+  const sessions=createTrainerSessions({store,now,sessionMs,accessMs,browserSessionMs});
+  const readSession=sessions.authenticate;
 
   async function findAccount(username) {
     const name=username.toLowerCase(),claimHash=hash(name);
     const claim=await store.get('claim','username:'+claimHash);
     return claim?store.get('account',claim.userId):null;
-  }
-
-  async function createSession(account) {
-    const token=randomBytes(32).toString('base64url');
-    const digest=hash(token),expiresAt=now()+sessionMs;
-    await store.create({
-      id:digest,pk:'session:'+digest,type:'session',userId:account.userId,
-      version:account.credentialVersion,ttl:Math.ceil(sessionMs/1000),
-      claimPk:'username:'+hash(account.username.toLowerCase()),expiresAt,createdAt:now()
-    });
-    return {token,expiresAt};
-  }
-
-  async function readSession(token) {
-    if(typeof token!=='string'||token.length!==43) return null;
-    return readSessionId(hash(token));
-  }
-
-  async function readSessionId(digest) {
-    const session=await store.get(digest,'session:'+digest);
-    if(!session||session.expiresAt<=now()) return null;
-    const account=await store.get('account',session.userId);
-    if(!account||account.status!=='active'||account.credentialVersion!==session.version) return null;
-    return {account,session};
   }
 
   async function current(token) {
@@ -74,12 +54,17 @@ export function createTrainerAccounts({
 
   return {
     available:store.enabled,
-    battleIdentity:readSessionId,
+    battleIdentity:sessions.battleIdentity,
+    sessionChallenge:sessions.challenge,
+    renewSession:sessions.renew,
+    revokeSession:sessions.revoke,
+    logout:sessions.logout,
     registrationEnabled:!!(store.enabled&&registrationEnabled),
-    async register(username,password) {
+    async register(username,password,browserKey) {
       if(!store.enabled) throw error(503,'Las cuentas no están configuradas.');
       if(!registrationEnabled) throw error(403,'El registro público está desactivado.');
       if(!validUsername(username)) throw error(400,'El usuario debe tener entre 3 y 24 letras, números, guiones o guiones bajos.');
+      sessions.checkKey(browserKey);
       validateNewPassword(password);
       await store.ready();
       const name=username.toLowerCase(),userId=randomUUID(),claimHash=hash(name);
@@ -118,11 +103,12 @@ export function createTrainerAccounts({
           throw cause;
         }
       }
-      const session=await createSession(account);
+      const session=await sessions.issue(account,browserKey);
       return {session,account,profile,stats};
     },
-    async login(username,password) {
+    async login(username,password,browserKey) {
       if(!store.enabled) throw error(503,'Las cuentas no están configuradas.');
+      sessions.checkKey(browserKey);
       await store.ready();
       const valid=validUsername(username)&&typeof password==='string'&&Buffer.byteLength(password)<=128;
       const account=valid?await findAccount(username):null;
@@ -134,10 +120,9 @@ export function createTrainerAccounts({
       if(!valid||!account||account.status!=='active'||!matches) {
         throw error(401,'Usuario o contraseña incorrectos.');
       }
-      const session=await createSession(account);
+      const session=await sessions.issue(account,browserKey);
       return {session,account,profile:await store.get('profile',account.userId),stats:await store.get('stats',account.userId)};
     },
-    battleIdentity:readSessionId,
     async authenticate(token) {
       if(!store.enabled) throw error(503,'Las cuentas no están configuradas.');
       return current(token);
@@ -184,11 +169,6 @@ export function createTrainerAccounts({
       }
       return {...fields,version:version+1};
     },
-    async logout(token) {
-      if(typeof token!=='string'||token.length!==43) return false;
-      const digest=hash(token);
-      return store.delete(digest,'session:'+digest);
-    },
     async changePassword(token,currentPassword,newPassword) {
       if(!store.enabled) throw error(503,'Las cuentas no están configuradas.');
       validateNewPassword(newPassword);
@@ -205,31 +185,35 @@ export function createTrainerAccounts({
       account.credentialVersion++;
       try {await store.replace(account,account._etag?{accessCondition:{type:'IfMatch',condition:account._etag}}:undefined)}
       catch(cause){if(Number(cause.statusCode??cause.code)===412)throw error(409,'La cuenta cambió. Vuelve a intentarlo.');throw cause}
-      const session=await createSession(account);
+      const session=await sessions.issue(account,identity.session.publicKey);
       return {session,account,profile:identity.profile,stats:identity.stats};
     },
     async deleteAccount(token) {
       if(!store.enabled) throw error(503,'Las cuentas no están configuradas.');
-      if(typeof token!=='string'||token.length!==43) throw error(401,'La sesión no es válida o ha caducado.');
-      const digest=hash(token),session=await store.get(digest,'session:'+digest);
+      const session=await sessions.record(token,true);
       if(!session||session.expiresAt<=now()) throw error(401,'La sesión no es válida o ha caducado.');
+      const digest=session.id;
+      const accessHash=session.publicKey?hash(token):undefined;
       const account=await store.get('account',session.userId);
       if(account&&account.status==='active') {
-        if(account.credentialVersion!==session.version) throw error(401,'La sesión no es válida o ha caducado.');
+        if(account.credentialVersion!==session.version||accessHash&&!session.access.some(item=>item.digest===accessHash&&item.expiresAt>now())) {
+          throw error(401,'La sesión no es válida o ha caducado.');
+        }
         account.status='deleting';
         account.deletionSession=digest;
+        if(accessHash)account.deletionAccess=accessHash;
         try {await store.replace(account,account._etag?{accessCondition:{type:'IfMatch',condition:account._etag}}:undefined)}
         catch(cause){if(Number(cause.statusCode??cause.code)===412)throw error(409,'La cuenta cambió. Vuelve a intentarlo.');throw cause}
-      } else if(account?.deletionSession&&account.deletionSession!==digest) {
+      } else if(account?.deletionSession&&(account.deletionSession!==digest||account.deletionAccess!==accessHash)) {
         throw error(401,'La sesión no es válida o ha caducado.');
       }
       await removeSocial?.(session.userId);
       await anonymizeRanked?.(session.userId);
-      const sessions=await store.query({
+      const otherSessions=await store.query({
         query:'SELECT c.id, c.pk FROM c WHERE c.type = @type AND c.userId = @userId',
         parameters:[{name:'@type',value:'session'},{name:'@userId',value:session.userId}]
       });
-      for(const saved of sessions) if(saved.id!==digest) await store.delete(saved.id,saved.pk);
+      for(const saved of otherSessions) if(saved.id!==digest) await store.delete(saved.id,saved.pk);
       const records=await store.query({
         query:'SELECT c.id, c.pk FROM c WHERE c.pk = @pk',
         parameters:[{name:'@pk',value:session.userId}]

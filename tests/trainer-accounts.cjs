@@ -423,7 +423,9 @@ test('two browsers import guest data and recover pending favorites without leaki
   await mobile.getByRole('button',{name:'Cambiar contraseña'}).click();
   await mobile.locator('#trainer-security-status').getByText('Cambios guardados.').waitFor();
   await desktop.locator('#cloud-sync').click();
-  await desktop.getByText('La sesión no es válida o ha caducado.').waitFor();
+  await desktop.locator('#b-trainer').click();
+  await desktop.getByText('La sesión ha caducado o se cerró en otra pestaña.').waitFor();
+  assert.ok(await desktop.locator('#trainer-profile').isHidden());
   await mobile.locator('#trainer-delete').click();
   await mobile.getByText('Cuenta eliminada.',{exact:true}).waitFor();
   assert.equal(await accounts.isUsernameReserved('Isla'),false);

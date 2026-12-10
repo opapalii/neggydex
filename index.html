@@ -1533,6 +1533,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <button class="btn alt" type="button" onclick="view('social')">Amigos</button>
     </header>
     <div class="trainer-service" id="trainer-service" role="status" aria-live="polite">Comprobando el servicio de cuentas…</div>
+    <button class="btn alt" id="trainer-session-retry" type="button" hidden>Reintentar restauración</button>
     <section class="trainer-panel" id="trainer-auth" aria-label="Acceso a la cuenta">
       <div class="trainer-switch" role="tablist" aria-label="Acceso del entrenador">
         <button id="trainer-login-tab" type="button" role="tab" aria-selected="true" aria-controls="trainer-login-panel">Iniciar sesión</button>
@@ -3383,7 +3384,7 @@ const UI={
       const usable=me.mv.some((_,i)=>BE.canChoose(slot,i));
       const cards=usable?me.mv.map((m,i)=>{
         const ef=m.c==='status'||B.format==='doubles'?null:typeEff(m.t,foe.types),chip=ef===null||ef===1?'':`<i class="ef ${ef>1?'good':ef===0?'no':'bad'}">×${ef===.5?'½':ef===.25?'¼':ef}</i>`;
-        return `<button class="mc" style="--t:${tc(m.t)}" onclick="UI.selectMove(${i})" title="${esc(m.desc||'')}" ${BE.canChoose(slot,i)?'':'disabled'}><span class="mico2">${EMO[m.t]||'⚪'}</span><span><b><em class="kb">${i+1}</em>${esc(m.n)}</b><small>${CAT[m.c]} · ${tn(m.t)}</small></span>${chip}<span class="mm">${m.slug==='protect'?'Bloquea ataques este turno':m.c==='status'?'Estado':'Pot. '+m.p} · Prec. ${m.a==null?'—':Math.round(BE.accuracy(me,foe,m))+' %'} · PP ${m.pp}/${m.max}${!m.pp?' · Sin PP':!BE.canSelect(me,i)?' · Bloqueado por el objeto':!BE.canChoose(slot,i)?' · Sin objetivo':''}</span></button>`}).join('')
+        return `<button class="mc" style="--t:${tc(m.t)}" onclick="UI.selectMove(${i})" title="${esc(m.desc||'')}" ${BE.canChoose(slot,i)?'':'disabled'}><span class="mico2">${EMO[m.t]||'⚪'}</span><span><b><em class="kb">${i+1}</em>${esc(m.n)}</b><small>${CAT[m.c]} · ${tn(m.t)}</small></span>${chip}<span class="mm">${m.slug==='protect'?'Bloquea ataques este turno':m.c==='status'?'Estado':'Pot. '+esc(m.p)} · Prec. ${m.a==null?'—':Math.round(BE.accuracy(me,foe,m))+' %'} · PP ${esc(m.pp)}/${esc(m.max)}${!m.pp?' · Sin PP':!BE.canSelect(me,i)?' · Bloqueado por el objeto':!BE.canChoose(slot,i)?' · Sin objetivo':''}</span></button>`}).join('')
         :`<button class="mc" style="--t:#A8A878" onclick="UI.selectMove(-1)"><span class="mico2">💢</span><span><b>Forcejeo</b><small>Sin PP en los movimientos disponibles</small></span><span class="mm">Pot. 50 · retroceso del 25 % de tus PS máximos</span></button>`;
       const mb=me.mega&&!me.megaOn&&!B.p.megaUsed&&!UI.choices?.some(a=>a.mega)?`<button class="megab ${UI.megaSel?'on':''}" onclick="UI.megaSel=!UI.megaSel;UI.view('moves')">${/eternamax/.test(me.mega.form)?'🌌 Eternamax':'💎 Megaevolucionar'} · ${esc(me.mega.label)} ${UI.megaSel?'✔':''}</button>`:'';
       c.innerHTML=`${tabs}${mb}<div class="mvg">${cards}</div><details class="battle-move-help"><summary>Descripción de movimientos</summary>${me.mv.map(m=>`<p><b>${esc(m.n)}</b> · ${esc(m.desc||CAT[m.c])}</p>`).join('')}</details>${resign}${undo}`;
@@ -3447,7 +3448,7 @@ function btSlot(s,i){
   if(!s)return `<div class="slot empty"><div class="plus">＋</div><div class="sno">Pokémon ${i+1}</div><input id="bp${i}" placeholder="Buscar Pokémon…" autocomplete="off"></div>`;
   const p=all[s.id-1],ty=p.types,c1=tc(ty[0]||'normal'),c2=ty[1]?tc(ty[1]):tl(ty[0]||'normal'),st=BD.statsOf(s.id);
   const stats=st?[['PS',st.hp],['Atq',st.atk],['Def',st.def],['AtE',st.spa],['DeE',st.spd],['Vel',st.spe]].map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join(''):'';
-  const mv=s.mv.map((m,j)=>`<div class="mr" style="--t:${tc(m.t)}"><span class="mi">${EMO[m.t]||'⚪'}</span><span class="mn"><b>${esc(m.n)}</b><small>${CAT[m.c]||''} · ${tn(m.t)} · ${m.c==='status'?'Estado':'Pot. '+(m.p||'—')} · Prec. ${m.a||'—'} · PP ${m.pp}</small></span><button onclick="btRmMove(${i},${j})" aria-label="Quitar">×</button></div>`).join('');
+  const mv=s.mv.map((m,j)=>`<div class="mr" style="--t:${tc(m.t)}"><span class="mi">${EMO[m.t]||'⚪'}</span><span class="mn"><b>${esc(m.n)}</b><small>${CAT[m.c]||''} · ${tn(m.t)} · ${m.c==='status'?'Estado':'Pot. '+esc(m.p||'—')} · Prec. ${esc(m.a||'—')} · PP ${esc(m.pp??'—')}</small></span><button onclick="btRmMove(${i},${j})" aria-label="Quitar">×</button></div>`).join('');
   return `<div class="slot" style="--c1:${c1};--c2:${c2}"><span class="sn2">${i+1}</span><button class="rm" onclick="btRm(${i})" aria-label="Quitar Pokémon">×</button>
     <div class="top"><div class="pic"><img data-id="${s.id}" alt=""></div><div class="info"><div class="nm">${p.es} <small class="lvb">Nv. ${BD.lv}</small></div><div class="types" style="justify-content:flex-start">${ty.map(badge).join('')}</div><input id="bp${i}" class="chg" placeholder="Cambiar Pokémon…" autocomplete="off"></div></div>
     <div class="bst">${stats}</div>
@@ -4588,55 +4589,201 @@ init();
 <script type="module" id="trainer-client">
 const TRAINER_API='https://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net';
 
-export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_API}={}) {
-  let token=null;
-  async function request(path,{method='GET',body,authenticated=true}={}) {
+export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_API,onSessionLost=()=>{},now=Date.now}={}) {
+  let token=null, expires=0, saved=null, durable=false, epoch=0, restoring, renewing, vault, cachedStatus, loadingStatus, passwordChange;
+  const revocations=new Map();
+  const hasVault=!!(globalThis.indexedDB&&globalThis.crypto?.subtle);
+  const channel=hasVault&&typeof BroadcastChannel==='function'?new BroadcastChannel('neggydex-trainer-session'):null;
+  const unavailable=()=>Object.assign(Error('La sesión no es válida o ha caducado.'),{status:401});
+  const sessionModule=()=>import('./assets/trainer-session.mjs?v=21c1');
+  const storage=()=>vault??=(hasVault?sessionModule().then(module=>module.openSessionVault()).catch(()=>null):Promise.resolve(null));
+
+  async function send(path,{method='GET',body,bearer=null}={}) {
     const headers={};
     if(body!==undefined)headers['Content-Type']='application/json';
-    if(authenticated&&token)headers.Authorization='Bearer '+token;
+    if(bearer)headers.Authorization='Bearer '+bearer;
     let response;
     try {
       response=await fetchImpl(baseUrl+'/api/trainer/'+path,{
-        method,headers,cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000),
+        method,headers,cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000),
         ...(body!==undefined?{body:JSON.stringify(body)}:{})
       });
-    } catch {
-      throw Error('No se pudo conectar con el servicio de cuentas.');
-    }
+    } catch {throw Error('No se pudo conectar con el servicio de cuentas.')}
     let data=null;
     const text=await response.text();
     if(text) {
-      try {data=JSON.parse(text)} catch {if(response.ok)throw Error('Respuesta inválida del servicio de cuentas.')}
+      try {data=JSON.parse(text)} catch{if(response.ok)throw Error('Respuesta inválida del servicio de cuentas.')}
     }
-    if(!response.ok)throw Object.assign(Error(typeof data?.error==='string'?data.error:'El servicio de cuentas no está disponible.'),{status:response.status,retryAfter:Number(response.headers?.get('Retry-After'))||0});
+    if(!response.ok)throw Object.assign(Error(typeof data?.error==='string'?data.error:'El servicio de cuentas no está disponible.'),
+      {status:response.status,retryAfter:Number(response.headers?.get('Retry-After'))||0});
     if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Respuesta inválida del servicio de cuentas.');
     return data;
   }
-  async function status() {
-    const data=await request('auth/status',{authenticated:false});
-    if(typeof data.available!=='boolean'||typeof data.registrationEnabled!=='boolean') {
-      throw Error('Estado inválido del servicio de cuentas.');
+  const post=(path,body)=>send(path,{method:'POST',body});
+  function localClear(){epoch++;token=null;expires=0;saved=null;durable=false}
+  async function forget(session) {
+    if(!session)return;
+    await (await storage())?.remove(session).catch(()=>{});
+  }
+  async function lose(session, version) {
+    if(version!==epoch)return;
+    const wasOpen=!!token;
+    localClear();
+    await forget(session);
+    if(wasOpen&&epoch===version+1)onSessionLost();
+  }
+  if(channel)channel.onmessage=({data})=>{
+    if(saved&&saved.id===data)void lose(saved,epoch);
+  };
+
+  function accept(result,id) {
+    const {token:value,sessionId,expiresAt,expiresIn}=result;
+    if(typeof value!=='string'||!Number.isSafeInteger(expiresAt))throw Error('Respuesta de sesión inválida.');
+    if(sessionId!==undefined) {
+      if(typeof sessionId!=='string'||!/^[A-Za-z0-9_-]{22}$/.test(sessionId)||id&&id!==sessionId||
+        !value.startsWith(`nd1.${sessionId}.`)||!/^[A-Za-z0-9_-]{43}$/.test(value.slice(27))||
+        !Number.isSafeInteger(expiresIn)||expiresIn<=0||expiresIn>900_000)throw Error('Respuesta de sesión inválida.');
+      expires=now()+expiresIn;
+    } else {
+      if(id||!/^[A-Za-z0-9_-]{43}$/.test(value)||expiresAt<=now())throw Error('Respuesta de sesión inválida.');
+      expires=expiresAt;
     }
+    token=value;
+  }
+
+  function remoteRevoke({id,proof}) {
+    if(!revocations.has(id)){
+      const task=post('auth/session/revoke',{id,proof}).then(async()=>{
+        await (await storage())?.done(id).catch(()=>{});
+      }).finally(()=>revocations.delete(id));
+      revocations.set(id,task);
+    }
+    return revocations.get(id);
+  }
+  async function flushRevocations(){
+    const pending=await (await storage())?.pending().catch(()=>[])??[];
+    for(const entry of pending.slice(0,8)){
+      try{await remoteRevoke(entry)}catch{return}
+    }
+  }
+
+  function renew(session,version) {
+    if(renewing?.version===version)return renewing.task;
+    const task=(async()=>{
+      const {proof}=await sessionModule();
+      for(let attempt=0;attempt<2;attempt++){
+        if(version!==epoch)throw unavailable();
+        try{
+          const {nonce}=await post('auth/session/challenge',{id:session.id});
+          const signature=await proof(session.privateKey,'renew',session.id,nonce);
+          if(version!==epoch)throw unavailable();
+          const access=await post('auth/session/renew',{id:session.id,nonce,proof:signature});
+          if(version!==epoch)throw unavailable();
+          accept(access,session.id);
+          return;
+        }catch(error){
+          if(error.status===401)await lose(session,version);
+          if(error.status!==409||attempt===1)throw error;
+        }
+      }
+    })().finally(()=>{if(renewing?.task===task)renewing=null});
+    renewing={version,task};
+    return task;
+  }
+
+  async function request(path,options={}){
+    const version=epoch,session=saved;
+    if(passwordChange&&path!=='auth/password')await passwordChange.catch(()=>{});
+    if(version!==epoch)throw unavailable();
+    if(session&&expires-now()<=30_000)await renew(session,version);
+    if(version!==epoch)throw unavailable();
+    const first=token;
+    let data;
+    try{data=await send(path,{...options,bearer:first})}
+    catch(error){
+      if(error.status!==401||path==='auth/password'||!first||version!==epoch)throw error;
+      if(passwordChange)await passwordChange.catch(()=>{});
+      if(version!==epoch)throw unavailable();
+      if(!session){await lose(null,version);throw error}
+      if(token===first)await renew(session,version);
+      if(version!==epoch)throw unavailable();
+      try{data=await send(path,{...options,bearer:token})}
+      catch(retry){if(retry.status===401)await lose(session,version);throw retry}
+    }
+    if(version!==epoch)throw unavailable();
     return data;
   }
-  async function me() {
+
+  function status(){
+    if(cachedStatus?.until>now())return Promise.resolve(cachedStatus.data);
+    return loadingStatus??=send('auth/status').then(data=>{
+      if(typeof data.available!=='boolean'||typeof data.registrationEnabled!=='boolean')throw Error('Estado inválido del servicio de cuentas.');
+      cachedStatus={until:now()+30_000,data};
+      return data;
+    }).finally(()=>{loadingStatus=null});
+  }
+  async function me(){
     if(!token)throw Error('Inicia sesión para ver tu perfil.');
     return request('auth/me');
   }
+
   async function authenticate(kind,username,password) {
     const service=await status();
     if(!service.available)throw Error('Las cuentas están desactivadas.');
     if(kind==='register'&&!service.registrationEnabled)throw Error('El registro público está desactivado.');
-    const result=await request('auth/'+kind,{method:'POST',authenticated:false,body:{username,password}});
-    if(typeof result.token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(result.token)||
-       !Number.isSafeInteger(result.expiresAt)||result.expiresAt<=Date.now()) {
-      throw Error('Respuesta inválida del servicio de cuentas.');
+    const db=await storage();
+    let keys;
+    if(db){try{keys=await (await sessionModule()).browserKey()}catch{}}
+    const result=await post('auth/'+kind,{username,password,...(keys?{browserKey:keys.publicKey}:{})});
+    const version=++epoch;
+    saved=null;durable=false;
+    try{
+      accept(result);
+      if(result.sessionId&&keys){
+        const {proof}=await sessionModule();
+        saved={id:result.sessionId,privateKey:keys.privateKey,revoke:await proof(keys.privateKey,'revoke',result.sessionId)};
+        const stored=await db.save(saved).catch(()=>null);
+        durable=!!stored?.stored;
+        if(stored?.replacedId&&stored.replacedId!==result.sessionId)channel?.postMessage(stored.replacedId);
+        void flushRevocations();
+      }else if(db){
+        const previous=await db.get().catch(()=>null);
+        if(previous){await db.remove(previous,true).catch(()=>{});channel?.postMessage(previous.id);void flushRevocations()}
+      }
+      return await me();
+    }catch(error){
+      if(version===epoch){token=null;expires=0}
+      throw error;
     }
-    token=result.token;
-    try {return await me()} catch(error) {token=null;throw error}
   }
+
+  function restore(){
+    if(restoring)return restoring;
+    if(token)return Promise.resolve(null);
+    const version=epoch;
+    restoring=(async()=>{
+      void flushRevocations();
+      const entry=saved??await (await storage())?.get().catch(()=>null);
+      if(!entry||version!==epoch)return null;
+      if(entry.privateKey?.type!=='private'||entry.privateKey.extractable!==false||entry.privateKey.algorithm?.namedCurve!=='P-256'){
+        localClear();await forget(entry);return null;
+      }
+      if(!saved)durable=true;
+      saved=entry;
+      try{
+        await renew(entry,version);
+        return await me();
+      }catch(error){
+        if(version===epoch){token=null;expires=0}
+        if(error.status===401)return null;
+        throw error;
+      }
+    })().finally(()=>{restoring=null});
+    return restoring;
+  }
+
   return {
-    status,
+    status,restore,flushRevocations,
     login:(username,password)=>authenticate('login',username,password),
     register:(username,password)=>authenticate('register',username,password),
     me,
@@ -4652,28 +4799,57 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
     tournamentTicket:(id,series)=>request(`tournaments/${encodeURIComponent(id)}/arena/${encodeURIComponent(series).replace('%3A',':')}/ticket`,{method:'POST',body:{}}),
     library:()=>request('library'),
     saveLibrary:body=>request('library',{method:'POST',body}),
-    async changePassword(body){
-      const result=await request('auth/password',{method:'POST',body});
-      token=result.token;
+    changePassword(body){
+      if(passwordChange)return passwordChange;
+      const change=async()=>{
+        const previous=saved;
+        const next=await request('auth/password',{method:'POST',body});
+        const version=++epoch;
+        if(previous&&next.sessionId){
+          const {proof}=await sessionModule();
+          const entry={...previous,id:next.sessionId,revoke:await proof(previous.privateKey,'revoke',next.sessionId)};
+          const db=await storage();
+          if(version===epoch)durable=(await db?.save(entry,previous.id).catch(()=>null))?.stored===true;
+          if(version!==epoch){
+            await db?.remove(entry,true).catch(()=>{});
+            await remoteRevoke({id:entry.id,proof:entry.revoke});
+            throw unavailable();
+          }
+          channel?.postMessage(previous.id);
+          saved=entry;
+          void flushRevocations();
+        }
+        accept(next);
+      };
+      return passwordChange=change().finally(()=>{passwordChange=null});
     },
     async deleteAccount(){
+      const previous=saved;
       await request('auth/account',{method:'DELETE'});
-      token=null;
+      localClear();
+      if(previous)channel?.postMessage(previous.id);
+      await forget(previous);
     },
     saveCard:card=>request('profile/card',{method:'POST',body:card}),
-    async logout() {
-      if(!token)return;
-      try {await request('auth/logout',{method:'POST'})}
-      finally {token=null}
+    async logout(){
+      const previous=saved, access=token;
+      localClear();
+      if(previous){
+        channel?.postMessage(previous.id);
+        await (await storage())?.remove(previous,true).catch(()=>{});
+        await remoteRevoke({id:previous.id,proof:previous.revoke});
+      }else if(access)await send('auth/logout',{method:'POST',bearer:access});
     },
-    get authenticated(){return token!==null}
+    get authenticated(){return token!==null},
+    get persistent(){return durable}
   };
 }
 
 if(typeof document!=='undefined') {
   const $=id=>document.getElementById(id);
-  const client=createTrainerClient();
+  const client=createTrainerClient({onSessionLost:showExpiredSession});
   let friendshipNotices=0,inboxVersion=0,inboxTimer,inboxReading=false;
+  let startingSession=true;
   function showNotices(){
     const invites=client.authenticated?(battlePvp?.social.status.invites.length??0):0;
     const total=friendshipNotices+invites;
@@ -4700,6 +4876,7 @@ if(typeof document!=='undefined') {
   document.addEventListener('trainer-social-online',showNotices);
   let rankedUi;
   function showRanked(){
+    if(startingSession)return;
     void (rankedUi??=import('./assets/ranked.mjs?v=20d').then(({setupRanked})=>setupRanked(client,{
       openLeague:()=>view('trainer'),
       prepare:(ladder,format,label)=>battlePvp?.prepareRanked(ladder,format,label),
@@ -4707,9 +4884,9 @@ if(typeof document!=='undefined') {
     }))).then(ui=>ui.refresh()).catch(()=>{$('ranked-status').textContent='No se pudo abrir Ranked.'});
   }
   document.addEventListener('trainer-ranked-view',showRanked);
-  if(curView==='ranked')showRanked();
   let socialUi;
   function showSocial(){
+    if(startingSession)return;
     void (socialUi??=import('./assets/social.mjs?v=20d').then(({setupSocial})=>setupSocial(client,{
       visible:()=>curView==='social',league:()=>view('trainer'),open:code=>view('social',code),
       sprite:id=>mini(id),online:()=>battlePvp?.social
@@ -4717,11 +4894,10 @@ if(typeof document!=='undefined') {
   }
   document.addEventListener('trainer-social-view',showSocial);
   const socialLink=/^#\/social(?:\/([a-f0-9]{24}))?$/.exec(location.hash);
-  if(curView==='social')showSocial();
-  else if(socialLink){view('social',socialLink[1]);hideSplash()}
+  if(curView!=='social'&&socialLink){view('social',socialLink[1]);hideSplash()}
   trainerBattleTicket=()=>client.authenticated?client.battleTicket().then(data=>data.ticket):null;
   trainerTournamentTicket=(id,series)=>client.tournamentTicket(id,series);
-  const auth=$('trainer-auth'),profile=$('trainer-profile'),service=$('trainer-service');
+  const auth=$('trainer-auth'),profile=$('trainer-profile'),service=$('trainer-service'),retrySession=$('trainer-session-retry');
   const loginFields=$('trainer-login-fields'),registerFields=$('trainer-register-fields');
   const loginForm=$('trainer-login-form'),registerForm=$('trainer-register-form');
   const loginTab=$('trainer-login-tab'),registerTab=$('trainer-register-tab');
@@ -4781,6 +4957,7 @@ if(typeof document!=='undefined') {
       throw Error('El perfil recibido no es válido.');
     }
     if(!editor){const {createEditor}=await import('./assets/trainer-league.mjs');editor=createEditor(cardForm,previewCard,id=>{if(all[id-1])openModal(id);else toast('La Pokédex está cargando…')})}
+    if(!client.authenticated)return false;
     $('league-activity').textContent='Alta de la cuenta · '+new Date(identity.createdAt).toLocaleDateString('es');
     showCard(identity.card??{displayName:identity.username,avatarPokemon:25,cardTheme:'mar'});
     $('trainer-card-status').textContent='';
@@ -4793,8 +4970,11 @@ if(typeof document!=='undefined') {
     inboxTimer=setInterval(refreshInbox,30_000);
     void refreshInbox();
     if(curView==='social')showSocial();
+    if(curView==='ranked')showRanked();
     if(identity.progressKey)void loadProgress().then(ui=>ui.activate(identity.progressKey,client));
-    service.textContent='Sesión activa en este navegador. Al recargar, tendrás que iniciar sesión de nuevo.';
+    retrySession.hidden=true;
+    service.textContent=client.persistent?'Sesión guardada en este navegador.':'Sesión activa en esta página.';
+    return true;
   }
   const snapshot=()=>({favorites:[...FAV].sort((a,b)=>a-b),teams:structuredClone(TEAMS)});
   const same=(left,right)=>JSON.stringify(left)===JSON.stringify(right);
@@ -5020,6 +5200,37 @@ if(typeof document!=='undefined') {
     }
   }
   let authenticating=false;
+  async function restoreProfile(){
+    if(authenticating||client.authenticated)return;
+    authenticating=true;retrySession.hidden=true;
+    loginFields.disabled=registerFields.disabled=true;
+    service.textContent='Comprobando la sesión…';
+    try{
+      const identity=await client.restore();
+      startingSession=false;
+      if(identity&&await showProfile(identity)){startCloud(identity.library);return}
+      await refreshStatus();
+      if(curView==='ranked')showRanked();
+      if(curView==='social')showSocial();
+    }catch{
+      startingSession=false;
+      await refreshStatus();
+      service.textContent='No se pudo restaurar la sesión. Puedes reintentar cuando vuelva la conexión.';
+      retrySession.hidden=false;
+    }finally{authenticating=false}
+  }
+  async function showExpiredSession(){
+    if(stopCloud()){location.reload();return}
+    profile.hidden=true;auth.hidden=false;showMode('login');
+    if(curView!=='trainer')toast('La sesión de entrenador ha terminado.');
+    await refreshStatus();
+    service.textContent='La sesión ha caducado o se cerró en otra pestaña.';
+  }
+  retrySession.onclick=restoreProfile;
+  window.addEventListener('online',()=>{
+    if(!client.authenticated&&(!retrySession.hidden||!available))void restoreProfile();
+    else void client.flushRevocations();
+  });
   async function submit(form,kind) {
     if(authenticating||client.authenticated)return;
     authenticating=true;
@@ -5030,7 +5241,7 @@ if(typeof document!=='undefined') {
       const identity=kind==='login'
         ? await client.login(values.get('username').trim(),values.get('password'))
         : await client.register(values.get('username').trim(),values.get('password'));
-      form.reset();await showProfile(identity);startCloud(identity.library);
+      form.reset();if(await showProfile(identity))startCloud(identity.library);
     } catch(cause) {
       error.textContent=cause.message||'No se pudo completar la solicitud.';
     } finally {
@@ -5059,7 +5270,7 @@ if(typeof document!=='undefined') {
       service.textContent=message+' '+service.textContent;
     }
   });
-  refreshStatus();
+  void restoreProfile();
 }
 </script>
 </body>
