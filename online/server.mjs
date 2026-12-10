@@ -14,6 +14,7 @@ import {createRanked} from './ranked.mjs';
 import {rankedFormats,rankedSeasons,searchRange} from './ranked-rules.mjs';
 import {simulator,validateRoster} from './competitive.mjs';
 import {canInvite,canMeet,createSocial,socialCode} from './social.mjs';
+import {createTournaments} from './tournaments.mjs';
 
 const MINUTE=60000;
 const matchCommands=new Set(['ready','start','action','lobby']);
@@ -32,6 +33,9 @@ export function createOnlineServer({
   trustAzureClientIp=!!process.env.WEBSITE_INSTANCE_ID && process.env.TRAINER_TRUST_AZURE_CLIENT_IP==='true',
   trainerStore=trainerEnabled ? createCosmosStore() : null,
   rankedSchedule=process.env.RANKED_SEASONS,
+  tournamentsEnabled=process.env.TOURNAMENTS_ENABLED==='true',
+  tournamentOrganizers=process.env.TOURNAMENT_ORGANIZERS,
+  tournamentCodeKey=process.env.TOURNAMENT_CODE_KEY,
   serve=empty
 }={}) {
   check(Number.isInteger(limit) && limit>0,'MAX_WS_CONNECTIONS debe ser un entero positivo.');
@@ -43,11 +47,15 @@ export function createOnlineServer({
   }
   const ranked=trainerAvailable&&createRanked({store:trainerStore,seasons,now});
   const social=trainerAvailable&&createSocial({store:trainerStore,now,presence:friendPresence,onChange:socialChanged});
-  const accounts=ranked&&createTrainerAccounts({store:trainerStore,anonymizeRanked:ranked.anonymize,removeSocial:social.remove});
+  const tournaments=trainerAvailable&&createTournaments({store:trainerStore,social,now,
+    organizers:tournamentOrganizers,codeKey:tournamentCodeKey});
+  const tournamentApi=tournamentsEnabled&&tournaments?.configured?tournaments:null;
+  const accounts=ranked&&createTrainerAccounts({store:trainerStore,anonymizeRanked:ranked.anonymize,removeSocial:social.remove,
+    removeTournaments:tournaments.remove});
   const progression=accounts&&createProgression({store:trainerStore,accounts,now});
   const results=progression&&createProgressionResults(trainerStore);
   const trainer=accounts&&createTrainerApi({
-    accounts,progression,ranked,social,
+    accounts,progression,ranked,social,tournaments:tournamentApi,
     ready:()=>trainerStore.ready(),allowedOrigin:origin,trustHttpsProxy,trustAzureClientIp
   });
   const server=createServer((req,res)=>{
@@ -575,9 +583,16 @@ export function createOnlineServer({
     socket.on('close',()=>{if(p.socket===socket)disconnect(p)});
   });
 
+  let nextTournamentSweep=0,tournamentSweeping=false;
   const timer=setInterval(()=>{
     let changed=matchRanked();
     const time=now();
+    if(tournamentApi&&!tournamentSweeping&&time>=nextTournamentSweep){
+      nextTournamentSweep=time+MINUTE;
+      tournamentSweeping=true;
+      void tournamentApi.sweep().catch(error=>console.error('Cierre de inscripciones:',error.name))
+        .finally(()=>{tournamentSweeping=false});
+    }
     for(const [room,pending] of unsaved)void persistReward(room,pending);
     for(const [room,pending] of rankedPending)void persistRanked(room,pending);
     for(const {host,expires} of codes.values()) if(time>=expires) {

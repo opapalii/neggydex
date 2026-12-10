@@ -27,7 +27,7 @@ export function createTrainerAccounts({
   store,
   now=Date.now,
   sessionMs=SESSION_MS,
-  anonymizeRanked,removeSocial,
+  anonymizeRanked,removeSocial,removeTournaments,
   registrationEnabled=process.env.TRAINER_ALLOW_REGISTRATION==='true'&&process.env.TRAINER_SECURITY_REVIEWED==='true'
 }={}) {
   if(!store) throw new TypeError('Se requiere una capa de persistencia.');
@@ -234,6 +234,7 @@ export function createTrainerAccounts({
         query:'SELECT c.id, c.pk FROM c WHERE c.pk = @pk',
         parameters:[{name:'@pk',value:session.userId}]
       },session.userId);
+      await removeTournaments?.(session.userId,records);
       const accountDocs=records.filter(record=>record.id!=='account');
       for(let offset=0;offset<accountDocs.length;offset+=100) {
         await store.batch(session.userId,accountDocs.slice(offset,offset+100).map(record=>({operationType:'Delete',id:record.id})));
