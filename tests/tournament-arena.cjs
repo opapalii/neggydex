@@ -5,7 +5,7 @@ const {randomUUID} = require('node:crypto');
 const {setTimeout: delay} = require('node:timers/promises');
 const {WebSocket} = require('ws');
 const {MemoryStore} = require('./helpers/memory-store.cjs');
-const {individual, quiet} = require('./helpers/ranked-fixture.cjs');
+const {individual, quiet, names} = require('./helpers/ranked-fixture.cjs');
 
 const origin = 'https://neggy.dev';
 const codeKey = 'tournament-arena-acceptance-test-only';
@@ -21,7 +21,7 @@ async function until(read, predicate, timeout = 6000) {
   assert.fail('Timed out waiting for state: '+JSON.stringify(value));
 }
 
-async function setup(t, count = 3, timings = {}) {
+async function setup(t, count = 3, timings = {}, serveApp = false) {
   const [{createOnlineServer}, {createTrainerAccounts}] = await Promise.all([
     import('../online/server.mjs'), import('../online/accounts.mjs')
   ]);
@@ -43,6 +43,7 @@ async function setup(t, count = 3, timings = {}) {
   async function start() {
     active = createOnlineServer({trainerEnabled: true, trainerStore: store, now, trustHttpsProxy: true,
       tournamentsEnabled: true, tournamentOrganizers: userId(0), tournamentCodeKey: codeKey,
+      ...(serveApp ? {serve: require('../lan/assets.cjs'), origin: req => 'http://'+req.headers.host} : {}),
       tournamentTimings: {tick: 25, poll: 100, heartbeatGap: 8000, verify: 200, between: 150, retry: 30, ...timings}});
     active.listen(0, '127.0.0.1');
     await once(active, 'listening');
@@ -110,7 +111,7 @@ async function setup(t, count = 3, timings = {}) {
     }
     return {tournament, route, first, arena, players, byEntry, bump, wait, checkIn, ticket, use, connect};
   }
-  return {store, http, request, ws, event, userId, stop, start};
+  return {get root() { return root; }, store, http, request, ws, event, userId, stop, start};
 }
 
 function action(connection, state, kind, choice) {
@@ -378,4 +379,34 @@ test('una desconexión durante el guardado del inicio conserva la gracia y el mi
   assert.equal(state.match.id,pending.match.id);
   assert.equal(state.match.revision,0);
   assert.deepEqual(state.tournament.score,[0,0]);
+});
+
+test('dos navegadores abren la Arena desde el ticket y pueden conceder la serie', async t => {
+  const {chromium} = require('playwright');
+  const env = await setup(t, 3, {}, true);
+  const event = await env.event([1, 2], 1);
+  await event.checkIn();
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', args: ['--no-sandbox']});
+  t.after(() => browser.close());
+  const [a, b] = await Promise.all(event.players.map(async player => {
+    const page = await browser.newPage({reducedMotion: 'reduce'});
+    await page.route('https://**/*', route => route.abort());
+    await page.addInitScript(names => localStorage.setItem('neggydex_base_v1', JSON.stringify({t: Date.now(),
+      n: Array.from({length: 1025}, (_, i) => names[i+1] || 'pokemon'+(i+1)),
+      ty: Array.from({length: 1025}, () => ['ground'])})), names);
+    await page.exposeFunction('localTournamentTicket', () => event.ticket(player));
+    await page.goto('http://'+env.root, {waitUntil: 'domcontentloaded'});
+    await page.locator('#t-battle').click();
+    await page.evaluate(() => { PREF.battleStill = true; PREF.battleSpeed = 'instant'; trainerTournamentTicket = localTournamentTicket; });
+    assert.equal(await page.evaluate(({id, series}) => battlePvp.enterTournament(id, series),
+      {id: event.tournament.id, series: event.first.id}), true);
+    await page.locator('.competitive-roster .sw').first().waitFor();
+    assert.equal(await page.locator('#lan-chat').isHidden(), true);
+    return page;
+  }));
+  await a.evaluate(() => battlePvp.concedeTournament());
+  await b.waitForFunction(() => document.querySelector('#lan-status').textContent === 'El cruce ha terminado.');
+  const result = await env.http(0, event.route);
+  assert.equal(result.state, 'completed');
+  assert.equal(result.bracket.rounds[0][0].reason, 'resign');
 });
