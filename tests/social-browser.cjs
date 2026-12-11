@@ -16,7 +16,7 @@ async function openPage(browser,root,{width,theme,path='',seedDex=true}={}){
       'access-control-allow-methods':'GET,POST,DELETE,OPTIONS'};
     if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
     const response=await fetch(root+url.pathname+url.search,{method:request.method(),headers:{
-      'x-forwarded-proto':'https',...(headers.authorization?{authorization:headers.authorization}:{}),
+      origin:root,'x-forwarded-proto':'https',...(headers.authorization?{authorization:headers.authorization}:{}),
       ...(headers['content-type']?{'content-type':headers['content-type']}:{})},body:request.postData()??undefined});
     return route.fulfill({status:response.status,headers:cors,body:await response.text(),contentType:'application/json'});
   });
@@ -49,9 +49,9 @@ async function login(page,username,alias,share=false){
 }
 
 test('Trainer League social connects friends, exposes an opted-in card and opens a battle lobby',async t=>{
-  const {root,request,trainers}=await setup(t,{serve,origin:req=>'http://'+req.headers.host});
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
   t.after(()=>browser.close());
+  const {root,request,trainers}=await setup(t,{serve,origin:req=>'http://'+req.headers.host});
   const [left,right]=await Promise.all([
     openPage(browser,root,{width:1440,theme:'dark'}),openPage(browser,root,{width:390,theme:'light'})
   ]);

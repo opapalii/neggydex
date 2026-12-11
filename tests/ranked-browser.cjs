@@ -25,7 +25,7 @@ async function openPage(browser,root,{width,theme,trainer}){
         'access-control-allow-methods':'GET,POST,DELETE,OPTIONS'};
       if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
       const response=await fetch(root+url.pathname+url.search,{method:request.method(),headers:{
-        'x-forwarded-proto':'https',...(headers.authorization?{authorization:headers.authorization}:{}),
+        origin:root,'x-forwarded-proto':'https',...(headers.authorization?{authorization:headers.authorization}:{}),
         ...(headers['content-type']?{'content-type':headers['content-type']}:{})},body:request.postData()??undefined});
       return route.fulfill({status:response.status,headers:cors,body:await response.text(),contentType:'application/json'});
     }
