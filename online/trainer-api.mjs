@@ -100,19 +100,21 @@ export function createTrainerApi({
   }
   return async(req,res)=>{
     const origin=req.headers.origin;
-    if(origin&&origin!==allowedOrigin) return json(res,403,{error:'Origen no permitido.'});
+    const expectedOrigin=typeof allowedOrigin==='function'?allowedOrigin(req):allowedOrigin;
+    const allowedBrowserOrigin=typeof expectedOrigin==='string'&&origin===expectedOrigin;
+    if(origin&&!allowedBrowserOrigin) return json(res,403,{error:'Origen no permitido.'});
     if(requireHttps&&req.socket?.encrypted!==true&&!(trustHttpsProxy&&req.headers['x-forwarded-proto']==='https')) {
       return json(res,426,{error:'La API requiere HTTPS.'});
     }
-    if(origin===allowedOrigin) {
-      res.setHeader('Access-Control-Allow-Origin',allowedOrigin);
+    if(allowedBrowserOrigin) {
+      res.setHeader('Access-Control-Allow-Origin',expectedOrigin);
       res.setHeader('Vary','Origin');
       res.setHeader('Access-Control-Expose-Headers','Retry-After');
     }
     if(req.method==='OPTIONS') {
-      if(origin!==allowedOrigin) return json(res,403,{error:'Origen no permitido.'});
+      if(!allowedBrowserOrigin) return json(res,403,{error:'Origen no permitido.'});
       res.writeHead(204,{
-        'Access-Control-Allow-Origin':allowedOrigin,
+        'Access-Control-Allow-Origin':expectedOrigin,
         'Access-Control-Allow-Methods':'GET, POST, DELETE, OPTIONS',
         'Access-Control-Allow-Headers':'Authorization, Content-Type',
         'Access-Control-Max-Age':'600',
@@ -137,14 +139,14 @@ export function createTrainerApi({
         if(!accounts.registrationEnabled) return json(res,403,{error:'El registro público está desactivado.'});
         if(rateLimited(req,'register')||rateLimited(null,'register-total',30)) return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
         const body=await readJson(req);
-        if(body.browserKey!==undefined&&origin!==allowedOrigin)throw new TrainerError(403,'Origen no permitido.');
+        if(body.browserKey!==undefined&&!allowedBrowserOrigin)throw new TrainerError(403,'Origen no permitido.');
         const result=await passwordWork(()=>accounts.register(body.username,body.password,body.browserKey));
         return json(res,201,result.session);
       }
       if(path==='/api/trainer/auth/login'&&req.method==='POST') {
         if(rateLimited(req,'login')) return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
         const body=await readJson(req);
-        if(body.browserKey!==undefined&&origin!==allowedOrigin)throw new TrainerError(403,'Origen no permitido.');
+        if(body.browserKey!==undefined&&!allowedBrowserOrigin)throw new TrainerError(403,'Origen no permitido.');
         if(typeof body.username==='string'&&/^[a-zA-Z0-9_-]{3,24}$/.test(body.username)&&
           rateLimited(null,'login:'+body.username.toLowerCase(),20)){
           return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
@@ -153,7 +155,7 @@ export function createTrainerApi({
         return json(res,200,result.session);
       }
       if(req.method==='POST'&&path.startsWith('/api/trainer/auth/session/')) {
-        if(origin!==allowedOrigin)throw new TrainerError(403,'Origen no permitido.');
+        if(!allowedBrowserOrigin)throw new TrainerError(403,'Origen no permitido.');
         if(rateLimited(req,'browser-session',120,60000))throw new TrainerError(429,'Demasiadas renovaciones de sesión.');
         const {id,nonce,proof}=await readJson(req,1024);
         switch(path.slice('/api/trainer/auth/session/'.length)) {
