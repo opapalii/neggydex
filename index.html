@@ -2013,7 +2013,7 @@ async function loadNames(){
   c:pokemon_v2_movename(where:{language_id:{_eq:7}},limit:4000){name pokemon_v2_move{name power accuracy pp priority pokemon_v2_type{name} pokemon_v2_movedamageclass{name}}}}`;
   try{const c=JSON.parse(localStorage.getItem('neggydex_es_v1')||'null');if(c&&Date.now()-c.t<12096e5&&c.move&&Object.keys(c.move).length>100){ES.mon=c.mon;ES.abi=c.abi;ES.move=c.move;gqlOk=true;return}}catch(e){}
   try{
-    const r=await fetch(GQL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q})});
+    const r=await fetch(GQL,{signal:AbortSignal.timeout(10000),method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q})});
     const d=(await r.json()).data;
     d.a.forEach(x=>ES.mon[x.pokemon_species_id]=x.name);
     d.b.forEach(x=>{if(x.pokemon_v2_ability)ES.abi[x.pokemon_v2_ability.name]=x.name});
@@ -2168,11 +2168,19 @@ $('top').onclick=()=>scrollTo({top:0});
 let all=[],list=[],typeFilter=null,genF=null;
 const GENS=[['I','Kanto',1,151],['II','Johto',152,251],['III','Hoenn',252,386],['IV','Sinnoh',387,493],['V','Teselia',494,649],['VI','Kalos',650,721],['VII','Alola',722,809],['VIII','Galar',810,905],['IX','Paldea',906,1025]];
 const cache={};
-const monRequests=new Map();
+// Las fichas y los juegos comparten peticiones en curso. Los fallos admiten reintento.
+const monRequests=new Map(),speciesRequests=new Map();
+function dexRequest(requests,path){
+  if(!requests.has(path)){
+    const pending=fetchDexJSON(API+path).catch(error=>{requests.delete(path);throw error});
+    requests.set(path,pending);
+  }
+  return requests.get(path);
+}
+const getSpecies=id=>dexRequest(speciesRequests,'pokemon-species/'+id);
 function getMon(id){
   if(cache[id])return Promise.resolve(cache[id]);
-  if(!monRequests.has(id))monRequests.set(id,fetchDexJSON(API+'pokemon/'+id).then(m=>cache[id]=m).finally(()=>monRequests.delete(id)));
-  return monRequests.get(id);
+  return dexRequest(monRequests,'pokemon/'+id).then(m=>cache[id]=m);
 }
 const mon1=p=>p.types[0]||'normal';
 
@@ -2197,7 +2205,11 @@ async function fetchDexJSON(url){
   const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),10000);
   try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw new Error("HTTP "+response.status);return await response.json()}finally{clearTimeout(timer)}
 }
-function validBase(c){return c&&Array.isArray(c.n)&&c.n.length===1025&&c.n.every(n=>typeof n==="string"&&n.length)&&Array.isArray(c.ty)&&c.ty.length===1025&&c.ty.every(t=>Array.isArray(t)&&t.every(x=>typeof x==="string"))&&Number.isFinite(c.t)}
+function validBase(c){
+  return Number.isFinite(c?.t)&&Array.isArray(c.n)&&c.n.length===1025&&
+    c.n.every(n=>typeof n==='string'&&/^[a-z0-9-]{1,60}$/i.test(n))&&
+    Array.isArray(c.ty)&&c.ty.length===1025&&c.ty.every(t=>Array.isArray(t)&&t.length<=2&&t.every(x=>Object.hasOwn(TYPES,x)));
+}
 let dexLoading=false,dexInitialized=false;
 async function loadDex(){
   if(dexLoading)return;dexLoading=true;
@@ -2238,9 +2250,11 @@ function addDexRetry(status){
   const button=document.createElement('button');button.className='btn alt';button.textContent='Reintentar';button.onclick=loadDex;status.append(' ',button);
 }
 /* Los nombres en español llegan después y se cambian sin volver a pintar las imágenes */
+let namesReady;
 async function initNames(){
-  await loadNames();let mv=null;if(!gqlOk)mv=await fetch(API+'move?limit=2000').then(r=>r.json()).catch(()=>null);
-  if(!gqlOk&&mv)mv.results.forEach(m=>{ES.move[m.name]={n:pretty(m.name),p:null,t:null,c:null}});
+  namesReady??=loadNames().then(()=>gqlOk?null:fetchDexJSON(API+'move?limit=2000').catch(()=>null));
+  const mv=await namesReady;
+  if(!gqlOk&&Array.isArray(mv?.results))mv.results.forEach(m=>{ES.move[m.name]={n:pretty(m.name),p:null,t:null,c:null}});
   MOVES=Object.entries(ES.move).map(([slug,o])=>({slug,...o,k:norm(o.n)+'|'+slug})).sort((a,b)=>a.n.localeCompare(b.n,'es'));
   MOVESD=MOVES.filter(m=>m.c!=='status');
   MOVESB=MOVES.filter(m=>!EXCL.has(m.slug)&&(m.c===null||(m.c!=='status'&&m.p>0)||STATUS_OK.has(m.slug)));
@@ -2248,7 +2262,7 @@ async function initNames(){
   document.querySelectorAll('.card').forEach(c=>{c.querySelector('h3').textContent=all[c.dataset.id-1].es});
   if($('q').value.trim()||(PREF.sort&&PREF.sort!=='id'))applyFilter();
   renderTeam();btRender();dailyCard();
-  if(learnContext?.id===modalId&&$('learnset')?.open)renderLearnset(modalId);
+  if(learnContext?.id===modalId&&learnContext.source===CF.form&&$('learnset')?.open)renderLearnset(modalId);
 }
 function toggleType(t,el){
   const on=typeFilter!==t;
@@ -2380,23 +2394,14 @@ function renderLearnset(id){
   const validGroups=allGroups.filter(g=>generation==='all'||String(g.generationId)===generation);
   const previousGame=body.querySelector('#learn-game')?.value||'all';
   const gameOptions='<option value="all">Todos los juegos</option>'+validGroups.map(g=>`<option value="${esc(g.name)}" ${g.name===previousGame?'selected':''}>${esc(g.label)}</option>`).join('');
-  const selectedGame=validGroups.some(g=>g.name===previousGame)?previousGame:'all';
   const methods=[['all','Todos'],...Object.entries(LEARN_METHODS)];
-  const entries=new Map();
-  ctx.records.filter(r=>(method==='all'||r.method===method)&&(generation==='all'||ctx.groupByName.get(r.group)?.generationId===+generation)&&(selectedGame==='all'||r.group===selectedGame)).forEach(r=>{
-    const key=r.slug+'|'+r.method,entry=entries.get(key)||{slug:r.slug,method:r.method,levels:new Set(),games:new Set()};
-    if(r.level)entry.levels.add(r.level);
-    entry.games.add(ctx.groupByName.get(r.group)?.label||r.group);
-    entries.set(key,entry);
-  });
-  const rows=[...entries.values()].sort((a,b)=>(ES.move[a.slug]?.n||pretty(a.slug)).localeCompare(ES.move[b.slug]?.n||pretty(b.slug),'es'));
   body.innerHTML=`<div class="learn-filters"><label>Generación<select id="learn-generation">${genOptions}</select></label><label>Juego<select id="learn-game">${gameOptions}</select></label></div>
     <div class="learn-methods" role="group" aria-label="Método de aprendizaje">${methods.map(([key,label])=>`<button type="button" class="learn-method ${method===key?'on':''}" data-method="${key}" aria-pressed="${method===key}">${label}</button>`).join('')}</div>
-    <ul class="learn-moves">${rows.map(r=>{const levels=[...r.levels].sort((a,b)=>a-b),games=[...r.games],gameText=games.length>2?`${games.slice(0,2).join(', ')} y ${games.length-2} más`:games.join(', ');return `<li><strong>${esc(ES.move[r.slug]?.n||pretty(r.slug))}</strong><span class="learn-kind">${LEARN_METHODS[r.method]}${r.method==='level-up'&&levels.length?' · Nv. '+levels.join(', '):''}</span><small>${esc(gameText)}</small></li>`}).join('')||'<li class="none">No hay movimientos oficiales con estos filtros.</li>'}</ul>
-    <small class="learn-count">${rows.length} movimiento${rows.length===1?'':'s'} · datos oficiales de PokéAPI</small>`;
+    <ul class="learn-moves"></ul><small class="learn-count" role="status"></small>`;
+  renderLearnRows(id);
   const genSelect=body.querySelector('#learn-generation'),gameSelect=body.querySelector('#learn-game');
-  genSelect.onchange=()=>renderLearnset(id);
-  gameSelect.onchange=()=>renderLearnset(id);
+  genSelect.onchange=()=>{renderLearnset(id);$('learn-generation').focus({preventScroll:true})};
+  gameSelect.onchange=()=>renderLearnRows(id);
   body.querySelectorAll('.learn-method').forEach(button=>button.onclick=()=>{
     body.querySelectorAll('.learn-method').forEach(item=>{const active=item===button;item.classList.toggle('on',active);item.setAttribute('aria-pressed',String(active))});
     renderLearnRows(id);
@@ -2418,10 +2423,11 @@ function renderLearnRows(id){
 async function loadLearnset(id){
   const section=$('learnset'),body=$('learnset-body');
   if(!section?.open||!body||modalId!==id)return;
-  if(learnContext?.id===id){renderLearnset(id);return}
+  const source=CF.form;
+  if(learnContext?.id===id&&learnContext.source===source){renderLearnset(id);return}
   body.innerHTML='<div class="none">Cargando movimientos y juegos oficiales…</div>';
   try{
-    const records=moveLearnRecords(await getMon(id));
+    const records=moveLearnRecords(source?FC[source]:await getMon(id));
     if(!records.length){body.innerHTML='<div class="none">PokéAPI no registra estos métodos de aprendizaje para este Pokémon.</div>';return}
     const distinct=[...new Map(records.map(r=>[r.url,{name:r.group,url:r.url}])).values()];
     const groups=(await Promise.all(distinct.map(async group=>{
@@ -2429,12 +2435,12 @@ async function loadLearnset(id){
       if(!GENS[generationId-1])return null;
       return{name:data.name,generationId,label:data.names?.find(n=>n.language?.name==='es')?.name||VERSION_GROUP_LABELS[data.name]||pretty(data.name)};
     }))).filter(Boolean);
-    if(modalId!==id||!section.open)return;
+    if(modalId!==id||!section.open||!section.isConnected||source!==CF.form)return;
     const groupByName=new Map(groups.map(g=>[g.name,g]));
-    learnContext={id,records:records.filter(r=>groupByName.has(r.group)),groups,groupByName};
+    learnContext={id,source,records:records.filter(r=>groupByName.has(r.group)),groups,groupByName};
     renderLearnset(id);
   }catch(error){
-    if(modalId===id&&section.open)body.innerHTML='<div class="none">No se pudieron cargar las generaciones y juegos oficiales.<br><button class="btn alt" onclick="loadLearnset('+id+')">Reintentar movimientos</button></div>';
+    if(modalId===id&&section.open&&source===CF.form)body.innerHTML='<div class="none">No se pudieron cargar las generaciones y juegos oficiales.<br><button class="btn alt" onclick="loadLearnset('+id+')">Reintentar movimientos</button></div>';
   }
 }
 /* Sprites animados pixel art estilo Blanco/Negro (Pokémon Showdown "gen5ani": 2D, sin modelos 3D).
@@ -2498,7 +2504,10 @@ async function openModal(id){
   clearTimeout(closeTm);$('ov').classList.remove('closing');$('md').scrollTop=0;$('ov').style.display='flex';document.body.style.overflow='hidden';
   document.querySelectorAll('main,#hd').forEach(el=>el.inert=true);
   $('md').querySelector('.x').focus({preventScroll:true});showSprite(id,false);
-  try{const m=await getMon(id);if(modalId===id){$('mbody').innerHTML=bodyHTML(m,tys);trackProgress('dex:'+id)}}
+  try{const m=await getMon(id);if(modalId===id){
+    $('mbody').innerHTML=bodyHTML(m,tys);trackProgress('dex:'+id);
+    getSpecies(id).then(sp=>{if(modalId===id)setForms(id,sp)}).catch(()=>{});
+  }}
   catch(e){if(modalId===id)$('mbody').innerHTML='<div class="none">No se pudieron cargar los datos. Comprueba tu conexión.<br><button class="btn alt" onclick="openModal('+id+')">Reintentar ficha</button></div>'}
 }
 let closeTm,modalTrigger;
@@ -2661,10 +2670,12 @@ function evoHTML(root,cur){
 async function loadEvo(id){
   const box=$('evo');if(!box)return;
   try{
-    const sp=await (await fetch(API+'pokemon-species/'+id)).json();if(modalId!==id)return;setForms(id,sp);
-    const u=sp.evolution_chain.url,ch=chainCache[u]||(chainCache[u]=await (await fetch(u)).json());
-    if(modalId===id&&$('evo'))$('evo').innerHTML=evoHTML(ch.chain,id);
-  }catch(e){if(modalId===id&&$('evo'))$('evo').innerHTML='<div class="none">No se pudo cargar la evolución. <button class="btn alt" onclick="loadEvo('+id+')">Reintentar evolución</button></div>'}
+    const sp=await getSpecies(id);if(box!==$('evo')||modalId!==id)return;setForms(id,sp);
+    const u=sp.evolution_chain.url;
+    if(!/^https:\/\/pokeapi\.co\/api\/v2\/evolution-chain\/\d+\/?$/.test(u))throw Error('Cadena de evolución no válida');
+    const ch=chainCache[u]||(chainCache[u]=await fetchDexJSON(u));
+    if(modalId===id&&box===$('evo'))box.innerHTML=evoHTML(ch.chain,id);
+  }catch(e){if(modalId===id&&box===$('evo'))box.innerHTML='<div class="none">No se pudo cargar la evolución. <button class="btn alt" onclick="loadEvo('+id+')">Reintentar evolución</button></div>'}
 }
 
 /* ---------- Constructor de equipos ---------- */
@@ -3876,7 +3887,7 @@ function wShare(){
 const GG={id:0,sec:null,list:[],info:{},over:false,busy:false,hints:0};
 async function gInfo(id){
   if(GG.info[id])return GG.info[id];
-  const [d,sp]=await Promise.all([getMon(id),fetch(API+'pokemon-species/'+id).then(r=>r.json())]);
+  const [d,sp]=await Promise.all([getMon(id),getSpecies(id)]);
   const st=Object.fromEntries(d.stats.map(x=>[x.stat.name,x.base_stat]));
   return GG.info[id]={id,types:all[id-1].types,gen:GENS.findIndex(g=>id>=g[2]&&id<=g[3]),starter:STARTERS.has(id),legend:!!(sp.is_legendary||sp.is_mythical),color:sp.color?sp.color.name:'?',evo:!!sp.evolves_from_species,h:d.height/10,w:d.weight/10,bst:Object.values(st).reduce((a,b)=>a+b,0),best:Object.entries(st).sort((a,b)=>b[1]-a[1])[0][0]};
 }
@@ -4040,7 +4051,14 @@ function sceneURL(p){const habitat=habitats[p.types[0]];if(habitat)return 'asset
    ========================================================================== */
 const PREF_K='neggydex_prefs_v1',FAV_K='neggydex_fav_v1';
 const PREF=(()=>{try{return JSON.parse(localStorage.getItem(PREF_K)||'{}')}catch(e){return{}}})();
-let FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem(FAV_K)||'[]')}catch(e){return[]}})());
+function readFavorites(){
+  try{
+    const ids=JSON.parse(localStorage.getItem(FAV_K));
+    if(Array.isArray(ids))return new Set(ids.filter(id=>Number.isInteger(id)&&id>=1&&id<=1025));
+  }catch{}
+  return new Set();
+}
+let FAV=readFavorites();
 let favOnly=false;
 const vendorLoads=new Map();
 function loadVendor(file){
@@ -4142,6 +4160,7 @@ function routeHash(){
 }
 /* Flechas ← → para pasar de un Pokémon al siguiente en la ficha */
 addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.target.closest?.('input,select,textarea,[role=tablist]'))return;
   const o=$('ov');if(!o||o.style.display!=='flex'||o.classList.contains('closing')||modalId<1)return;
   if(e.key==='ArrowRight'&&modalId<all.length)openModal(modalId+1);
   else if(e.key==='ArrowLeft'&&modalId>1)openModal(modalId-1);
@@ -4181,7 +4200,7 @@ const genOf=p=>{const i=GENS.findIndex(g=>p.id>=g[2]&&p.id<=g[3]);return 'Gen '+
 const XM={
   e:{max:5,intro:'Te leeré lo que dice la Pokédex, pero sin decir su nombre. Cada fallo me deja contarte algo más.',
     async prep(p){
-      const sp=await (await fetch(API+'pokemon-species/'+p.id)).json();
+      const sp=await getSpecies(p.id);
       const pick=l=>sp.flavor_text_entries.filter(e=>e.language.name===l).map(e=>e.flavor_text.replace(/[\n\f\r]+/g,' ').replace(/\s+/g,' ').trim());
       let t=[...new Set(pick('es'))];if(t.length<2)t=[...new Set([...t,...pick('en')])];
       const names=[p.es,p.name.replace(/-/g,' '),p.name],cens=s=>names.reduce((a,n)=>a.replace(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),'█████'),s);
@@ -4530,28 +4549,32 @@ function renderChips(id){
   $('fchips').innerHTML='<button class="'+(CF.form?'':'on')+'" onclick="fSelect(\'\',this)">'+(FD[id]||'Base')+'</button>'+v.map(n=>'<button class="'+(CF.form===n?'on':'')+'" onclick="fSelect(\''+n+'\',this)">'+ic(n)+sufLabel(sufOf(n,id))+'</button>').join('');
   $('fchips').hidden=false;
 }
-/* Todas las formas que lista PokeAPI (menos las cosméticas) + sondeo de las Mega que falten (Mega, X, Y y Z) */
+/* Solo formas registradas en las variedades de esta especie. */
 function setForms(id,sp){
   const bad=/-(cap|starter|totem|cosplay|rock-star|belle|pop-star|phd|libre|busted|disguised|totem-alola|totem-disguised)$/;
   const vs=sp.varieties||[],def=(vs.find(x=>x.is_default)||{pokemon:{name:''}}).pokemon.name,base=all[id-1].name;
   FD[id]=def&&def!==base?sufLabel(sufOf(def,id)):'';
-  const v=vs.filter(x=>!x.is_default).map(x=>x.pokemon.name).filter(n=>!bad.test(n));
+  const v=vs.filter(x=>!x.is_default).map(x=>x.pokemon.name).filter(n=>/^[a-z0-9-]{1,80}$/.test(n)&&!bad.test(n));
   FM[id]=v;renderChips(id);
-  if(!MEGA_IDS.has(id))return;
-  const have=new Set(v);
-  Promise.all(['-mega','-mega-x','-mega-y','-mega-z'].map(x=>base+x).filter(n=>!have.has(n)).map(n=>FC[n]?Promise.resolve(n):fetch(API+'pokemon/'+n).then(r=>r.ok?r.json():null).then(j=>{if(j){FC[n]=j;return n}return null}).catch(()=>null)))
-    .then(r=>{const add=r.filter(Boolean);if(add.length){FM[id]=[...v,...add];renderChips(id)}});
+
 }
 function applyForm(m,tys,label,fid){
+  if($('learnset')?.open)loadLearnset(modalId);
   $('mh-name').textContent=label;$('mh-types').innerHTML=tys.map(badge).join('');
   $('detail-0').innerHTML=infoHTML(m);$('mstats').innerHTML=statsHTML(m);$('mweak').innerHTML=weakHTML(tys);
   const head=document.querySelector('.mh');head.dataset.t=tys[0]||'normal';head.dataset.t2=tys[1]||'';const sc=sceneURL({id:fid||modalId,types:tys});head.style.setProperty('--scene',sc?"url('"+sc+"')":'none');
 }
 async function fSelect(n,btn){
-  const id=modalId;document.querySelectorAll('#fchips button').forEach(b=>b.classList.toggle('on',b===btn));CF.form=n;
-  if(!n){const m=cache[id]||await getMon(id),p=all[id-1];applyForm(m,p.types,p.es,0);showSprite(id,!!CF.shiny);return}
+  const id=modalId;if(n&&!FM[id]?.includes(n))return;document.querySelectorAll('#fchips button').forEach(b=>b.classList.toggle('on',b===btn));CF.form=n;
+  if(!n){const m=cache[id]||await getMon(id),p=all[id-1];if(modalId!==id||CF.form)return;applyForm(m,p.types,p.es,0);showSprite(id,!!CF.shiny);return}
   let f=FC[n];
-  if(!f){try{f=FC[n]=await (await fetch(API+'pokemon/'+n)).json()}catch(e){toast('No se pudo cargar esa forma');return}}
+  if(!f){
+    try{f=FC[n]=await dexRequest(monRequests,'pokemon/'+n)}
+    catch{
+      if(modalId===id&&CF.form===n){CF.form='';renderChips(id);await fSelect('',$('fchips').firstElementChild);toast('No se pudo cargar esa forma. Se muestra la base.')}
+      return;
+    }
+  }
   if(modalId!==id||CF.form!==n)return;
   applyForm(f,f.types.map(t=>t.type.name),fLabel(n,id),f.id);fSprite($('spr'),f,!!CF.shiny);
 }
