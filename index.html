@@ -1728,17 +1728,18 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <section class="view on" id="v-dex">
   <div class="marea-device"><div class="marea-cap"><i aria-hidden="true"></i><b aria-hidden="true">● ● ●</b><h1>Pokédex Marea</h1></div>
   <div class="marea-wings">
-  <div class="marea-index">  <div class="catalog-heading"><div><h2>Explora la Pokédex</h2><p>Encuentra a tu próximo compañero.</p></div><div class="catalog-count" id="count"></div></div>
+  <div class="marea-index">  <div class="catalog-heading"><div><h2>Explora la Pokédex</h2><p>Encuentra a tu próximo compañero.</p></div><div class="catalog-count" role="status" id="count"></div></div>
   <div class="search" id="sb">
     <div class="sbox">
       <svg class="sicon" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
-      <input id="q" type="search" placeholder="Busca por nombre, número, tipo o generación" autocomplete="off" spellcheck="false" aria-label="Buscar Pokémon">
+      <input id="q" type="search" placeholder="Nombre, nº, tipo o región" autocomplete="off" spellcheck="false" aria-label="Buscar Pokémon">
       <button class="sclear" id="qclear" hidden aria-label="Borrar búsqueda">×</button><kbd title="Pulsa / para buscar">/</kbd>
     </div>
     <details class="dex-filters"><summary>Filtros de región, tipo y favoritos</summary><div class="filter-row"><span>REGIÓN</span><div class="chips gens" id="gens"></div></div>
     <div class="filter-row"><span>TIPO</span><div class="chips" id="chips"></div></div>
-    </details><div class="catalog-controls"><button id="clear-filters">Limpiar filtros</button><button id="compact" aria-pressed="false">Vista compacta</button><label class="sortl">Ordenar <select id="sortSel"><option value="id">Nº Pokédex</option><option value="az">Nombre A–Z</option><option value="za">Nombre Z–A</option><option value="fav">Favoritos primero</option><option value="type">Por tipo</option></select></label></div>
+    </details><div class="catalog-controls"><button id="clear-filters">Limpiar filtros</button><button id="compact" aria-pressed="false">Vista compacta</button><label class="sortl">Ordenar <select id="sortSel"><option value="id">Nº Pokédex</option><option value="desc">Nº descendente</option><option value="dual">Dos tipos primero</option><option value="az">Nombre A–Z</option><option value="za">Nombre Z–A</option><option value="fav">Favoritos primero</option><option value="type">Por tipo</option></select></label></div>
   </div>
+  <div id="dex-pin" hidden><span></span><button type="button" class="btn alt" id="clear-pin">Quitar</button></div>
   <div id="visor-indice" aria-label="Primeras fichas del índice"></div></div>
   <div class="marea-monitor"><div class="daily" id="daily" role="button" tabindex="0" aria-label="Pokémon del día"></div><div class="hmsg" id="hero"></div></div>
   </div></div>
@@ -1749,6 +1750,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
     </div>
   <div id="dex-status" role="status" aria-live="polite"></div>
   <div class="grid" id="grid" aria-busy="true"></div>
+  <button type="button" id="more-dex" class="btn alt" hidden>Mostrar más especies</button>
   <section class="seo-about" aria-labelledby="seo-about-title">
     <h2 id="seo-about-title">Pokédex y herramientas Pokémon en un solo lugar</h2>
     <p>NeggyDex es una Pokédex online en español para explorar Pokémon y consultar información de cada especie. Busca por nombre o número, filtra por tipo o generación y revisa estadísticas, habilidades y otros datos de cada Pokémon.</p>
@@ -2133,7 +2135,9 @@ function keepMainFocusVisible(target){
 document.querySelector('main').addEventListener('focusin',({target})=>keepMainFocusVisible(target));
 /* Clic en el logo: vuelve al menú principal (Pokédex) */
 function resetDexFilters(){
-  if(typeFilter||genF!==null||favOnly||$('q').value){favOnly=false;document.querySelectorAll('.fchip').forEach(c=>c.classList.remove('on'));$('q').value='';$('qclear').hidden=true;typeFilter=null;genF=null;document.querySelectorAll('.gchip').forEach(c=>c.classList.remove('on'));document.querySelectorAll('.chip').forEach(c=>{c.classList.remove('on');c.style.background=''});applyFilter()}
+  favOnly=false;typeFilters.clear();genF=null;
+  $('q').value='';$('qclear').hidden=true;
+  applyFilter();
 }
 function goHome(){
   closeModal();
@@ -2164,8 +2168,9 @@ addEventListener('scroll',()=>{
 },{passive:true});
 $('top').onclick=()=>scrollTo({top:0});
 
-/* ---------- Pokédex (la lista se pinta de golpe: no hay que pedir datos por cada Pokémon) ---------- */
-let all=[],list=[],typeFilter=null,genF=null;
+/* ---------- Pokédex ---------- */
+let all=[],list=[],genF=null;
+const typeFilters=new Set();
 const GENS=[['I','Kanto',1,151],['II','Johto',152,251],['III','Hoenn',252,386],['IV','Sinnoh',387,493],['V','Teselia',494,649],['VI','Kalos',650,721],['VII','Alola',722,809],['VIII','Galar',810,905],['IX','Paldea',906,1025]];
 const cache={};
 // Las fichas y los juegos comparten peticiones en curso. Los fallos admiten reintento.
@@ -2187,12 +2192,12 @@ const mon1=p=>p.types[0]||'normal';
 async function init(){
   Object.keys(TYPES).forEach(t=>{
     const c=document.createElement('button');c.className='chip';c.innerHTML=`<i class="dot" style="background:linear-gradient(135deg,${tl(t)},${td(t)})"></i>${tn(t)}`;
-    c.onclick=()=>toggleType(t,c);$('chips').appendChild(c);
+    c.dataset.type=t;c.onclick=()=>toggleType(t);$('chips').appendChild(c);
     $('mv-type').insertAdjacentHTML('beforeend',`<option value="${t}">${tn(t)}</option>`);
   });
   GENS.forEach((g,i)=>{const c=document.createElement('button');c.className='gchip';c.innerHTML='<b>'+g[0]+'</b>'+g[1];
-    c.onclick=()=>{genF=genF===i?null:i;document.querySelectorAll('.gchip').forEach((x,j)=>x.classList.toggle('on',j===genF));applyFilter()};$('gens').appendChild(c)});
-  {const fc=document.createElement('button');fc.className='fchip';fc.innerHTML='<b>★</b>Favoritos';fc.onclick=()=>{favOnly=!favOnly;fc.classList.toggle('on',favOnly);applyFilter()};$('gens').insertBefore(fc,$('gens').firstChild)}
+    c.onclick=()=>{genF=genF===i?null:i;applyFilter()};$('gens').appendChild(c)});
+  {const fc=document.createElement('button');fc.className='fchip';fc.innerHTML='<b>★</b>Favoritos';fc.onclick=()=>{favOnly=!favOnly;applyFilter()};$('gens').insertBefore(fc,$('gens').firstChild)}
   attach($('a-name'),q=>rank(all,q),m=>`<img src="${mini(m.id)}" alt="" loading="lazy"><span class="on">${m.es}</span><span class="oid">#${String(m.id).padStart(4,'0')}</span>`,m=>m.es,m=>{$('a-name').value=m.es;pickMon('a',m.id)});
   attach($('d-name'),q=>rank(all,q),m=>`<img src="${mini(m.id)}" alt="" loading="lazy"><span class="on">${m.es}</span><span class="oid">#${String(m.id).padStart(4,'0')}</span>`,m=>m.es,m=>{$('d-name').value=m.es;pickMon('d',m.id)});
   attach($('mv-name'),q=>rank(MOVESD,q,3000),m=>`<span class="mvn">${m.n}</span>${m.t?badge(m.t):''}<span class="mvc">${m.c?CAT[m.c]:''}${m.c&&m.c!=='status'?' · '+(m.p||'—'):''}</span>`,m=>m.n,m=>{$('mv-name').value=m.n;pickMove(m.slug)});
@@ -2218,7 +2223,7 @@ async function loadDex(){
   let saved=null;try{const c=JSON.parse(localStorage.getItem("neggydex_base_v1")||"null");if(validBase(c))saved=c}catch(e){}
   let shown=false;
   const showBase=base=>{
-    all=base.n.map((name,i)=>({name,id:i+1,key:name.replace(/[^a-z0-9]/g,''),es:pretty(name),types:base.ty[i].slice(),k:name+'|'+(i+1)}));
+    all=base.n.map((name,i)=>({name,id:i+1,key:name.replace(/[^a-z0-9]/g,''),es:pretty(name),types:base.ty[i].slice(),k:dexKey(i+1,name,base.ty[i])}));
     applyFilter();dailyCard();
     if(!dexInitialized){dexInitialized=true;try{routeHash()}catch(e){}renderTeam();btRender();initNames()}
     else if(shown)initNames();
@@ -2258,17 +2263,19 @@ async function initNames(){
   MOVES=Object.entries(ES.move).map(([slug,o])=>({slug,...o,k:norm(o.n)+'|'+slug})).sort((a,b)=>a.n.localeCompare(b.n,'es'));
   MOVESD=MOVES.filter(m=>m.c!=='status');
   MOVESB=MOVES.filter(m=>!EXCL.has(m.slug)&&(m.c===null||(m.c!=='status'&&m.p>0)||STATUS_OK.has(m.slug)));
-  all.forEach(p=>{const gi=GENS.findIndex(g=>p.id>=g[2]&&p.id<=g[3]);p.es=monName(p.id,p.name);p.k=norm(p.es)+'|'+p.name+'|'+p.id+'|'+p.types.map(t=>norm(tn(t))).join(' ')+'|gen'+(gi+1)+'|'+norm(GENS[gi][1])});
-  document.querySelectorAll('.card').forEach(c=>{c.querySelector('h3').textContent=all[c.dataset.id-1].es});
+  all.forEach(p=>{p.es=monName(p.id,p.name);p.k=dexKey(p.id,p.name,p.types)});
+  document.querySelectorAll('#grid .card').forEach(c=>{c.querySelector('h3').textContent=all[c.dataset.id-1].es});
+  document.querySelectorAll('#visor-indice b').forEach((b,i)=>b.textContent=list[i].es);
   if($('q').value.trim()||(PREF.sort&&PREF.sort!=='id'))applyFilter();
   renderTeam();btRender();dailyCard();
   if(learnContext?.id===modalId&&learnContext.source===CF.form&&$('learnset')?.open)renderLearnset(modalId);
 }
-function toggleType(t,el){
-  const on=typeFilter!==t;
-  document.querySelectorAll('.chip').forEach(c=>{c.classList.remove('on');c.style.background=''});
-  typeFilter=on?t:null;
-  if(on){el.classList.add('on');el.style.background=`linear-gradient(135deg,${tc(t)},${td(t)})`}
+function toggleType(t){
+  if(typeFilters.has(t))typeFilters.delete(t);
+  else{
+    if(typeFilters.size===2)typeFilters.delete(typeFilters.values().next().value);
+    typeFilters.add(t);
+  }
   applyFilter();
 }
 /* Sprite de tarjeta: estilo Blanco/Negro (todos los Pokémon). Si una fuente falla se prueba la siguiente */
@@ -2289,9 +2296,41 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{
   const c=e.target;io.unobserve(c);c.classList.add('in');
   setTimeout(()=>c.classList.remove('rv','in'),1000);
 }),{rootMargin:'0px 0px -6% 0px'});
+function dexKey(id,name,types){
+  const gi=GENS.findIndex(g=>id>=g[2]&&id<=g[3]);
+  return norm([monName(id,name),name,name.replaceAll('-',''),...types,...types.map(tn),'gen'+(gi+1),GENS[gi][1]].join('|'));
+}
+let rendered=0;
+function appendDexPage(){
+  const grid=$('grid'),more=$('more-dex');
+  const batch=list.slice(rendered,rendered+48);
+  if(!batch.length){more.hidden=true;return}
+  grid.insertAdjacentHTML('beforeend',batch.map(cardHTML).join(''));
+  for(let i=0;i<batch.length;i++)io.observe(grid.children[rendered+i]);
+  rendered+=batch.length;
+  more.hidden=rendered>=list.length;
+  more.textContent='Ver más ('+rendered+' de '+list.length+')';
+}
+const pages=new IntersectionObserver(entries=>{
+  if(entries.at(-1).isIntersecting&&!$('more-dex').hidden)appendDexPage();
+},{rootMargin:'500px 0px'});
+pages.observe($('more-dex'));
+$('more-dex').onclick=()=>{
+  const next=rendered;
+  appendDexPage();
+  $('grid').children[next]?.focus();
+};
 function applyFilter(){
-  const q=norm($('q').value.trim()).replace(/\bgen\s+(\d)/,'gen$1');
-  list=all.filter(p=>(!q||p.k.includes(q))&&(!typeFilter||p.types.includes(typeFilter))&&(genF===null||(p.id>=GENS[genF][2]&&p.id<=GENS[genF][3]))&&(!favOnly||FAV.has(p.id)));
+  clearTimeout(tm);
+  const words=norm($('q').value.trim()).replace(/\bgen\s+(\d)/g,'gen$1').split(/\s+/).filter(Boolean);
+  const types=[...typeFilters];
+  const matches=(p,w)=>/^#?\d+$/.test(w)?p.id===Number(w.replace('#','')):p.k.includes(w);
+  list=all.filter(p=>words.every(w=>matches(p,w))&&types.every(t=>p.types.includes(t))&&
+    (genF===null||(p.id>=GENS[genF][2]&&p.id<=GENS[genF][3]))&&(!favOnly||FAV.has(p.id)));
+  const pressed=(c,on)=>{c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on))};
+  document.querySelectorAll('#chips .chip').forEach(c=>pressed(c,typeFilters.has(c.dataset.type)));
+  document.querySelectorAll('#gens .gchip').forEach((c,i)=>pressed(c,genF===i));
+  pressed($('gens').firstElementChild,favOnly);
   sortList();
   $('visor-indice').replaceChildren(...list.slice(0,3).map(p=>{
     const button=document.createElement('button');
@@ -2301,10 +2340,11 @@ function applyFilter(){
     return button;
   }));
   $('count').textContent=list.length===all.length?`${all.length} Pokémon`:`${list.length} de ${all.length} Pokémon`;
-  $('grid').innerHTML=list.length?list.map(cardHTML).join(''):'<div class="empty">'+(favOnly&&!FAV.size?'Aún no tienes favoritos: pulsa la ★ de una tarjeta o de una ficha.':'Ningún Pokémon coincide con tu búsqueda.')+'</div>';
-  io.disconnect();document.querySelectorAll('.card.rv').forEach(c=>io.observe(c));
+  io.disconnect();rendered=0;
+  $('grid').innerHTML=list.length?'':'<div class="empty">'+(favOnly&&!FAV.size?'Aún no tienes favoritos: pulsa la ★ de una tarjeta o de una ficha.':'Ningún Pokémon coincide con tu búsqueda.')+'</div>';
+  appendDexPage();
 }
-let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(applyFilter,120)});
+let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(applyFilter,55)});
 const qi=$('q'),qc=$('qclear');
 qi.addEventListener('input',()=>{qc.hidden=!qi.value});
 qc.onclick=()=>{qi.value='';qc.hidden=true;applyFilter();qi.focus()};
@@ -2337,8 +2377,36 @@ function weakHTML(types){
 }
 
 /* ---------- Modal (se abre al instante y los datos se rellenan al llegar) ---------- */
-let modalId=0;
-const infoHTML=m=>`<div class="facts"><div><b>${(m.height/10).toFixed(1).replace('.',',')} m</b>Altura</div><div><b>${(m.weight/10).toFixed(1).replace('.',',')} kg</b>Peso</div><div><b>${m.stats.reduce((x,y)=>x+y.base_stat,0)}</b>Total</div></div><h4>Habilidades</h4>${m.abilities.map(a=>`<span class="ab">${abiName(a.ability.name)}${a.is_hidden?' (oculta)':''}</span>`).join('')}`;
+let modalId=0,pinnedEntry=null;
+function currentEntry(){
+  const data=CF.form?FC[CF.form]:cache[modalId];
+  return {id:modalId,form:CF.form,name:$('mh-name').textContent,stats:data.stats,
+    types:CF.form?data.types.map(t=>t.type.name):all[modalId-1].types};
+}
+function updateCompare(){
+  const pin=$('dex-pin'),button=$('compare-entry');
+  pin.hidden=!pinnedEntry;
+  pin.querySelector('span').textContent=pinnedEntry?'Abre otra ficha para compararla con '+pinnedEntry.name:'';
+  if(!button)return;
+  $('comparison').replaceChildren();
+  const other=pinnedEntry&&(modalId!==pinnedEntry.id||CF.form!==pinnedEntry.form);
+  button.textContent=other?'Comparar con '+pinnedEntry.name:pinnedEntry?'Quitar de comparación':'Fijar para comparar';
+  button.onclick=async()=>{
+    if(!other){
+      pinnedEntry=pinnedEntry?null:currentEntry();updateCompare();
+      if(pinnedEntry){closeModal();view('dex');$('q').focus();$('q').select()}
+      return;
+    }
+    const box=$('comparison'),entry=currentEntry();
+    box.textContent='Preparando comparación…';
+    try{
+      const {compare}=await import('./assets/dex-compare.mjs');
+      if(box.isConnected&&pinnedEntry&&CF.form===entry.form)compare(box,pinnedEntry,entry,STATS,matchups,tn);
+    }catch{box.textContent='No se pudo comparar. Pulsa de nuevo para reintentar.'}
+  };
+}
+$('clear-pin').onclick=()=>{pinnedEntry=null;updateCompare();$('q').focus()};
+const infoHTML=m=>`<div class="facts"><div><b>${(m.height/10).toFixed(1).replace('.',',')} m</b>Altura</div><div><b>${(m.weight/10).toFixed(1).replace('.',',')} kg</b>Peso</div><div><b>${m.stats.reduce((x,y)=>x+y.base_stat,0)}</b>Total</div></div><h4>Habilidades</h4>${m.abilities.map(a=>`<span class="ab">${esc(abiName(a.ability.name))}${a.is_hidden?' (oculta)':''}</span>`).join('')}`;
 const statsHTML=m=>`${m.stats.map((s,i)=>{const[n,c]=STATS[s.stat.name];return `<div class="stat" style="--i:${i}"><span>${n}</span><b>${s.base_stat}</b><div class="track"><div class="fill" style="width:${Math.min(100,s.base_stat/180*100)}%;background:${c}"></div></div></div>`}).join('')}`;
 const detailTabs=['Información','Estadísticas','Evoluciones','Movimientos','Debilidades'];
 function selectDetail(index){
@@ -2359,6 +2427,7 @@ function detailKeys(event){
 }
 const bodyHTML=(m,tys)=>`<div role="tablist" id="detail-tabs" aria-label="Ficha" onkeydown="detailKeys(event)">${detailTabs.map((name,i)=>`<button role="tab" id="detail-tab-${i}" aria-controls="detail-${i}" data-index="${i}" tabindex="${i?-1:0}" aria-selected="${i===0}" onclick="selectDetail(${i})">${name}</button>`).join('')}</div>
   ${[infoHTML(m),'<div id="mstats">'+statsHTML(m)+'</div>','<div id="evo">Cargando evolución…</div>',`<p class="learn-source">Aprendizaje registrado por juego · Fuente: PokéAPI</p><details class="learnset" id="learnset" ontoggle="loadLearnset(${m.id})"><summary>Movimientos aprendidos</summary><div class="learnset-body" id="learnset-body"><div class="none">Abre esta sección para consultar los métodos y juegos disponibles.</div></div></details>`,'<div id="mweak">'+weakHTML(tys)+'</div>'].map((html,i)=>`<section class="field-detail" role="tabpanel" aria-labelledby="detail-tab-${i}" id="detail-${i}" ${i?'hidden':''}>${html}</section>`).join('')}
+    <button class="btn alt" type="button" id="compare-entry"></button><div id="comparison" role="status"></div>
     <div class="dex-actions"><button class="btn" onclick="addFromDex(${m.id})" ${TEAM.m.every(Boolean)?'disabled':''}>${TEAM.m.every(Boolean)?'Equipo completo (6/6)':'Añadir al equipo'}</button><button class="calcgo" onclick="closeModal();setSide('a',${m.id});view('calc')">Usar de atacante</button><button class="calcgo" style="background:var(--panel2)" onclick="closeModal();setSide('d',${m.id});view('calc')">Usar de defensor</button></div>`;
 const LEARN_METHODS={ 'level-up':'Nivel',machine:'MT',tutor:'Tutor',egg:'Crianza' };
 const VERSION_GROUP_LABELS={
@@ -2505,7 +2574,7 @@ async function openModal(id){
   document.querySelectorAll('main,#hd').forEach(el=>el.inert=true);
   $('md').querySelector('.x').focus({preventScroll:true});showSprite(id,false);
   try{const m=await getMon(id);if(modalId===id){
-    $('mbody').innerHTML=bodyHTML(m,tys);trackProgress('dex:'+id);
+    $('mbody').innerHTML=bodyHTML(m,tys);updateCompare();trackProgress('dex:'+id);
     getSpecies(id).then(sp=>{if(modalId===id)setForms(id,sp)}).catch(()=>{});
   }}
   catch(e){if(modalId===id)$('mbody').innerHTML='<div class="none">No se pudieron cargar los datos. Comprueba tu conexión.<br><button class="btn alt" onclick="openModal('+id+')">Reintentar ficha</button></div>'}
@@ -4145,8 +4214,15 @@ function favToggle(id,btn){
   document.querySelectorAll('.fav[data-fav="'+id+'"]').forEach(b=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
   if(btn){btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on))}
   toast(on?'⭐ Añadido a favoritos':'Quitado de favoritos');
-  if(favOnly&&curView==='dex')applyFilter();
+  if(favOnly||$('sortSel').value==='fav')applyFilter();
 }
+addEventListener('storage',event=>{
+  if(event.key!==FAV_K||trainerCloud)return;
+  FAV=readFavorites();
+  applyFilter();
+  const button=$('md').querySelector('.fvb');
+  if(button){button.classList.toggle('on',FAV.has(modalId));button.setAttribute('aria-pressed',String(FAV.has(modalId)))}
+});
 function randMon(){if(!all.length){toast('Espera a que se cargue la Pokédex.');return}openModal(1+Math.floor(Math.random()*all.length))}
 function hideSplash(){const s=$('splash');if(s){s.classList.add('off');setTimeout(()=>s.remove(),700)}}
 setTimeout(hideSplash,9000);
@@ -4488,7 +4564,9 @@ function shareMon(id){
 }
 function sortList(){
   const so=($('sortSel')||{}).value||'id';
-  if(so==='az')list.sort((a,b)=>a.es.localeCompare(b.es,'es'));
+  if(so==='desc')list.reverse();
+  else if(so==='dual')list.sort((a,b)=>b.types.length-a.types.length||a.id-b.id);
+  else if(so==='az')list.sort((a,b)=>a.es.localeCompare(b.es,'es'));
   else if(so==='za')list.sort((a,b)=>b.es.localeCompare(a.es,'es'));
   else if(so==='fav')list.sort((a,b)=>(FAV.has(b.id)-FAV.has(a.id))||a.id-b.id);
   else if(so==='type')list.sort((a,b)=>(a.types[0]||'').localeCompare(b.types[0]||'')||a.id-b.id);
@@ -4560,7 +4638,7 @@ function setForms(id,sp){
 }
 function applyForm(m,tys,label,fid){
   if($('learnset')?.open)loadLearnset(modalId);
-  $('mh-name').textContent=label;$('mh-types').innerHTML=tys.map(badge).join('');
+  $('mh-name').textContent=label;updateCompare();$('mh-types').innerHTML=tys.map(badge).join('');
   $('detail-0').innerHTML=infoHTML(m);$('mstats').innerHTML=statsHTML(m);$('mweak').innerHTML=weakHTML(tys);
   const head=document.querySelector('.mh');head.dataset.t=tys[0]||'normal';head.dataset.t2=tys[1]||'';const sc=sceneURL({id:fid||modalId,types:tys});head.style.setProperty('--scene',sc?"url('"+sc+"')":'none');
 }

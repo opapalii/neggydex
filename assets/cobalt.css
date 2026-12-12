@@ -36,7 +36,16 @@
 #v-games .thead{background:var(--arcade);border-inline-start:6px solid #ffab73;border-radius:var(--cut)}
 #v-battle .arena-cover{border-bottom:4px solid var(--stadium)}
 #v-dex .catalog-heading{border-bottom:3px double currentColor}
-#v-dex .catalog-heading h2{font-family:Georgia,serif}
+#v-dex .catalog-heading h2{font-family:var(--pixel)}
+#v-dex .chip[aria-pressed=true],#v-dex .gchip[aria-pressed=true],#v-dex .fchip[aria-pressed=true]{background:var(--console-key);color:var(--console-paper);box-shadow:inset 0 -3px var(--console-focus)}
+#dex-pin:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block:8px;padding:8px;border-left:4px solid var(--console-key);background:var(--console-paper);color:var(--console-ink)}
+#more-dex:not([hidden]){display:block;margin:16px auto}
+#compare-entry{width:100%;margin-top:12px}
+#comparison table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+#comparison :is(td,th,caption){padding:8px 4px;overflow-wrap:anywhere;border-bottom:1px solid var(--line);text-align:left}
+#comparison :is(caption,thead){font-weight:700;background:var(--console);color:var(--console-paper);text-transform:capitalize}
+#comparison .higher{font-weight:800;box-shadow:inset 3px 0 var(--ok);background:var(--panel2);padding-left:9px}
+#comparison th:first-child{width:26%}
 ::selection{background:var(--console-key);color:white}
 html[data-quality=low] .arena::after{animation:none}
 @media(prefers-reduced-motion:no-preference){html:not(.calm):not([data-quality=low]) .view.on{animation:deck-enter .16s ease-out}@keyframes deck-enter{from{transform:translateY(3px);opacity:.88}}}
