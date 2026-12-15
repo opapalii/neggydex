@@ -121,6 +121,7 @@ const BE={
     if(m.status==='par'&&rng()<.25){await UI.pop(s,'PAR','st-par');await UI.say(`${n} está paralizado y no puede moverse.`);return false}
     return true;
   },
+  /* Aplica un estado alterado (brn/par/psn/tox/frz/slp) al mon activo; respeta inmunidades de tipo y de terreno */
   async inflict(s,st,loud){
     const m=BE.act(s),imm={brn:['fire'],par:['electric'],psn:['poison','steel'],tox:['poison','steel'],frz:['ice'],slp:[]}[st];
     const terrain=B.field?.terrain?.slug;
