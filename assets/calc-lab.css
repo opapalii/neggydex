@@ -1,0 +1,60 @@
+/* Hallmark · Neggydex · scope: app · Cobalt · calculadora de campo */
+/* El resultado se lee junto al movimiento y sus condiciones. */
+:root{--lab-shell:#213849;--lab-print:#f8f6e8;--lab-success:#15503e;--lab-subtle:#ccdeeb}
+#v-calc .field-section-heading{gap:12px;padding:18px 22px;margin-bottom:16px}
+#v-calc .field-section-heading>div{flex:1 1 420px}
+#v-calc .field-section-heading h2{margin:0 0 6px}
+#v-calc .field-section-heading :is(p,label),#v-calc .side label{color:var(--lab-print)}
+#v-calc :is(input,select,button,summary){min-height:44px}
+#v-calc :is(input,select):focus-visible{outline:3px solid var(--console-focus);outline-offset:2px}
+#v-calc :is(label,.ac,.row>*,.calc-workspace>*){min-width:0}
+#v-calc .calc-import{width:100%;margin-bottom:8px;padding:8px}
+#v-calc .calc-import:disabled{opacity:.82}
+#v-calc .duel .side{background:var(--lab-shell);border:1px solid var(--stroke);border-top:4px solid var(--side);box-shadow:none;border-radius:var(--cut);padding:16px}
+#v-calc .side h3{margin:0 0 10px;background:none;padding:0}
+#v-calc .side .pick{min-height:98px;padding:4px 10px;overflow-wrap:anywhere}
+#v-calc .side .pick:has(.ph){min-height:52px}
+#v-calc .side .pick .types{justify-content:start;flex-wrap:wrap}
+#v-calc .side .calc-species{text-align:start;overflow-wrap:anywhere}
+#v-calc .duel .side .calc-info{color:var(--lab-subtle)}
+#v-calc .side .row{margin-top:10px}
+#v-calc .calc-swap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:12px;margin:12px 0 20px}
+#v-calc .calc-swap button{grid-column:span 2;justify-self:center}
+#v-calc .calc-workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+#v-calc .calc-workspace :is(.move,details){padding:14px 16px;margin:0 0 10px;border-radius:var(--cut)}
+#v-calc .calc-workspace details{padding-block:4px}
+#v-calc .calc-workspace details[open]{padding-bottom:14px}
+#v-calc .calc-workspace label,#v-calc .calc-swap label,#v-calc .calc-workspace summary{color:var(--reading-ink)}
+#v-calc .calc-workspace summary{line-height:44px}
+#v-calc .calc-workspace .mi{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+#v-calc #calc-moves:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#v-calc #calc-moves button{background:var(--surface-input);color:var(--reading-ink);padding:6px 12px;border:1px solid var(--stroke);border-radius:var(--cut);cursor:pointer}
+#v-calc #calc-moves button:hover{border-color:var(--reading-ink)}
+#v-calc .result{margin:0;padding:16px;background:var(--console-paper);color:var(--console-ink);border:3px double var(--blueprint);border-radius:var(--cut);font-variant-numeric:tabular-nums}
+#v-calc .result .big{font-size:1.75rem;letter-spacing:-.03em}
+#v-calc .result .verdict{margin:10px 0 4px;padding:5px 9px;border-radius:var(--cut)}
+#v-calc .result .rolls{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+#v-calc .result .rolls span{padding:5px 0;text-align:center;border-radius:var(--cut);font-size:.875rem}
+#v-calc .result .rolls .ko-roll{background:var(--lab-success);color:var(--lab-print);text-decoration:underline}
+#v-calc .calc-info:not(:empty){font-size:.9rem;line-height:1.45;margin:10px 0;color:var(--reading-muted);overflow-wrap:anywhere}
+#v-calc .calc-records{margin-top:24px;padding-top:16px;border-top:3px double var(--stroke)}
+#v-calc .calc-records ol{list-style:none;padding:0;margin:0 0 14px}
+#v-calc .calc-records li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:6px 16px;padding:12px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#v-calc .calc-records .calc-rm{min-width:44px;min-height:44px;padding:0;display:grid;place-items:center}
+#v-calc .calc-records small{grid-column:1/-1;color:var(--reading-muted)}
+@media(max-width:850px){
+  #v-calc .calc-workspace{grid-template-columns:minmax(0,1fr);gap:8px}
+  #v-calc .calc-swap{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  #v-calc .duel{grid-template-columns:minmax(0,1fr);gap:14px}
+  #v-calc .field-section-heading{padding:14px}
+  #v-calc .field-section-heading label{width:100%}
+  #v-calc .calc-records li{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #v-calc .calc-records li strong:first-child{grid-column:1/-1}
+}
+@media(max-width:430px){
+  #v-calc .result .rolls{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #v-calc :is(select,label input){padding-inline:6px}
+  #v-calc .calc-workspace .mi label:last-child{grid-column:1/-1}
+}
