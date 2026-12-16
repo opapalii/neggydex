@@ -2237,7 +2237,7 @@ async function init(){
   });
   GENS.forEach((g,i)=>{const c=document.createElement('button');c.className='gchip';c.innerHTML='<b>'+g[0]+'</b>'+g[1];
     c.onclick=()=>{genF=genF===i?null:i;applyFilter()};$('gens').appendChild(c)});
-  {const fc=document.createElement('button');fc.className='fchip';fc.innerHTML='<b>★</b>Favoritos';fc.onclick=()=>{favOnly=!favOnly;applyFilter()};$('gens').insertBefore(fc,$('gens').firstChild)}
+  {const fc=document.createElement('button');fc.className='fchip';fc.innerHTML='<b>★</b>Favoritos';fc.onclick=()=>{favOnly=!favOnly;fc.classList.toggle('on',favOnly);applyFilter()};$('gens').insertBefore(fc,$('gens').firstChild)}
   attach($('a-name'),q=>rank(all,q),m=>`<img src="${mini(m.id)}" alt="" loading="lazy"><span class="on">${m.es}</span><span class="oid">#${String(m.id).padStart(4,'0')}</span>`,m=>m.es,m=>{$('a-name').value=m.es;pickMon('a',m.id)});
   attach($('d-name'),q=>rank(all,q),m=>`<img src="${mini(m.id)}" alt="" loading="lazy"><span class="on">${m.es}</span><span class="oid">#${String(m.id).padStart(4,'0')}</span>`,m=>m.es,m=>{$('d-name').value=m.es;pickMon('d',m.id)});
   attach($('mv-name'),q=>rank(MOVESD,q,3000),m=>`<span class="mvn">${m.n}</span>${m.t?badge(m.t):''}<span class="mvc">${m.c?CAT[m.c]:''}${m.c&&m.c!=='status'?' · '+(m.p||'—'):''}</span>`,m=>m.n,m=>{$('mv-name').value=m.n;pickMove(m.slug)});
