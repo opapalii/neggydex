@@ -234,6 +234,82 @@ test('HTTP account API rejects insecure requests and throttles repeated logins',
   assert.equal(limited.status,429);
 });
 
+const submitLogin=async(api,peer,body)=>{
+  const {Readable}=require('node:stream');
+  const req=Readable.from([Buffer.from(JSON.stringify(body))]);
+  Object.assign(req,{method:'POST',url:'/api/trainer/auth/login',headers:{'content-type':'application/json'},socket:{remoteAddress:peer}});
+  let status,retryAfter;
+  await api(req,{writeHead(code){status=code},end(){},setHeader(name,value){if(name==='Retry-After')retryAfter=value}});
+  return {status,retryAfter};
+};
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('the login IP limit counts failures only, survives a restart and isolates addresses',async()=>{
+  const {createTrainerApi}=await import('../online/trainer-api.mjs');
+  const {accounts,store}=await setup();
+  await accounts.register('Ipira',password);
+  const api=createTrainerApi({accounts,store,requireHttps:false,trustHttpsProxy:true});
+  for(let i=0;i<12;i++) assert.equal((await submitLogin(api,'192.0.2.1',{username:'ipira',password})).status,200);
+  for(let i=1;i<=10;i++) {
+    assert.equal((await submitLogin(api,'192.0.2.1',{username:'fallos-'+i,password:'incorrecta-incorrecta'})).status,401);
+  }
+  const limited=await submitLogin(api,'192.0.2.1',{username:'fallos-11',password:'incorrecta-incorrecta'});
+  assert.equal(limited.status,429);
+  assert.equal(limited.retryAfter,'900');
+  assert.equal((await submitLogin(api,'192.0.2.2',{username:'ipira',password})).status,200);
+  const restarted=new MemoryStore();
+  restarted.documents=new Map(structuredClone([...store.documents]));
+  const after=createTrainerApi({accounts,store:restarted,requireHttps:false,trustHttpsProxy:true});
+  assert.equal((await submitLogin(after,'192.0.2.1',{username:'ipira',password})).status,429);
+  assert.equal((await submitLogin(after,'192.0.2.2',{username:'ipira',password})).status,200);
+});
+
+test('the lockout says how long to wait and an unreachable store does not fail a correct login',async()=>{
+  const {createTrainerApi}=await import('../online/trainer-api.mjs');
+  const {accounts,store}=await setup();
+  await accounts.register('Reloj',password);
+  const api=createTrainerApi({accounts,store,requireHttps:false,trustHttpsProxy:true});
+  for(let i=0;i<5;i++) {
+    assert.equal((await submitLogin(api,'198.51.100.7',{username:'reloj',password:'incorrecta-incorrecta'})).status,401);
+  }
+  const blocked=await submitLogin(api,'198.51.100.7',{username:'reloj',password});
+  assert.equal(blocked.status,429);
+  assert.equal(blocked.retryAfter,'900');
+
+  const rescued=await accounts.register('Rescate',password);
+  await submitLogin(api,'203.0.113.9',{username:'rescate',password:'incorrecta-incorrecta'});
+  const remove=store.delete.bind(store);
+  store.delete=async(id,pk,...rest)=>{
+    if(id==='login-attempt')throw Object.assign(Error('almacén caído'),{statusCode:503});
+    return remove(id,pk,...rest);
+  };
+  const recovered=await submitLogin(api,'203.0.113.9',{username:'rescate',password});
+  assert.equal(recovered.status,200);
+  assert.ok(rescued.account.userId);
+  store.delete=remove;
+  assert.equal([...store.documents.values()].filter(doc=>doc.id==='login-attempt').length,2);
+  assert.equal([...store.documents.values()].filter(doc=>doc.id==='login-ip-attempt').length,2);
+});
+
+test('password work is capped per address before the global cap',async()=>{
+  const {createTrainerApi}=await import('../online/trainer-api.mjs');
+  let started=0,release;
+  const gate=new Promise(resolve=>{release=resolve});
+  const accounts={available:true,registrationEnabled:false,
+    async login(){started++;await gate;return {session:{token:'x'}}}};
+  const api=createTrainerApi({accounts,requireHttps:false});
+  const peer='192.0.2.40';
+  const running=[submitLogin(api,peer,{username:'alguien',password}),submitLogin(api,peer,{username:'alguien',password})];
+  await tick();
+  const third=await submitLogin(api,peer,{username:'alguien',password});
+  assert.equal(third.status,429);
+  assert.equal(third.retryAfter,'30');
+  assert.equal(started,2);
+  release();
+  assert.deepEqual((await Promise.all(running)).map(result=>result.status),[200,200]);
+  assert.equal((await submitLogin(api,peer,{username:'alguien',password})).status,200);
+});
+
 test('online server gates trainer routes on configuration and store readiness',async t=>{
   const {createOnlineServer}=await import('../online/server.mjs');
   const store=new MemoryStore();

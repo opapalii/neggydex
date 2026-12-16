@@ -64,7 +64,7 @@ export function createOnlineServer({
     session:()=>new Session(battle.createBattleEngine,prepareTeam,battle.battleRecorder,battle.battleRandom)});
   const trainer=accounts&&createTrainerApi({
     accounts,progression,ranked,social,tournaments:tournamentApi,tournamentArena,
-    ready:()=>trainerStore.ready(),allowedOrigin:origin,trustHttpsProxy,trustAzureClientIp
+    store:trainerStore,ready:()=>trainerStore.ready(),allowedOrigin:origin,trustHttpsProxy,trustAzureClientIp
   });
   const server=createServer((req,res)=>{
     if(trainer && req.url.startsWith('/api/trainer/')) return trainer(req,res);

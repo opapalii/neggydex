@@ -3,10 +3,12 @@ import {isIP} from 'node:net';
 import {LIBRARY_LIMIT,readLibrary} from './trainer-library.mjs';
 import {TrainerError} from './trainer-errors.mjs';
 import {validBearer} from './trainer-sessions.mjs';
+import {createFailureCounter} from './login-limits.mjs';
 
 const BODY_LIMIT=16*1024;
 const WINDOW_MS=15*60*1000;
 const MAX_ATTEMPTS=10;
+const MAX_PASSWORD_JOBS=3,MAX_PASSWORD_JOBS_PER_ADDRESS=2;
 const TOURNAMENTS_PATH='/api/trainer/tournaments';
 const TOURNAMENT_PATH=/^\/api\/trainer\/tournaments\/([a-f0-9]{32})(?:\/(register|confirm|unconfirm|withdraw|close|cancel|reschedule|sheets\/[1-4]:[1-8]))?$/;
 const TOURNAMENT_ARENA_PATH=/^\/api\/trainer\/tournaments\/([a-f0-9]{32})\/arena\/([1-4]:[1-8])(?:\/(check-in|ticket))?$/;
@@ -74,14 +76,21 @@ function rateAddress(req,trustAzureClientIp) {
 }
 
 export function createTrainerApi({
-  accounts,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression,ranked,social,tournaments,tournamentArena
+  accounts,store,allowedOrigin='https://neggy.dev',now=Date.now,requireHttps=true,trustHttpsProxy=false,trustAzureClientIp=false,ready,progression,ranked,social,tournaments,tournamentArena
 }={}) {
   const attempts=new Map();
-  let passwordJobs=0,nextSweep=0;
-  async function passwordWork(action){
-    if(passwordJobs>=3)throw new TrainerError(429,'El servicio está ocupado. Inténtalo más tarde.');
-    passwordJobs++;
-    try{return await action()}finally{passwordJobs--}
+  const loginFailures=createFailureCounter({store,now,windowMs:WINDOW_MS,limit:MAX_ATTEMPTS,docId:'login-ip-attempt'});
+  const passwordJobs=new Map();
+  async function passwordWork(address,action){
+    const total=[...passwordJobs.values()].reduce((sum,count)=>sum+count,0);
+    if(total>=MAX_PASSWORD_JOBS||(passwordJobs.get(address)||0)>=MAX_PASSWORD_JOBS_PER_ADDRESS) {
+      throw new TrainerError(429,'El servicio está ocupado. Inténtalo más tarde.',30);
+    }
+    passwordJobs.set(address,(passwordJobs.get(address)||0)+1);
+    try{return await action()}finally{
+      const left=(passwordJobs.get(address)||1)-1;
+      if(left)passwordJobs.set(address,left);else passwordJobs.delete(address);
+    }
   }
   function rateLimited(req,scope,max=MAX_ATTEMPTS,window=WINDOW_MS) {
     const key=scope+':'+rateAddress(req,trustAzureClientIp);
@@ -140,19 +149,29 @@ export function createTrainerApi({
         if(rateLimited(req,'register')||rateLimited(null,'register-total',30)) return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
         const body=await readJson(req);
         if(body.browserKey!==undefined&&!allowedBrowserOrigin)throw new TrainerError(403,'Origen no permitido.');
-        const result=await passwordWork(()=>accounts.register(body.username,body.password,body.browserKey));
+        const result=await passwordWork(rateAddress(req,trustAzureClientIp),
+          ()=>accounts.register(body.username,body.password,body.browserKey));
         return json(res,201,result.session);
       }
       if(path==='/api/trainer/auth/login'&&req.method==='POST') {
-        if(rateLimited(req,'login')) return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
+        const address=rateAddress(req,trustAzureClientIp),scope='login-ip:'+address;
+        const locked=await loginFailures.blocked(scope);
+        if(locked) {
+          const retryAfter=Math.max(1,Math.ceil((locked-now())/1000));
+          const minutes=Math.max(1,Math.ceil(retryAfter/60));
+          res.setHeader('Retry-After',String(retryAfter));
+          return json(res,429,{error:`Demasiados intentos fallidos. Vuelve a intentarlo en ${minutes} ${minutes===1?'minuto':'minutos'}.`});
+        }
         const body=await readJson(req);
         if(body.browserKey!==undefined&&!allowedBrowserOrigin)throw new TrainerError(403,'Origen no permitido.');
-        if(typeof body.username==='string'&&/^[a-zA-Z0-9_-]{3,24}$/.test(body.username)&&
-          rateLimited(null,'login:'+body.username.toLowerCase(),20)){
-          return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
+        try {
+          const result=await passwordWork(address,()=>accounts.login(body.username,body.password,body.browserKey));
+          return json(res,200,result.session);
+        } catch(cause) {
+          // Solo cuentan los fallos: un entrenamiento correcto no consume la cuota de la IP.
+          if(cause instanceof TrainerError&&cause.statusCode===401) await loginFailures.record(scope);
+          throw cause;
         }
-        const result=await passwordWork(()=>accounts.login(body.username,body.password,body.browserKey));
-        return json(res,200,result.session);
       }
       if(req.method==='POST'&&path.startsWith('/api/trainer/auth/session/')) {
         if(!allowedBrowserOrigin)throw new TrainerError(403,'Origen no permitido.');
@@ -274,7 +293,8 @@ export function createTrainerApi({
       if(path==='/api/trainer/auth/password'&&req.method==='POST') {
         if(!token) throw new TrainerError(401,'La sesión no es válida o ha caducado.');
         if(rateLimited(req,'password'))return json(res,429,{error:'Demasiadas solicitudes. Inténtalo más tarde.'});
-        const body=await readJson(req),result=await passwordWork(()=>accounts.changePassword(token,body.currentPassword,body.newPassword));
+        const body=await readJson(req),result=await passwordWork(rateAddress(req,trustAzureClientIp),
+          ()=>accounts.changePassword(token,body.currentPassword,body.newPassword));
         return json(res,200,result.session);
       }
       if(path==='/api/trainer/auth/account'&&req.method==='DELETE') {
@@ -285,7 +305,7 @@ export function createTrainerApi({
       return json(res,404,{error:'Ruta no encontrada.'});
     } catch(cause) {
       if(cause instanceof TrainerError) {
-        if(cause.statusCode===429)res.setHeader('Retry-After','5');
+        if(cause.statusCode===429)res.setHeader('Retry-After',String(cause.retryAfter??5));
         return json(res,cause.statusCode,{error:cause.message});
       }
       const status=Number(cause.statusCode??cause.code);

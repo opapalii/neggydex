@@ -4,15 +4,16 @@ import {promisify} from 'node:util';
 import {readLibrary,writeLibrary} from './trainer-library.mjs';
 import {TrainerError} from './trainer-errors.mjs';
 import {createTrainerSessions} from './trainer-sessions.mjs';
+import {createFailureCounter,FIFTEEN_MINUTES} from './login-limits.mjs';
 
 const scrypt=promisify(scryptCallback);
 const SCRYPT={N:32768,r:8,p:1,keylen:64,maxmem:64*1024*1024};
 const DUMMY_SALT=Buffer.alloc(16,0x6d);
 const DUMMY_HASH=Buffer.alloc(SCRYPT.keylen);
 const SESSION_MS=7*24*60*60*1000;
-const LOGIN_FAILURE_LIMIT=5,LOGIN_WINDOW_MS=15*60*1000,LOGIN_LOCK_MS=15*60*1000;
+const LOGIN_FAILURE_LIMIT=5;
 const hash=value=>createHash('sha256').update(value).digest('hex');
-const error=(statusCode,message)=>new TrainerError(statusCode,message);
+const error=(statusCode,message,retryAfter)=>new TrainerError(statusCode,message,retryAfter);
 const validUsername=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{3,24}$/.test(value);
 
 async function passwordHash(password,salt) {
@@ -43,43 +44,7 @@ export function createTrainerAccounts({
     return claim?store.get('account',claim.userId):null;
   }
 
-  const concurrent=cause=>[404,409,412].includes(Number(cause.statusCode??cause.code));
-
-  // Contador durable por nombre: sobrevive al reinicio porque vive en el mismo almacén que las cuentas.
-  async function lockUntil(key) {
-    const saved=await store.get('login-attempt',key);
-    return saved?.blockedUntil>now()?saved.blockedUntil:0;
-  }
-
-  async function recordFailure(key) {
-    for(let attempt=0;attempt<5;attempt++) {
-      const time=now(),saved=await store.get('login-attempt',key);
-      const doc=saved?{...saved}:{id:'login-attempt',pk:key,type:'login-throttle'};
-      if(!saved||time-saved.windowStart>=LOGIN_WINDOW_MS) {
-        doc.failures=0;doc.windowStart=time;doc.blockedUntil=0;doc.createdAt=time;
-      }
-      doc.failures+=1;
-      if(doc.failures>=LOGIN_FAILURE_LIMIT) doc.blockedUntil=time+LOGIN_LOCK_MS;
-      doc.ttl=Math.max(1,Math.ceil((Math.max(doc.windowStart+LOGIN_WINDOW_MS,doc.blockedUntil)-time)/1000));
-      try {
-        return saved?await store.replace(doc,{accessCondition:{type:'IfMatch',condition:saved._etag}})
-          :await store.create(doc);
-      } catch(cause) {
-        if(!concurrent(cause)) throw cause;
-      }
-    }
-    throw error(409,'El inicio de sesión cambió. Vuelve a intentarlo.');
-  }
-
-  async function clearFailures(key) {
-    const saved=await store.get('login-attempt',key);
-    if(!saved) return;
-    try {
-      await store.delete('login-attempt',key,saved._etag?{accessCondition:{type:'IfMatch',condition:saved._etag}}:undefined);
-    } catch(cause) {
-      if(!concurrent(cause)) throw cause;
-    }
-  }
+  const loginFailures=createFailureCounter({store,now,limit:LOGIN_FAILURE_LIMIT,docId:'login-attempt'});
 
   async function current(token) {
     const identity=await readSession(token);
@@ -151,10 +116,11 @@ export function createTrainerAccounts({
       await store.ready();
       const throttleKey=typeof username==='string'&&username?'login:'+hash(username.toLowerCase()):null;
       if(throttleKey) {
-        const until=await lockUntil(throttleKey);
+        const until=await loginFailures.blocked(throttleKey);
         if(until) {
-          const minutes=Math.max(1,Math.ceil((until-now())/60000));
-          throw error(429,`Demasiados intentos fallidos. Vuelve a intentarlo en ${minutes} ${minutes===1?'minuto':'minutos'}.`);
+          const retryAfter=Math.max(1,Math.ceil((until-now())/1000));
+          const minutes=Math.max(1,Math.ceil(retryAfter/60));
+          throw error(429,`Demasiados intentos fallidos. Vuelve a intentarlo en ${minutes} ${minutes===1?'minuto':'minutos'}.`,retryAfter);
         }
       }
       const valid=validUsername(username)&&typeof password==='string'&&Buffer.byteLength(password)<=128;
@@ -165,10 +131,10 @@ export function createTrainerAccounts({
       const actual=await passwordHash(candidate,salt);
       const matches=expected.length===actual.length&&timingSafeEqual(actual,expected);
       if(!valid||!account||account.status!=='active'||!matches) {
-        if(throttleKey) await recordFailure(throttleKey);
+        if(throttleKey) await loginFailures.record(throttleKey);
         throw error(401,'Usuario o contraseña incorrectos.');
       }
-      if(throttleKey) await clearFailures(throttleKey);
+      if(throttleKey) await loginFailures.reset(throttleKey);
       const session=await sessions.issue(account,browserKey);
       return {session,account,profile:await store.get('profile',account.userId),stats:await store.get('stats',account.userId)};
     },
