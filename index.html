@@ -1960,8 +1960,44 @@ input::placeholder{color:#a7b6ce;opacity:1}
   <div class="bintro" id="bt-intro" hidden></div>
   <div class="bres" id="bt-res" hidden></div>
 </section>
+<section class="view" id="v-adventure" aria-labelledby="br-title">
+  <link rel="stylesheet" href="assets/bruma.css">
+  <div class="br-board">
+    <div class="br-top">
+      <h2 tabindex="-1" id="br-title">Isla Bruma</h2><span id="br-zone"></span>
+      <button onclick="view('games');gHome()">Volver a juegos</button>
+    </div>
+    <div class="br-columns">
+      <div id="br-scene">
+        <canvas id="br-map" role="img" aria-label="Puerto Bruma"></canvas>
+        <div id="br-fight" hidden></div>
+        <div class="br-console">
+          <p id="br-message" role="status">Cargando Isla Bruma…</p>
+          <div id="br-choices"></div>
+          <div id="br-pad" hidden>
+            <div>
+              <button data-step="up" aria-label="Arriba">▲</button>
+              <button data-step="left" aria-label="Izquierda">◀</button>
+              <button data-step="down" aria-label="Abajo">▼</button>
+              <button data-step="right" aria-label="Derecha">▶</button>
+            </div>
+            <button type="button" id="br-talk">Examinar</button>
+          </div>
+        </div>
+      </div>
+      <aside class="br-journal">
+        <h3 id="br-quest"></h3><p id="br-goal"></p>
+        <p id="br-items"></p>
+        <h3>Equipo de aventura</h3><ul id="br-team"></ul>
+        <p class="br-help">Usa la cruceta, las flechas o WASD para caminar. Pulsa E para hablar o rastrear. Cada hierba recupera 20 PS.</p>
+        <p id="br-save"></p>
+        <button id="br-reset" disabled>Nueva partida</button>
+      </aside>
+    </div>
+  </div>
+</section>
 <section class="view" id="v-games">
-  <div class="thead"><div><h2>Salón recreativo</h2></div></div>
+  <div class="thead"><div><h2>Salón recreativo</h2></div><button class="btn" type="button" id="bruma-open" onclick="view('adventure')">Aventura en Isla Bruma</button></div>
   <div id="gm-home"></div>
   <div id="gm-area" hidden></div>
   <div class="bres" id="gm-dlg" hidden onclick="if(event.target===this)this.hidden=true"></div>
@@ -2080,14 +2116,24 @@ function loadProgress(){
 function trackProgress(key){
   void loadProgress().then(()=>document.dispatchEvent(new CustomEvent('trainer-activity',{detail:key}))).catch(()=>{});
 }
+async function startBruma(){
+  $('br-title').focus({preventScroll:true});
+  try{
+    const {openBruma}=await import('./assets/bruma.mjs');
+    openBruma($('v-adventure'),{createBattleEngine,battleRecorder,battleMon,battleMove});
+  }catch{
+    $('br-message').textContent='No se pudo cargar Isla Bruma. Recarga la página para volver a intentarlo.';
+  }
+}
 function view(v,detail=''){
   if(v==='trainer')void loadProgress().then(ui=>ui.show()).catch(()=>{});
   if(['team','calc','battle','games'].includes(v))trackProgress('visit:'+v);
-  ['dex','calc','team','battle','games','trainer','ranked','social'].forEach(n=>{
+  ['dex','calc','team','battle','games','trainer','ranked','social','adventure'].forEach(n=>{
     $('v-'+n).classList.toggle('on',v===n);
     const tab=$('t-'+n);
     if(tab){tab.classList.toggle('on',v===n);if(v===n)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')}
   });
+  if(v==='adventure')startBruma();
   if(v==='team')enableTeamDrag();
   if(v==='social')$('b-social').setAttribute('aria-current','page');else $('b-social').removeAttribute('aria-current');
   if(v==='trainer'||v==='ranked')$('b-trainer').setAttribute('aria-current','page');else $('b-trainer').removeAttribute('aria-current');
@@ -4584,6 +4630,7 @@ function fSprite(img,f,shiny){
   document.addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.key.length!==1)return;buf=(buf+e.key.toLowerCase()).slice(-5);if(buf==='neggy'){buf='';egg()}});
 })();
 init();
+if(location.hash==='#/adventure')view('adventure');
 </script>
 <script type="module" src="lan/client.js?v=21c"></script>
 <script type="module" id="trainer-client">

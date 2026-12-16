@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const files = new Set(['index.html', 'battle.js', 'lan/client.js', 'lan/session.mjs', 'lan/teams.mjs', 'lan/peer.mjs', 'online/competitive.mjs', 'lan/competitive-ui.mjs', 'assets/showdown-sim.mjs', 'assets/showdown-license.txt', 'assets/costa.png', 'assets/estadio.png', 'assets/silkscreen.ttf']);
+for(const name of ['bruma.css','bruma.mjs','bruma-world.mjs','bruma-art.mjs'])files.add('assets/'+name);
 for (const asset of ['marea.css', ...['costa','ciudad','pradera','caldera','umbria','hielo'].map(name=>'marea/'+name+'.webp'), 'marea/helecho.svg','marea/bosque.svg','marea/cueva.svg','marea/nocturno.svg']) files.add('assets/'+asset);
 for(const name of fs.readdirSync(path.join(__dirname,'../assets/trainers')))if(/^[a-z0-9-]+\.png$/.test(name))files.add('assets/trainers/'+name);
 for(const name of ['online/card-design.mjs','online/card-forms.mjs','assets/trainer-league.mjs','assets/trainer-progression.mjs','assets/trainer-session.mjs','online/progression.mjs','assets/trainer-league.css','assets/cobalt.css','assets/ranked.css','assets/ranked.mjs','assets/social.css','assets/social.mjs','assets/vendor/gsap.min.js','assets/vendor/Sortable.min.js','neggydex-blue.ico'])files.add(name);
