@@ -1,8 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const fieldAssets = [
-  'dex-compare.mjs',
-  'team-lab.mjs', 'team-lab.css', 'calc-lab.mjs', 'calc-lab.css', 'arena-campo.css',
+  'dex-compare.mjs', 'atlas.css', 'dex-stats.json',
 ];
 const files = new Set(['index.html', 'battle.js', 'lan/client.js', 'lan/session.mjs', 'lan/teams.mjs', 'lan/peer.mjs', 'online/competitive.mjs', 'lan/competitive-ui.mjs', 'assets/showdown-sim.mjs', 'assets/showdown-license.txt', 'assets/costa.png', 'assets/estadio.png', 'assets/silkscreen.ttf']);
 for (const asset of ['marea.css', ...['costa','ciudad','pradera','caldera','umbria','hielo'].map(name=>'marea/'+name+'.webp'), 'marea/helecho.svg','marea/bosque.svg','marea/cueva.svg','marea/nocturno.svg']) files.add('assets/'+asset);
@@ -16,6 +15,6 @@ module.exports = function serve(req, res) {
     res.writeHead(404).end();
     return;
   }
-  res.setHeader('Content-Type', mime[path.extname(name)] || 'text/javascript');
+  res.setHeader('Content-Type', name.endsWith('.json') ? 'application/json' : mime[path.extname(name)] || 'text/javascript');
   fs.createReadStream(path.join(__dirname, '..', name)).on('error', () => res.destroy()).pipe(res);
 };
