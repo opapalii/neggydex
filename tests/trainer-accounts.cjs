@@ -49,6 +49,81 @@ test('registration, login and opaque persisted sessions use scrypt without enume
   await assert.rejects(accounts.register('rojo','otra-contraseña-segura'),{statusCode:409});
 });
 
+const fifteenMinutes=15*60*1000;
+const attempt=(accounts,username,password)=>accounts.login(username,password).then(()=>null,error=>error);
+
+test('five consecutive failures lock the username for fifteen minutes and then expire',async()=>{
+  const {store}=await setup();
+  let time=1000;
+  const {createTrainerAccounts}=await import('../online/accounts.mjs');
+  const accounts=createTrainerAccounts({store,now:()=>time,registrationEnabled:true});
+  await accounts.register('Bloqueo',password);
+  for(let i=0;i<5;i++) assert.equal((await attempt(accounts,'bloqueo','incorrecta-incorrecta')).statusCode,401);
+  const locked=await attempt(accounts,'bloqueo',password);
+  assert.equal(locked.statusCode,429);
+  assert.match(locked.message,/Vuelve a intentarlo en 15 minutos/);
+  time+=fifteenMinutes-1;
+  assert.equal((await attempt(accounts,'bloqueo',password)).statusCode,429);
+  time+=1;
+  assert.equal((await accounts.login('bloqueo',password)).account.username,'bloqueo');
+});
+
+test('a successful login restarts the failure counter and an old window does not carry over',async()=>{
+  const {store}=await setup();
+  let time=1000;
+  const {createTrainerAccounts}=await import('../online/accounts.mjs');
+  const accounts=createTrainerAccounts({store,now:()=>time,registrationEnabled:true});
+  await accounts.register('Contador',password);
+  for(let i=0;i<4;i++) await attempt(accounts,'contador','incorrecta-incorrecta');
+  await accounts.login('contador',password);
+  for(let i=0;i<4;i++) await attempt(accounts,'contador','incorrecta-incorrecta');
+  assert.equal((await accounts.login('contador',password)).account.username,'contador');
+  for(let i=0;i<5;i++) await attempt(accounts,'contador','incorrecta-incorrecta');
+  assert.equal((await attempt(accounts,'contador',password)).statusCode,429);
+
+  let other=500000;
+  const stale=createTrainerAccounts({store,now:()=>other,registrationEnabled:true});
+  await stale.register('Ventana',password);
+  for(let i=0;i<4;i++) await attempt(stale,'ventana','incorrecta-incorrecta');
+  other+=fifteenMinutes+1;
+  assert.equal((await attempt(stale,'ventana','incorrecta-incorrecta')).statusCode,401);
+  assert.equal((await stale.login('ventana',password)).account.username,'ventana');
+});
+
+test('the lock message is identical for an existing and a missing username',async()=>{
+  const {store}=await setup();
+  let time=1000;
+  const {createTrainerAccounts}=await import('../online/accounts.mjs');
+  const accounts=createTrainerAccounts({store,now:()=>time,registrationEnabled:true});
+  await accounts.register('Presente',password);
+  const messages=[];
+  for(const username of ['presente','ausente']) {
+    for(let i=0;i<5;i++) messages.push((await attempt(accounts,username,'incorrecta-incorrecta')).message);
+    messages.push((await attempt(accounts,username,password)).message);
+  }
+  assert.equal(messages[5],messages[11]);
+  assert.equal(new Set([messages[5],messages[11]]).size,1);
+  assert.match(messages[11],/Vuelve a intentarlo en 15 minutos/);
+  assert.equal(messages[0],messages[6]);
+  assert.equal((await attempt(accounts,'ausente',password)).statusCode,429);
+});
+
+test('the lock survives a server restart and isolates other usernames',async()=>{
+  const {store}=await setup();
+  let time=1000;
+  const {createTrainerAccounts}=await import('../online/accounts.mjs');
+  const accounts=createTrainerAccounts({store,now:()=>time,registrationEnabled:true});
+  await accounts.register('Aislado',password);
+  await accounts.register('Vecino',password);
+  for(let i=0;i<5;i++) await attempt(accounts,'aislado','incorrecta-incorrecta');
+  for(let i=0;i<4;i++) assert.equal((await attempt(accounts,'vecino','incorrecta-incorrecta')).statusCode,401);
+  const restarted=new MemoryStore();
+  restarted.documents=new Map(structuredClone([...store.documents]));
+  const after=createTrainerAccounts({store:restarted,now:()=>time,registrationEnabled:true});
+  assert.equal((await attempt(after,'aislado',password)).statusCode,429);
+  assert.equal((await after.login('vecino',password)).account.username,'vecino');
+});
+
 test('sessions expire, password changes revoke older tokens, and replacement token works',async()=>{
   const {store}=await setup();
   let time=1000;
