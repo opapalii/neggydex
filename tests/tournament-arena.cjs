@@ -111,7 +111,7 @@ async function setup(t, count = 3, timings = {}, serveApp = false) {
     }
     return {tournament, route, first, arena, players, byEntry, bump, wait, checkIn, ticket, use, connect};
   }
-  return {get root() { return root; }, store, http, request, ws, event, userId, stop, start};
+  return {get root() { return root; }, store, http, request, ws, event, userId, stop, start, now, advance: ms=>{offset+=ms}};
 }
 
 function action(connection, state, kind, choice) {
@@ -417,4 +417,125 @@ test('dos navegadores abren la Arena desde el ticket y pueden conceder la serie'
   assert.deepEqual(await Promise.all([enter(a), enter(b)]), [true, true]);
   await b.locator('.competitive-roster .sw').first().waitFor();
   await Promise.all([a.close(), b.close()]);
+});
+
+test('Trainer League 21D · inscripción, hojas, admisión, Arena y actividad de dos cuentas',async t=>{
+  const {chromium}=require('playwright');
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
+  t.after(()=>browser.close());
+  const env=await setup(t,9,{},true);
+  const root='http://'+env.root,errors=[];
+  const create=visibility=>env.http(0,'tournaments',{requestId:randomUUID(),name:'Copa del Faro',visibility,
+    format:'gen9bssregi',bestOf:3,capacity:8,closesAt:new Date(env.now()+60_000).toISOString(),
+    startsAt:new Date(env.now()+61_000).toISOString(),endsAt:new Date(env.now()+86_400_000).toISOString()},201);
+  const {tournament}=await create('public');
+  const click=(page,name)=>page.locator('#cup').getByRole('button',{name,exact:true}).click();
+  const shot=async(page,file)=>{
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Ancho de '+file);
+    if(process.env.CUP_CAPTURE_DIR)await page.screenshot({path:require('node:path').join(process.env.CUP_CAPTURE_DIR,file+'.png')});
+  };
+  const pages=await Promise.all([1,2].map(async index=>{
+    const members=individual.map(m=>({...m,mv:[{slug:'earthquake',n:'Terremoto',t:'ground',c:'physical'}]}));
+    await env.http(index,'library',{version:0,favorites:[],teams:[{id:'uno',name:'Dunas',m:[...members,null,null,null]}]});
+    const width=index===1?1366:390;
+    const page=await browser.newPage({viewport:{width,height:920},reducedMotion:'reduce'});
+    page.setDefaultTimeout(10000);
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.route('https://**/*',async route=>{
+      const req=route.request(),url=new URL(req.url());
+      if(!url.pathname.startsWith('/api/trainer/'))return route.abort();
+      const headers=await req.allHeaders();
+      const cors={'access-control-allow-origin':root,'access-control-allow-headers':'authorization,content-type',
+        'access-control-allow-methods':'GET,POST,DELETE,OPTIONS'};
+      if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+      const response=await fetch(root+url.pathname+url.search,{method:req.method(),headers:{
+        origin:root,'x-forwarded-proto':'https',...(headers.authorization?{authorization:headers.authorization}:{}),
+        ...(headers['content-type']?{'content-type':headers['content-type']}:{})},body:req.postData()??undefined});
+      await route.fulfill({status:response.status,headers:cors,body:await response.text(),contentType:'application/json'});
+    });
+    await page.addInitScript(names=>localStorage.setItem('neggydex_base_v1',JSON.stringify({t:Date.now(),
+      n:Array.from({length:1025},(_,i)=>names[i+1]||'pokemon'+(i+1)),
+      ty:Array.from({length:1025},()=>['ground'])})),names);
+    await page.goto(root,{waitUntil:'domcontentloaded'});
+    await page.evaluate(theme=>{appearancePref('appearance',theme);PREF.battleSpeed='instant'},index===1?'light':'dark');
+    await page.locator('#b-trainer').click();
+    await page.locator('#trainer-login-name').fill('Arena'+index);
+    await page.locator('#trainer-login-password').fill('Liga-test-segura-123');
+    await page.locator('#trainer-login-form').getByRole('button',{name:'Entrar en mi cuenta',exact:true}).click();
+    await page.locator('#cup-open').waitFor();
+    await page.locator('#cup-open').focus();
+    await page.locator('#cup-open').press('Enter');
+    await page.locator('.cup-event').waitFor();
+    await shot(page,'copa-lista-'+width);
+    await click(page,'Ver torneo');
+    await click(page,'Inscribirme');
+    await page.getByLabel('Equipo de la biblioteca').selectOption('uno');
+    await click(page,'Confirmar equipo');
+    await page.getByText('Equipo confirmado',{exact:true}).waitFor();
+    return page;
+  }));
+  const [a,b]=pages,base='tournaments/'+tournament.id;
+  await env.http(0,base+'/close',{});
+  env.advance(62_000);
+  await until(()=>env.http(1,base+'/arena/1:1'),d=>d.state==='check_in');
+  await Promise.all(pages.map(async page=>{
+    await click(page,'Actualizar');
+    await page.getByRole('button',{name:'Confirmar presencia'}).waitFor();
+    await shot(page,'copa-cuadro-'+page.viewportSize().width);
+    await page.getByText('Hojas de equipo abiertas').click();
+    await page.locator('.cup-set').nth(5).waitFor();
+    assert.doesNotMatch(await page.locator('#cup details').innerText(),/evs|ivs|fingerprint|nickname/i);
+    await page.getByText('Hojas de equipo abiertas').click();
+    await click(page,'Confirmar presencia');
+  }));
+  await Promise.all(pages.map(async page=>{
+    await click(page,'Actualizar');
+    await click(page,'Entrar en Arena');
+    await page.locator('.competitive-roster .sw').first().waitFor();
+  }));
+  await a.evaluate(()=>battlePvp.concedeTournament());
+  await b.waitForFunction(()=>document.querySelector('#lan-status').textContent==='El cruce ha terminado.');
+  await b.locator('#b-trainer').click();
+  await b.locator('#cup-open').click();
+  await click(b,'Mis torneos');
+  await b.locator('.cup-phase').filter({hasText:'Finalizado'}).waitFor();
+  await click(b,'Ver torneo');
+  // La cesión sin partidas disputadas da el cruce al rival, pero no concede el título.
+  await b.getByText('El torneo terminó sin campeón.',{exact:true}).waitFor();
+  await b.locator('.cup-win').getByText('Tú ✓').waitFor();
+  await b.getByText(/Serie concedida/).waitFor();
+  const invite=await create('private');
+  assert.ok(!(await env.http(2,'tournaments/history')).tournaments.some(t=>t.id===invite.tournament.id));
+  await click(b,'← Volver');
+  await click(b,'Públicos');
+  await b.getByLabel('Código privado').fill(invite.code.toLowerCase());
+  await click(b,'Inscribirme con código');
+  await b.getByLabel('Equipo de la biblioteca').waitFor();
+  assert.equal((await env.http(1,'tournaments/history')).tournaments.length,1);
+  assert.equal((await env.http(2,'tournaments/history')).tournaments.length,2);
+  assert.equal(await b.evaluate(code=>JSON.stringify(localStorage).includes(code),invite.code),false);
+  await click(b,'← Trainer League');
+  assert.equal(await b.locator('#cup-body').innerText(),'');
+  await env.http(0,'tournaments/'+invite.tournament.id+'/cancel',{});
+  await env.event([1,2,3,4,5,6,7,8]);
+  await b.locator('#cup-open').click();
+  await click(b,'Ver torneo');
+  await b.locator('.cup-bracket').waitFor();
+  await b.setViewportSize({width:320,height:900});
+  await click(b,'Final');
+  assert.equal(await b.locator('.cup-current li').count(),1);
+  await click(b,'Cuartos');
+  assert.equal(await b.locator('.cup-current li').count(),4);
+  await shot(b,'copa-rondas-320');
+  await b.setViewportSize({width:1366,height:1050});
+  await b.locator('.cup-bracket').evaluate(el=>el.scrollIntoView({block:'center'}));
+  await shot(b,'copa-rondas-1366');
+  assert.equal(await b.locator('.cup-rounds li:visible').count(),7);
+  await click(b,'← Trainer League');
+  await b.route('**/api/trainer/tournaments',route=>route.fulfill({status:404,
+    headers:{'access-control-allow-origin':root},json:{error:'Ruta no encontrada.'}}));
+  await b.locator('#cup-open').click();
+  await b.getByText('Torneos aún no disponibles').waitFor();
+  assert.equal(await b.locator('#cup input').count(),0);
+  assert.deepEqual(errors,[]);
 });

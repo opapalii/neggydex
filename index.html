@@ -1525,6 +1525,15 @@ input::placeholder{color:#a7b6ce;opacity:1}
   <button class="btn alt" id="cloud-reload" type="button" hidden>Descartar cambios y recargar</button>
 </div>
 <section class="view" id="v-trainer" aria-labelledby="trainer-title">
+  <section id="cup" hidden aria-labelledby="cup-title">
+    <link rel="stylesheet" href="assets/tournaments.css">
+    <header>
+      <button id="cup-back" type="button">← Trainer League</button>
+      <h2 tabindex="-1" id="cup-title">Torneos</h2>
+    </header>
+    <p id="cup-notice" role="status"></p>
+    <div id="cup-body"></div>
+  </section>
   <div class="trainer-page">
     <header class="trainer-hero">
       <h1 id="trainer-title">Tu viaje como entrenador</h1>
@@ -1576,6 +1585,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <p id="league-notice" role="status"></p><p id="trainer-level"></p>
       <button class="btn alt" type="button" onclick="$('progress-heading').focus()">Ver progresión</button>
       <button class="btn alt" type="button" onclick="view('ranked')">Clasificación Ranked</button>
+      <button class="btn" type="button" id="cup-open">Torneos</button>
       <button class="btn alt" type="button" onclick="view('social')">Amigos</button>
       <section id="league-library"></section><section><h3>Actividad reciente</h3><p id="league-activity"></p></section>
              <form class="trainer-form" id="trainer-card-form" hidden>
@@ -2093,6 +2103,7 @@ function view(v,detail=''){
   if(v==='trainer'||v==='ranked')$('b-trainer').setAttribute('aria-current','page');else $('b-trainer').removeAttribute('aria-current');
   $('sb').style.display=v==='dex'?'block':'none';
   window.scrollTo(0,0);curView=v;
+  if(!$('cup').hidden)document.dispatchEvent(new Event('trainer-cup-close'));
   socialTarget=v==='social'&&/^[a-f0-9]{24}$/.test(detail)?detail:'';
   setHash('#/'+v+(socialTarget?'/'+socialTarget:''));
   if(v==='social'){
@@ -4788,6 +4799,7 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
     register:(username,password)=>authenticate('register',username,password),
     me,
     social:()=>request('social'),
+    tournaments:(suffix='',body)=>request('tournaments'+suffix,body===undefined?{}:{method:'POST',body}),
     socialInbox:()=>request('social/inbox'),
     socialProfile:code=>request('social/profile?'+new URLSearchParams({code})),
     changeSocial:body=>request('social',{method:'POST',body}),
@@ -4848,6 +4860,32 @@ export function createTrainerClient({fetchImpl=globalThis.fetch,baseUrl=TRAINER_
 if(typeof document!=='undefined') {
   const $=id=>document.getElementById(id);
   const client=createTrainerClient({onSessionLost:showExpiredSession});
+  let cupUi,cupEpoch=0;
+  function closeCup(){
+    ++cupEpoch;
+    cupUi?.stop();
+    $('cup').hidden=true;
+    $('cup-notice').textContent='';
+    $('cup-body').replaceChildren();
+  }
+  document.addEventListener('trainer-cup-close',closeCup);
+  document.addEventListener('trainer-ranked-logout',closeCup);
+  $('cup-back').onclick=()=>{closeCup();$('cup-open').focus()};
+  $('cup-open').onclick=async()=>{
+    const epoch=++cupEpoch;
+    $('cup').hidden=false;
+    $('cup-title').focus();
+    window.scrollTo(0,0);
+    $('cup-notice').textContent='Consultando torneos…';
+    try{
+      const {setupTournaments}=await import('./assets/tournaments.mjs');
+      if(epoch!==cupEpoch||!client.authenticated)return;
+      cupUi??=setupTournaments(client,(id,series)=>battlePvp?.enterTournament(id,series));
+      cupUi.open();
+    }catch{
+      if(epoch===cupEpoch)$('cup-notice').textContent='No se pudo abrir Torneos. Vuelve a Trainer League para reintentarlo.';
+    }
+  };
   let friendshipNotices=0,inboxVersion=0,inboxTimer,inboxReading=false;
   let startingSession=true;
   function showNotices(){

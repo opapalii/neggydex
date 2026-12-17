@@ -322,6 +322,26 @@ export function createTournaments({store, social, now = Date.now, organizers = '
       const current = await activeTournament();
       return {tournaments: current?.visibility === 'public' ? [summary(current)] : []};
     },
+    async history(userId) {
+      // Solo al abrir «Mis torneos». La referencia puede existir aunque el alta fallase.
+      const refs = await store.query({
+        query: 'SELECT TOP 5 c.tournamentId FROM c WHERE c.type = @type ORDER BY c._ts DESC',
+        parameters: [{name: '@type', value: 'tournament-ref'}]
+      }, userId);
+      const recent = await Promise.all(refs.map(async ({tournamentId}) => {
+        const meta = await getMeta(tournamentId);
+        if (meta?.publishedAt == null) return null;
+        try {
+          const {entry, canManage} = await readable(meta, userId);
+          if (!entry && !canManage) return null;
+          return {...summary(meta), participation: entry?.state ?? 'organizer'};
+        } catch (error) {
+          if (error instanceof TrainerError && error.statusCode === 404) return null;
+          throw error;
+        }
+      }));
+      return {tournaments: recent.filter(Boolean).sort((a, b) => b.startsAt - a.startsAt)};
+    },
     async create(userId, body) {
       requireOrganizer(userId);
       const {requestId, settings} = creation(body);
