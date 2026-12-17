@@ -6,6 +6,7 @@ const fieldAssets = [
 const files = new Set(['index.html', 'battle.js', 'lan/client.js', 'lan/session.mjs', 'lan/teams.mjs', 'lan/peer.mjs', 'online/competitive.mjs', 'lan/competitive-ui.mjs', 'assets/showdown-sim.mjs', 'assets/showdown-license.txt', 'assets/costa.png', 'assets/estadio.png', 'assets/silkscreen.ttf']);
 for(const name of ['bruma.css','bruma.mjs','bruma-world.mjs','bruma-art.mjs'])files.add('assets/'+name);
 for (const asset of ['marea.css', ...['costa','ciudad','pradera','caldera','umbria','hielo'].map(name=>'marea/'+name+'.webp'), 'marea/helecho.svg','marea/bosque.svg','marea/cueva.svg','marea/nocturno.svg']) files.add('assets/'+asset);
+for(const name of ['relevo.css','relevo.mjs','relevo-data.mjs'])files.add('assets/'+name);
 for(const name of fs.readdirSync(path.join(__dirname,'../assets/trainers')))if(/^[a-z0-9-]+\.png$/.test(name))files.add('assets/trainers/'+name);
 files.add('assets/tournaments.mjs');
 files.add('assets/tournaments.css');
