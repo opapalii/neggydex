@@ -53,7 +53,10 @@ export class LanPeer {
         };
         const changed=()=>{if(pc.iceGatheringState==='complete') done()};
         const cancel=()=>done(Error('Conexión cancelada.'));
-        const timer=setTimeout(()=>done(Error('No se pudo preparar la conexión local.')),15000);
+        const timer=setTimeout(()=>{
+          if(/^a=candidate:/m.test(pc.localDescription?.sdp||'')) done();
+          else done(Error('No se pudo preparar la conexión local.'));
+        },15000);
         pc.addEventListener('icegatheringstatechange',changed);
         signal.addEventListener('abort',cancel);
         if(signal.aborted) cancel();else changed();

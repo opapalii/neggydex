@@ -72,7 +72,6 @@ html[data-theme=light] #v-dex .trail-links button{color:#243849;--muted:#485e69;
 #v-games .kgc .arcade-screen{border-radius:50%;inset:4% 25%;border-color:#5ce7c4}
 #v-games .kgz .arcade-screen{inset:15% 28%;outline:1px dashed #ffc967;outline-offset:4px}
 #v-dex .seo-about details{background:#233743;color:#f3f5e9}#v-dex .seo-about summary{background:transparent;color:inherit}
-.calc-swap{display:flex;justify-content:center;margin:0 0 18px}
 .team-tools{margin-bottom:12px}
 .team-tools summary{min-height:44px;align-content:center}
 .team-actions{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 12px}

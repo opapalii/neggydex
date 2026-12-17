@@ -1795,74 +1795,111 @@ input::placeholder{color:#a7b6ce;opacity:1}
 </section>
 
 <section class="view" id="v-calc">
+  <link rel="stylesheet" href="assets/calc-lab.css">
+  <script type="module" src="assets/calc-lab.mjs"></script>
   <div class="field-section-heading">
-    <div><span>LABORATORIO</span><h2>Calculadora de daño</h2><p>Elige los Pokémon y el movimiento para calcular el intervalo de daño.</p></div>
+    <div><h2>Calculadora de daño</h2><p>Elige dos Pokémon o escribe sus estadísticas. Puedes comparar los resultados de varios ataques.</p></div>
+    <label>Generación<select id="calc-gen"><option value="9">IX · Escarlata y Púrpura</option><option value="7">VII · Ultrasol y Ultraluna</option></select></label>
   </div>
   <div class="duel">
     <div class="side">
       <h3>Atacante</h3>
+      <select class="calc-import" id="a-team" aria-label="Importar atacante de Equipos"></select>
       <input id="a-name" aria-label="Buscar atacante" placeholder="Ej. Pikachu" autocomplete="off">
       <div class="pick" id="a-pick"><span class="ph">Aún no has elegido atacante</span></div>
+      <p class="calc-info" id="a-info" role="status"></p>
       <div class="row">
-        <label>Nivel<input type="number" id="a-lv" value="50" min="1" max="100"></label>
-        <label>Inversión<select id="a-ev"><option value="63">Máxima (252 EV)</option><option value="0">Ninguna</option></select></label>
+        <label>Nivel<input type="number" id="a-lv" value="50" min="1" max="100" required></label>
+        <label>Inversión<select id="a-ev"><option value="63">Máxima (252 EV)</option><option value="0">Ninguna</option><option value="team" disabled>Del equipo</option></select></label>
       </div>
-      <div class="row"><label>Estadística usada<input type="number" id="a-stat" value="100"></label></div>
+      <div class="row">
+        <label><span id="a-stat-label">At. especial</span><input type="number" id="a-stat" value="100" min="1" max="999" required></label>
+        <label>Modificador<select id="a-stage"></select></label>
+      </div>
     </div>
     <div class="side">
       <h3>Defensor</h3>
+      <select class="calc-import" id="d-team" aria-label="Importar defensor de Equipos"></select>
       <input id="d-name" aria-label="Buscar defensor" placeholder="Ej. Charizard" autocomplete="off">
       <div class="pick" id="d-pick"><span class="ph">Aún no has elegido defensor</span></div>
+      <p class="calc-info" id="d-info" role="status"></p>
       <div class="row">
-        <label>Nivel<input type="number" id="d-lv" value="50" min="1" max="100"></label>
-        <label>Inversión<select id="d-ev"><option value="63">Máxima (252 EV)</option><option value="0">Ninguna</option></select></label>
+        <label>Nivel<input type="number" id="d-lv" value="50" min="1" max="100" required></label>
+        <label>Inversión<select id="d-ev"><option value="63">Máxima (252 EV)</option><option value="0">Ninguna</option><option value="team" disabled>Del equipo</option></select></label>
       </div>
       <div class="row">
-        <label>PS máximos<input type="number" id="d-hp" value="150"></label>
-        <label>Defensa usada<input type="number" id="d-stat" value="100"></label>
+        <label><span id="d-stat-label">Def. especial</span><input type="number" id="d-stat" value="100" min="1" max="999" required></label>
+        <label>Modificador<select id="d-stage"></select></label>
       </div>
     </div>
   </div>
 
-  <div class="calc-swap"><button class="btn alt" onclick="calcSwap()">⇄ Intercambiar lados</button></div>
+  <div class="calc-swap"><button class="btn alt" id="calc-swap">Intercambiar lados</button>
+    <label>PS máximos del defensor<input type="number" id="d-hp" value="150" min="1" max="999" required></label>
+    <label>PS actuales del defensor<input id="remaining-hp" type="number" min="1" max="999" placeholder="Todos"></label>
+  </div>
+  <div class="calc-workspace">
+  <div>
   <div class="move">
-    <div class="field-label">MOVIMIENTO</div>
     <label for="mv-name">Buscar movimiento</label>
     <input type="text" id="mv-name" placeholder="Empieza a escribir: Rayo, Lanzallamas, Terremoto..." autocomplete="off">
+    <div id="calc-moves"></div>
     <div class="mi">
-      <label>Potencia<input type="number" id="mv-pow" value="90"></label>
+      <label>Potencia<input type="number" id="mv-pow" value="90" min="1" max="999" required></label>
       <label>Tipo<select id="mv-type"></select></label>
       <label>Categoría<select id="mv-cat"><option value="special">Especial</option><option value="physical">Físico</option></select></label>
+    </div>
+    <div class="row">
+      <label>Combate<select id="calc-mode"><option value="single">Individual</option><option value="double">Dobles</option></select></label>
+      <label>Varios objetivos<select id="calc-spread" disabled><option value="no">No</option><option value="yes">Sí (×0,75)</option></select></label>
     </div>
   </div>
 
   <details>
     <summary>Objetos y habilidades</summary>
     <div class="row">
-      <label>Objeto del atacante<select id="a-item"><option value="1">Ninguno</option><option value="1.3">Vidasfera (x1.3)</option><option value="1.5">Gafas/Cinta Elegida (x1.5)</option><option value="1.2">Objeto de tipo (x1.2)</option></select></label>
-      <label>Habilidad del atacante<select id="a-abi"><option value="none">Ninguna</option><option value="huge">Potencia (x2 Atq)</option><option value="guts">Agallas (x1.5 Atq)</option></select></label>
+      <label>Objeto del atacante<select id="a-item"><option value="none">Ninguno</option><option value="lifeorb">Vidasfera</option><option value="choiceband">Cinta Elegida</option><option value="choicespecs">Gafas Elegidas</option><option value="typed">Objeto del tipo usado</option><option value="expertbelt">Cinta Experto</option><option value="lightball">Bola Luminosa</option></select></label>
+      <label>Habilidad del atacante<select id="a-abi"><option value="none">Ninguna</option><option value="hugepower">Potencia</option><option value="purepower">Energía Pura</option><option value="guts">Agallas</option><option value="adaptability">Adaptable</option><option value="technician">Experto</option><option value="sniper">Francotirador</option><option value="overgrow">Espesura</option><option value="blaze">Mar Llamas</option><option value="torrent">Torrente</option><option value="swarm">Enjambre</option></select></label>
     </div>
     <div class="row">
-      <label>Objeto del defensor<select id="d-item"><option value="none">Ninguno</option><option value="vest">Chaleco Asalto (x1.5 Def.Esp)</option><option value="evio">Mineral Evolutivo (x1.5)</option></select></label>
-      <label>Habilidad del defensor<select id="d-abi"><option value="none">Ninguna</option><option value="ms">Compensación (x0.5)</option><option value="fat">Sebo (Fuego/Hielo x0.5)</option></select></label>
+      <label>Objeto del defensor<select id="d-item"><option value="none">Ninguno</option><option value="assaultvest">Chaleco Asalto</option><option value="eviolite">Mineral Evolutivo</option></select></label>
+      <label>Habilidad del defensor<select id="d-abi"><option value="none">Ninguna</option><option value="ms">Compensación</option><option value="thickfat">Sebo</option><option value="filter">Filtro</option><option value="furcoat">Pelaje Recio</option><option value="levitate">Levitación</option><option value="marvelscale">Escama Especial</option></select></label>
     </div>
   </details><details><summary>Condiciones del combate</summary>
     <div class="row">
-      <label>PS actuales del defensor<input id="remaining-hp" type="number" min="1" placeholder="Todos"></label><label>Clima<select id="wx"><option value="none">Ninguno</option><option value="sun">Sol</option><option value="rain">Lluvia</option></select></label>
-      <label>Golpe crítico<select id="crit"><option value="1">No</option><option value="1.5">Sí (x1.5)</option></select></label>
-      <label>Atacante quemado<select id="burn"><option value="no">No</option><option value="yes">Sí</option></select></label>
+      <label>Clima<select id="wx"><option value="none">Ninguno</option><option value="sunnyday">Sol</option><option value="raindance">Lluvia</option><option value="sandstorm">Tormenta de arena</option><option value="snowscape">Nieve</option></select></label>
+      <label>Terreno<select id="calc-terrain"><option value="none">Ninguno</option><option value="electricterrain">Eléctrico</option><option value="grassyterrain">Hierba</option><option value="psychicterrain">Psíquico</option><option value="mistyterrain">Niebla</option></select></label>
     </div>
+    <div class="row"><label>Estado del atacante<select id="a-status"></select></label><label>Estado del defensor<select id="d-status"></select></label></div>
+    <div class="row"><label>PS del atacante (%)<input type="number" id="a-hp" min="1" max="100" value="100" required></label><label>Golpe crítico<select id="crit"><option value="1">No</option><option value="1.5">Sí (×1,5)</option></select></label></div>
   </details>
-
-  <div class="result" id="res"><span class="ph" style="color:var(--muted)">Elige un movimiento para ver el daño.</span></div>
+  </div>
+  <div>
+    <div class="result" id="res" role="status"><span class="ph">Elige un movimiento para ver el daño.</span></div>
+    <p class="calc-info">Un impacto al acertar, sin daño residual ni efectos de aliados. Para un cálculo manual, deja los buscadores vacíos.</p>
+    <button class="btn" id="calc-save" disabled>Guardar para comparar</button>
+  </div>
+  </div>
+  <section class="calc-records" aria-labelledby="calc-record-title">
+    <h3 id="calc-record-title">Historial de cálculos</h3>
+    <p class="calc-info" id="calc-retention"></p>
+    <ol id="calc-history"></ol>
+    <button class="btn alt" id="calc-clear" hidden>Vaciar historial</button>
+  </section>
 </section>
 <section class="view" id="v-team">
+  <link rel="stylesheet" href="assets/team-lab.css">
   <div class="thead">
-    <h2>Constructor de equipos</h2>
+    <h2>Constructor de equipos <span id="team-count" aria-live="polite"></span></h2>
     <div class="tbar">
       <label class="tname"><span>Nombre del equipo</span><input id="t-name" type="text" placeholder="Mi equipo" maxlength="40"></label>
       <button class="btn" onclick="saveTeam()">💾 Guardar</button>
     </div>
+  </div>
+  <div class="team-nav" role="group" aria-label="Secciones del editor">
+    <button onclick="jumpTeam('analysis')">Análisis</button>
+    <button onclick="jumpTeam('saved')">Guardados</button>
+    <button onclick="jumpTeam('team-competitive')">Showdown</button>
   </div>
   <details class="team-tools">
     <summary>Más acciones del equipo</summary>
@@ -1871,33 +1908,69 @@ input::placeholder{color:#a7b6ce;opacity:1}
       <button class="btn alt" onclick="newTeam()">＋ Nuevo</button>
       <button class="btn alt" onclick="teamExport()">📤 Exportar</button><button class="btn alt" onclick="teamImport()">📥 Importar</button>
     </div>
+    <p class="hint">La copia en texto simple incluye nombres y movimientos. Usa Showdown para conservar los ajustes competitivos.</p>
   </details>
+  <datalist id="team-items"></datalist>
+  <datalist id="team-natures"></datalist>
   <div class="slots" id="slots"></div>
-  <div id="analysis"></div>
+  <div id="analysis" tabindex="-1" aria-label="Análisis del equipo" role="region"></div>
   <h3 class="sect">Mis equipos guardados</h3>
-  <div class="saved" id="saved"></div>
+  <div class="saved" id="saved" tabindex="-1" aria-label="Equipos guardados" role="region"></div>
   <details class="panel" id="team-competitive" ontoggle="if(this.open)loadCompetitive().then(m=>m.prepareBuilder()).catch(e=>$('team-comp-status').textContent=e.message)">
     <summary>Formato Showdown y legalidad competitiva</summary>
     <label>Validar para <select id="team-comp-format"></select></label>
     <label for="team-showdown">Texto de Showdown</label>
     <textarea id="team-showdown" rows="8" maxlength="16000" cols="44" placeholder="Pikachu @ Light Ball"></textarea>
+    <p class="hint">La validación usa el texto de arriba. Si lo dejas vacío, comprueba los seis puestos del editor.</p>
     <div class="acts">
       <button class="btn alt" id="team-showdown-import">Importar al borrador</button>
       <button class="btn alt" id="team-showdown-export">Exportar borrador</button>
       <button class="btn alt" id="team-showdown-check">Validar equipo</button>
+      <button class="btn alt" onclick="$('team-showdown').value='';$('team-comp-status').textContent=''">Limpiar texto</button>
     </div>
     <p id="team-comp-status" role="status"></p>
   </details>
+  <details class="panel" id="team-nuzlocke" ontoggle="if(this.open)nuzInit()">
+    <summary>Bitácora Nuzlocke <span id="nuz-summary"></span></summary>
+    <div class="nuz-meta">
+      <label>Partida o juego<input id="nuz-game" maxlength="40" placeholder="Ej. Pokémon Esmeralda"></label>
+      <label>Nivel límite<input id="nuz-cap" type="number" min="1" max="100" placeholder="Ej. 24"></label>
+    </div>
+    <form class="nuz-form" id="nuz-form">
+      <label>Ruta o zona<input id="nuz-route" maxlength="40" placeholder="Ej. Ruta 102" required></label>
+      <label>Pokémon<input id="nuz-mon" placeholder="Nombre o nº" autocomplete="off" required></label>
+      <label>Mote<input id="nuz-nick" maxlength="24" placeholder="Opcional"></label>
+      <label>Estado<select id="nuz-status"><option value="team">En equipo</option><option value="box">En PC</option><option value="dead">Debilitado</option><option value="missed">Fallido</option></select></label>
+      <button class="btn" type="submit">Registrar</button>
+    </form>
+    <p class="hint" id="nuz-counts" role="status"></p>
+    <ul class="nuz-list" id="nuz-list"></ul>
+    <div class="acts"><button class="btn alt" type="button" id="nuz-reset">Reiniciar bitácora</button></div>
+  </details>
+  <div class="team-deploy">
+    <button class="btn" id="team-arena" onclick="teamToArena()" disabled>Preparar en Arena</button>
+    <button class="btn alt" onclick="view('ranked')">Ver Ranked</button>
+    <p class="hint">Para jugar Ranked, prepara el equipo en Arena y elige una categoría en Ranked. La temporada determina el formato.</p>
+  </div>
 </section>
 <section class="view" id="v-battle">
+  <link rel="stylesheet" href="assets/arena-campo.css">
   <div id="bt-prep">
-    <div class="thead arena-cover"><img class="arena-landscape" src="assets/estadio.png" alt="" width="400" height="178"><div class="arena-cover-copy"><h2>Arena de combate</h2><p class="hint" style="margin:0">Elige formato y prepara hasta seis Pokémon.</p><button class="btn alt" type="button" onclick="view('ranked')">Ranked</button></div></div>
-    <div class="modes" id="bt-modes"></div>
-    <div class="panel" id="bt-difficulty"><h3>Dificultad</h3><div class="diffs" id="bt-diffs"></div></div>
+    <div class="thead arena-cover">
+      <img class="arena-landscape" loading="lazy" src="assets/estadio.png" alt="" width="400" height="178">
+      <div class="arena-cover-copy"><h2>Arena de combate</h2><p class="hint">Elige formato y prepara hasta seis Pokémon.</p></div>
+      <button class="btn alt" type="button" onclick="view('ranked')">Ranked</button>
+    </div>
+    <div class="modes" id="bt-modes" role="group" aria-label="Modo de combate"></div>
+    <div class="panel" id="bt-difficulty">
+      <h3 id="bt-difficulty-label">Dificultad</h3>
+      <div class="diffs" id="bt-diffs" role="group" aria-labelledby="bt-difficulty-label"></div>
+      <p class="hint" id="bt-diff-description" role="status"></p>
+    </div>
     <div class="panel">
       <div class="bt-setup">
         <div class="bt-format-field"><label for="bt-format">Formato</label><select id="bt-format"><optgroup label="Combate libre personalizado"><option value="singles">Individual libre</option><option value="doubles">Dobles libre</option></optgroup><optgroup label="Competitivo"><option value="gen9ou">Individual 6v6 · OU (SV)</option><option value="gen9bssregi">Individual 3v3 · Reg. I (SV)</option><option value="gen9doublesou">Dobles 6v6 · DUO (SV)</option><option value="gen9vgc2024regg">VGC 4v4 · Regulación G (SV)</option><option value="gen9vgc2025regi">VGC 4v4 · Regulación I (SV)</option><option value="gen7ou">Individual 6v6 · OU (USUM)</option></optgroup></select></div>
-        <button class="go" id="bt-go" onclick="btStart()">⚔️ Comenzar combate</button>
+        <button class="go" id="bt-go" onclick="btStart()">Comenzar combate</button>
       </div>
       <div class="berr" id="bt-err" role="status"></div>
       <div id="bt-team">
@@ -1913,6 +1986,9 @@ input::placeholder{color:#a7b6ce;opacity:1}
         <p id="lan-ranked-rules"></p><p class="hint">Tu alias aparecerá en la clasificación.</p>
         <button class="btn alt" id="lan-ranked-back" type="button">Volver a Ranked</button>
       </div><img id="lobby-avatar" width="80" height="80" alt="Tu entrenador" hidden>
+      <h3 id="lan-heading">Sala de enlace</h3>
+      <p class="hint" id="lan-status" role="status">Sin conexión</p>
+      <p class="berr" id="lan-error" role="alert"></p>
       <div id="lan-connect">
         <label>Conexión <select id="lan-transport"><option value="lan">LAN</option><option value="online">Online</option></select></label>
         <label>Alias de entrenador <input id="lan-name" maxlength="24" autocomplete="nickname"></label>
@@ -1938,6 +2014,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
         </div>
         <div id="lan-waiting" hidden>
           <p id="lan-wait-note" role="status"></p>
+          <button class="btn" type="button" id="lan-copy-room" hidden>Copiar código de sala</button>
           <button class="btn alt" id="lan-cancel-search">Cancelar</button>
         </div>
       </div>
@@ -1947,20 +2024,18 @@ input::placeholder{color:#a7b6ce;opacity:1}
         <label id="lan-inbox" hidden><span id="lan-in-label"></span><textarea rows="3" maxlength="32768" spellcheck="false" id="lan-in"></textarea></label>
         <button class="btn" id="lan-apply" hidden></button>
       </div>
-      <p class="hint" id="lan-status" role="status">Sin conexión</p>
-      <p class="berr" id="lan-error" role="alert"></p>
       <div id="lan-room" hidden><div id="lan-content"></div></div>
       <button class="btn alt" id="lan-leave" hidden>Salir de la sesión</button>
     </div>
   </div>
   <div id="bt-game" hidden>
+    <div class="arena-meta"><span id="b-turn">Turno 1</span><span id="b-field" hidden></span><span id="bt-link" role="status">Práctica</span></div>
     <div class="arena" id="ar">
-      <img class="arena-landscape" src="assets/estadio.png" alt="" width="400" height="178">
+      <img class="arena-landscape" loading="lazy" src="assets/estadio.png" alt="" width="400" height="178">
       <div class="plat pe"></div><div class="plat pp"></div>
       <div class="bsp e"><img id="b-se" alt=""></div>
       <div class="bsp p"><img id="b-sp" alt=""></div>
       <div class="fxl" id="b-fx"></div><div class="flash" id="b-fl"></div>
-      <div class="arena-meta"><span id="b-turn">Turno 1</span><span id="b-field" hidden></span></div>
       <div class="hud hen" id="b-he"><div class="hud-side">Rival</div><div class="hh"><b class="nm"></b><span class="lv"></span><span class="stx"></span></div><div class="htp"></div><div class="hpb"><i></i></div><div class="hpt"><span class="ht"></span><span class="pips" role="img"></span></div></div>
       <div class="hud hme" id="b-hp"><div class="hud-side">Tu equipo</div><div class="hh"><b class="nm"></b><span class="lv"></span><span class="stx"></span></div><div class="htp"></div><div class="hpb"><i></i></div><div class="hpt"><span class="ht"></span><span class="pips" role="img"></span></div></div>
     </div>
@@ -1977,6 +2052,10 @@ input::placeholder{color:#a7b6ce;opacity:1}
       </details>
       <details class="cp battle-history" id="bt-history">
         <summary>Registro de combate</summary>
+        <div class="arena-log-controls">
+          <label>Mostrar <select id="bt-log-turn"><option value="">Todo el combate</option></select></label>
+          <button type="button" class="btn alt" id="bt-log-end">Ir al final</button>
+        </div>
         <div class="blog" id="bt-log" tabindex="0" role="region" aria-label="Historial del combate"></div>
       </details>
       <details class="battle-info" id="bt-inspect" hidden>
@@ -2019,7 +2098,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <button class="totop" id="top" aria-label="Volver arriba">↑</button>
 <div class="overlay" id="ov"><div class="modal" id="md" role="dialog" aria-modal="true" aria-labelledby="mh-name"></div></div>
 
-<script src="battle.js?v=21c"></script>
+<script src="battle.js?v=22"></script>
 <script>
 const $=id=>document.getElementById(id);
 const API='https://pokeapi.co/api/v2/';
@@ -2143,6 +2222,7 @@ function view(v,detail=''){
     $('ranked-title').focus({preventScroll:true});
     document.dispatchEvent(new Event('trainer-ranked-view'));
   }
+  document.dispatchEvent(new CustomEvent('neggy-view',{detail:v}));
 }
 $('t-dex').onclick=()=>view('dex');$('t-calc').onclick=()=>view('calc');$('t-team').onclick=()=>view('team');
 $('b-trainer').onclick=()=>view('trainer');
@@ -2238,9 +2318,6 @@ async function init(){
   GENS.forEach((g,i)=>{const c=document.createElement('button');c.className='gchip';c.innerHTML='<b>'+g[0]+'</b>'+g[1];
     c.onclick=()=>{genF=genF===i?null:i;applyFilter()};$('gens').appendChild(c)});
   {const fc=document.createElement('button');fc.className='fchip';fc.innerHTML='<b>★</b>Favoritos';fc.onclick=()=>{favOnly=!favOnly;fc.classList.toggle('on',favOnly);applyFilter()};$('gens').insertBefore(fc,$('gens').firstChild)}
-  attach($('a-name'),q=>rank(all,q),m=>`<img src="${mini(m.id)}" alt="" loading="lazy"><span class="on">${m.es}</span><span class="oid">#${String(m.id).padStart(4,'0')}</span>`,m=>m.es,m=>{$('a-name').value=m.es;pickMon('a',m.id)});
-  attach($('d-name'),q=>rank(all,q),m=>`<img src="${mini(m.id)}" alt="" loading="lazy"><span class="on">${m.es}</span><span class="oid">#${String(m.id).padStart(4,'0')}</span>`,m=>m.es,m=>{$('d-name').value=m.es;pickMon('d',m.id)});
-  attach($('mv-name'),q=>rank(MOVESD,q,3000),m=>`<span class="mvn">${m.n}</span>${m.t?badge(m.t):''}<span class="mvc">${m.c?CAT[m.c]:''}${m.c&&m.c!=='status'?' · '+(m.p||'—'):''}</span>`,m=>m.n,m=>{$('mv-name').value=m.n;pickMove(m.slug)});
   loadTeams();
   loadBattleDraft();
   loadDex();
@@ -2747,102 +2824,6 @@ $('md').addEventListener('keydown',event=>{
   if(!event.shiftKey&&event.target===last){event.preventDefault();first.focus()}
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
-function setSide(s,id){$(s+'-name').value=monName(id,'');pickMon(s,id)}
-
-/* ---------- Calculadora ---------- */
-const S={a:null,d:null,move:null};
-const pickRevision={a:0,d:0};
-async function pickMon(s,id){
-  const revision=++pickRevision[s];
-  try{
-    const m=await getMon(id);if(revision!==pickRevision[s])return;S[s]=m;
-    const habitat=habitats[m.types[0]?.type.name]||'pradera';
-    const scene=new URL('assets/marea/'+habitat+'.webp',document.baseURI);
-    $(s+'-pick').style.setProperty('--campo','url("'+scene.href+'")');
-    $(s+'-name').value=monName(m.id,m.name);
-    $(s+'-pick').innerHTML=`<img data-id="${m.id}" alt=""><div><div class="nm"><button class="calc-species" onclick="openModal(${m.id})">${monName(m.id,m.name)}</button></div><div class="types" style="justify-content:flex-start;margin-top:6px">${m.types.map(x=>badge(x.type.name)).join('')}</div></div>`;
-    animInto($(s+'-pick').querySelector('img'),m.id,false,104);syncStats();calc();
-  }catch(e){}
-}
-const base=(m,n)=>m.stats.find(x=>x.stat.name===n).base_stat;
-function syncStats(){
-  const cat=$('mv-cat').value;
-  if(S.a){
-    const L=+$('a-lv').value||50,ev=+$('a-ev').value;
-    $('a-stat').value=Math.floor((2*base(S.a,cat==='physical'?'attack':'special-attack')+31+ev)*L/100)+5;
-  }
-  if(S.d){
-    const L=+$('d-lv').value||50,ev=+$('d-ev').value;
-    $('d-hp').value=Math.floor((2*base(S.d,'hp')+31+ev)*L/100)+L+10;
-    $('d-stat').value=Math.floor((2*base(S.d,cat==='physical'?'defense':'special-defense')+31+ev)*L/100)+5;
-  }
-}
-async function pickMove(slug){
-  let o=ES.move[slug];
-  if(!o||!o.t){
-    try{const m=await (await fetch(API+'move/'+slug)).json();o={n:o?o.n:pretty(slug),p:m.power||0,t:m.type.name,c:m.damage_class.name}}catch(e){return}
-  }
-  S.move=o;
-  if(o.c==='status'){$('mv-pow').value=0;$('res').innerHTML='<span style="color:var(--muted)">Ese movimiento no hace daño directo. Prueba con otro.</span>';return}
-  $('mv-pow').value=o.p||0;$('mv-type').value=o.t;$('mv-cat').value=o.c;
-  syncStats();calc();
-}
-['a-lv','a-ev','d-lv','d-ev','mv-cat'].forEach(id=>$(id).addEventListener('change',()=>{syncStats();calc()}));
-document.querySelectorAll('#v-calc input,#v-calc select').forEach(el=>el.addEventListener('input',calc));
-
-/* Núcleo de daño compartido por la calculadora y el modo Combate */
-function calc(){
-  const pow=+$('mv-pow').value;
-  if(pow<=0){$('res').textContent=S.move?.c==='status'?'Este movimiento no hace daño directo.':'Introduce una potencia mayor que cero para calcular el daño.';return}
-  const L=+$('a-lv').value||50,cat=$('mv-cat').value,mt=$('mv-type').value;
-  let A=+$('a-stat').value||100,D=+$('d-stat').value||100;const hp=+$('d-hp').value||1;
-  const abi=$('a-abi').value;
-  if(abi==='huge'&&cat==='physical')A*=2;
-  if(abi==='guts'&&cat==='physical')A*=1.5;
-  const it=+$('a-item').value;if(it===1.5)A*=1.5;
-  const di=$('d-item').value;
-  if(di==='vest'&&cat==='special')D*=1.5;
-  if(di==='evio')D*=1.5;
-  const base0=baseDamage(L,pow,A,D);
-  const at=S.a?S.a.types.map(x=>x.type.name):[];
-  const stab=at.includes(mt)?1.5:1;
-  const dt=S.d?S.d.types.map(x=>x.type.name):[];
-  const eff=typeEff(mt,dt);
-  const wx=$('wx').value;let w=1;
-  if((wx==='sun'&&mt==='fire')||(wx==='rain'&&mt==='water'))w=1.5;
-  if((wx==='sun'&&mt==='water')||(wx==='rain'&&mt==='fire'))w=.5;
-  const crit=+$('crit').value;
-  const burn=($('burn').value==='yes'&&cat==='physical'&&abi!=='guts')?.5:1;
-  const da=$('d-abi').value;let dm=1;
-  if(da==='ms'&&(!Number.isFinite($('remaining-hp').valueAsNumber)||$('remaining-hp').valueAsNumber>=hp))dm=.5;if(da==='fat'&&(mt==='fire'||mt==='ice'))dm=.5;
-  const extra=(it===1.3||it===1.2?it:1)*w*crit*burn*dm;
-  const rolls=[];
-  for(let i=85;i<=100;i++)rolls.push(eff===0?0:Math.max(1,rollDamage(base0,i,stab*eff*extra)));
-  const mn=rolls[0],mx=rolls[15];
-  const p=v=>(v/hp*100).toFixed(1).replace('.',',');
-  const w0=Math.min(100,mx/hp*100);
-  let v,col,detail='';
-  const remaining=$('remaining-hp').valueAsNumber;
-  const target=Number.isFinite(remaining)?Math.min(hp,Math.max(1,remaining)):hp;
-  const ohko=rolls.filter(r=>r>=target).length;
-  if(eff===0){v='Sin efecto: el defensor es inmune';col='var(--muted)'}
-  else if(mn>=target){v='Debilita de un golpe (OHKO garantizado)';col='var(--ok)'}
-  else if(mx>=target){v=`Puede debilitar de un golpe (${ohko} de 16 giros)`;col='var(--warn)'}
-  else{
-    const fastest=Math.ceil(target/mx),slowest=Math.ceil(target/mn);
-    const hits=fastest===slowest?String(fastest):fastest+'–'+slowest;
-    v=`${hits} golpes con estos ajustes, sin curación`;col=slowest<=2?'var(--warn)':'var(--bad)';
-  }
-  const fx=String(eff).replace('.',',');
-  if(eff!==1&&eff!==0)detail=eff>1?`Es súper eficaz (x${fx})`:`No es muy eficaz (x${fx})`;
-  const eb=at.includes(mt)?'Con bonus del mismo tipo (x1,5)':'';
-  $('res').innerHTML=`<div class="big">${mn} – ${mx} PS</div><div class="pct">${p(mn)}% – ${p(mx)}% de la vida</div>
-    <div class="hp damage-band" style="--max:${w0}%;--min:${Math.min(100,mn/hp*100)}%"></div><p>KO de un golpe al acertar: <b>${(ohko*100/rolls.length).toLocaleString('es-ES')} %</b> · ${target} PS actuales</p>
-    <div class="verdict" style="color:${col}">${v}</div>
-    <div class="eff" style="color:${eff>1?'var(--ok)':'var(--muted)'}">${[detail,eb].filter(Boolean).join(' · ')}</div>
-    <div class="sub">Los 16 giros posibles de daño</div>
-    <div class="rolls">${rolls.map(r=>`<span class="${r>=target?'ko-roll':''}" title="${r>=target?'Debilita al defensor':'El defensor resiste'}">${r}</span>`).join('')}</div>`;
-}
 
 /* ---------- Evolución ---------- */
 const EVI={'fire-stone':'Piedra Fuego','water-stone':'Piedra Agua','thunder-stone':'Piedra Trueno','leaf-stone':'Piedra Hoja','moon-stone':'Piedra Lunar','sun-stone':'Piedra Solar','shiny-stone':'Piedra Día','dusk-stone':'Piedra Noche','dawn-stone':'Piedra Alba','ice-stone':'Piedra Hielo','oval-stone':'Piedra Oval','metal-coat':'Revestimiento Metálico','kings-rock':'Roca del Rey','dragon-scale':'Escama Dragón','upgrade':'Mejora','dubious-disc':'Disco Extraño','protector':'Protector','electirizer':'Electrizador','magmarizer':'Magmatizador','reaper-cloth':'Tela Terrible','razor-claw':'Garra Afilada','razor-fang':'Colmillo Agudo','deep-sea-tooth':'Diente Marino','deep-sea-scale':'Escama Marina','prism-scale':'Escama Bella','sachet':'Saquito Fragante','whipped-dream':'Dulce de Nata','sweet-apple':'Manzana Dulce','tart-apple':'Manzana Ácida','cracked-pot':'Tetera Agrietada','chipped-pot':'Tetera Rota','galarica-cuff':'Brazal Galanuez','galarica-wreath':'Corona Galanuez','black-augurite':'Mineral Negro','peat-block':'Bloque de Turba','auspicious-armor':'Armadura Auspiciosa','malicious-armor':'Armadura Maliciosa','syrupy-apple':'Manzana Almibarada','unremarkable-teacup':'Taza Sencilla','masterpiece-teacup':'Taza Exquisita','scroll-of-darkness':'Pergamino Oscuro','scroll-of-waters':'Pergamino Agua','linking-cord':'Cordón Unión','razor':'Garra Afilada'};
@@ -2904,7 +2885,7 @@ const emptyTeam=()=>({id:null,name:'Mi equipo',m:Array(6).fill(null)});
 let TEAMS=[],TEAM=emptyTeam(),rtok=0;
 let trainerCloud=null;
 const AB_IMM={levitate:'ground','flash-fire':'fire','water-absorb':'water','dry-skin':'water','storm-drain':'water','volt-absorb':'electric','lightning-rod':'electric','motor-drive':'electric','sap-sipper':'grass','earth-eater':'ground','well-baked-body':'fire'};
-const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const monRow=m=>`<img src="${mini(m.id)}" alt="" loading="lazy"><span class="on">${m.es}</span><span class="oid">#${String(m.id).padStart(4,'0')}</span>`;
 const mvRow=m=>`<span class="mvn">${m.n}</span>${m.t?badge(m.t):''}<span class="mvc">${m.c?CAT[m.c]:''}${m.c&&m.c!=='status'?' · '+(m.p||'—'):''}</span>`;
 function toast(m){
@@ -2919,34 +2900,63 @@ function toast(m){
   setTimeout(()=>{notice.classList.remove('show');setTimeout(()=>notice.remove(),300)},2200);
 }
 function loadTeams(){
-  try{TEAMS=(JSON.parse(localStorage.getItem(LSK)||'{}').teams)||[]}catch(e){TEAMS=[]}
-  try{const d=JSON.parse(localStorage.getItem(DK)||'null');if(d&&Array.isArray(d.m)&&d.m.length===6)TEAM=d}catch(e){}
+  const valid=t=>t&&typeof t.name==='string'&&(t.id===null||typeof t.id==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(t.id))&&
+    Array.isArray(t.m)&&t.m.length===6&&t.m.every(s=>s===null||s&&Number.isInteger(s.id)&&s.id>=1&&s.id<=1025&&
+      Array.isArray(s.mv)&&s.mv.length<=4&&s.mv.every(m=>m&&typeof m.n==='string'&&typeof m.slug==='string'&&Object.hasOwn(TYPES,m.t)&&Object.hasOwn(CAT,m.c)));
+  try{TEAMS=(JSON.parse(localStorage.getItem(LSK)||'{}').teams||[]).filter(t=>valid(t)&&t.id)}catch(e){TEAMS=[]}
+  try{const d=JSON.parse(localStorage.getItem(DK)||'null');if(valid(d))TEAM=d}catch(e){}
 }
 function persist(){if(trainerCloud){trainerCloud.changed();return false}try{localStorage.setItem(LSK,JSON.stringify({teams:TEAMS}));return true}catch(e){toast('El navegador no permite guardar aquí.');return false}}
+function persistDraft(){
+  if(!trainerCloud)try{localStorage.setItem(DK,JSON.stringify(TEAM))}catch(e){}
+}
 $('t-name').addEventListener('input',event=>{
   TEAM.name=event.target.value;
-  if(!trainerCloud)try{localStorage.setItem(DK,JSON.stringify(TEAM))}catch(e){}
+  persistDraft();
 });
 function newTeamId(){
   return Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
 }
-function saveTeam(asNew){
-  TEAM.name=$('t-name').value.trim()||'Equipo sin nombre';
-  const snap=structuredClone(TEAM.m);
-  let t=!asNew&&TEAMS.find(x=>x.id===TEAM.id);
-  if(trainerCloud&&(!t&&TEAMS.length>=20||TEAM.name.length>80)){
-    toast('La cuenta admite 20 equipos y nombres de hasta 80 caracteres.');return;
+function saveTeam(asNew=false,source=TEAM){
+  const copy=source!==TEAM,existing=!asNew&&TEAMS.find(x=>x.id===TEAM.id);
+  const name=copy?'Copia de '+source.name.slice(0,31):$('t-name').value.trim()||'Equipo sin nombre';
+  const saved={id:existing?.id||'t-'+newTeamId(),name,m:structuredClone(source.m)};
+  if(trainerCloud){
+    if(!existing&&TEAMS.length>=20||name.length>80){toast('La cuenta admite 20 equipos y nombres de hasta 80 caracteres.');return}
+    if(new TextEncoder().encode(JSON.stringify(saved)).length>4096){toast('El equipo supera 4 KB. Acorta los nombres o simplifica los ajustes.');return}
   }
-  if(t){t.name=TEAM.name;t.m=snap}else{t={id:'t-'+newTeamId(),name:TEAM.name,m:snap};TEAMS.push(t);TEAM.id=t.id}
-  if(persist())toast('Equipo guardado');
-  if(snap.some(Boolean))trackProgress('team:save');
+  const previous=TEAMS;
+  TEAMS=existing?TEAMS.map(t=>t===existing?saved:t):[...TEAMS,saved];
+  if(!persist()&&!trainerCloud){TEAMS=previous;return}
+  if(!copy){TEAM.id=saved.id;TEAM.name=name;$('t-name').value=name;persistDraft()}
+  if(!trainerCloud)toast(copy?'Equipo duplicado':'Equipo guardado');
+  if(!copy&&saved.m.some(Boolean))trackProgress('team:save');
   renderSaved();refreshBattleImports();
+  if(copy)$('saved').lastElementChild.focus();
 }
-function newTeam(){TEAM={id:null,name:'Mi equipo',m:Array(6).fill(null)};renderTeam()}
-function loadTeam(id){const t=TEAMS.find(x=>x.id===id);if(!t)return;TEAM={id:t.id,name:t.name,m:JSON.parse(JSON.stringify(t.m))};renderTeam();window.scrollTo({top:0,behavior:'smooth'})}
+function newTeam(){TEAM=emptyTeam();renderTeam()}
+function loadTeam(id){const t=TEAMS.find(x=>x.id===id);if(!t)return;TEAM=structuredClone(t);renderTeam();$('t-name').focus({preventScroll:true});window.scrollTo({top:0})}
+function jumpTeam(id){
+  const target=$(id);
+  if(id==='team-competitive')target.open=true;
+  (target.querySelector('summary,button.on,.tc')||target).focus({preventScroll:true});
+  target.scrollIntoView({block:'start'});
+}
+function teamToArena(){
+  if($('bt-prep').hidden||$('bt-team').inert||!$('lan-panel').hidden||$('bt-go').disabled){toast('Cierra la partida o la sala actual antes de sustituir el equipo.');return}
+  if(TEAM.m.some(s=>s&&!s.mv.length)){toast('Añade al menos un movimiento a cada integrante.');return}
+  if(BT.team.some(Boolean)&&!confirm('¿Sustituir el equipo de la Arena por este borrador?'))return;
+  const format=$('team-comp-format').value;
+  if(format)$('bt-format').value=format;
+  view('battle');btImport('cur');$('bt-format').focus();
+}
 function delTeam(id){
   const t=TEAMS.find(x=>x.id===id);if(!t||!confirm('¿Eliminar el equipo «'+t.name+'»?'))return;
-  TEAMS=TEAMS.filter(x=>x.id!==id);if(TEAM.id===id)TEAM.id=null;persist();renderSaved();refreshBattleImports();
+  const previous=TEAMS;
+  TEAMS=TEAMS.filter(x=>x.id!==id);
+  if(!persist()&&!trainerCloud){TEAMS=previous;return}
+  if(TEAM.id===id){TEAM.id=null;persistDraft()}
+  renderSaved();refreshBattleImports();
 }
 function addFromDex(id){
   const slot=TEAM.m.findIndex(member=>!member);
@@ -2977,23 +2987,72 @@ function shiftSlot(from,to){
   focusTeamSlot(to);
 }
 function rmSlot(i){TEAM.m[i]=null;renderTeam()}
+function teamToCalc(index,side){
+  const slot=TEAM.m[index];if(!slot)return;
+  view('calc');
+  window.setSide?.(side,slot.id,structuredClone(slot));
+}
 function rmMove(i,j){TEAM.m[i].mv.splice(j,1);renderTeam()}
 function renderSaved(){
-  $('saved').innerHTML=TEAMS.length?TEAMS.map(t=>`<div class="tc ${t.id===TEAM.id?'act':''}" role="button" tabindex="0" onclick="loadTeam('${t.id}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();loadTeam('${t.id}')}"><div class="tn">${esc(t.name)}</div><div class="tsp">${t.m.map(s=>s?`<img src="${mini(s.id)}" alt="">`:'<i></i>').join('')}</div><button class="tx" onclick="event.stopPropagation();delTeam('${t.id}')" aria-label="Eliminar equipo">🗑</button></div>`).join(''):'<div class="none" style="text-align:left">Aún no has guardado ningún equipo.</div>';
+  $('saved').innerHTML=TEAMS.length?TEAMS.map((t,i)=>`<div class="tc ${t.id===TEAM.id?'act':''}" role="button" aria-label="Abrir ${esc(t.name)}" tabindex="0" onclick="loadTeam(TEAMS[${i}].id)" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click()}">
+    <div class="tn">${esc(t.name)}</div>
+    <div class="tsp">${t.m.map(s=>s?`<img src="${mini(s.id)}" loading="lazy" alt="${esc(s.species||all[s.id-1]?.es||'#'+s.id)}">`:'<i></i>').join('')}</div>
+    <button class="tx" onclick="event.stopPropagation();delTeam(TEAMS[${i}].id)" aria-label="Eliminar equipo">×</button>
+    <button class="btn alt" onclick="event.stopPropagation();saveTeam(true,TEAMS[${i}])">Duplicar</button></div>`).join(''):'<div class="none">Ponle nombre al equipo y pulsa Guardar para conservar una copia.</div>';
 }
 const STATK=[['hp','PS','#4ade80'],['attack','Atq','#f87171'],['defense','Def','#fbbf24'],['special-attack','AtE','#60a5fa'],['special-defense','DeE','#a78bfa'],['speed','Vel','#f472b6']];
-const TABS=[['res','📋 Resumen'],['def','🛡️ Defensa'],['off','⚔️ Ataque'],['sta','📊 Estadísticas']];
+const teamLab=()=>import('./assets/team-lab.mjs');
+const teamForms=new WeakMap();
+const teamData=slot=>slot.species?teamForms.get(slot):cache[slot.id];
+let teamPending=false;
+document.addEventListener('neggy-view',({detail})=>{
+  if(detail==='team'&&teamPending)renderTeam();
+});
 let ATAB='res';
-function setTab(k){ATAB=k;$('analysis').innerHTML=analysisHTML()}
+async function setTab(key,focus=true){
+  ATAB=key;
+  const tok=rtok,out=$('analysis');
+  if(!TEAM.m.some(Boolean)){
+    out.innerHTML='<div class="panel hintp">Busca por nombre, número o tipo. Tus favoritos aparecen primero al abrir un puesto vacío.</div>';
+    return;
+  }
+  out.setAttribute('aria-busy','true');
+  try{
+    const lab=await teamLab();
+    if(tok!==rtok||ATAB!==key)return;
+    const members=TEAM.m.filter(Boolean).map(s=>({s,p:all[s.id-1],d:teamData(s)}));
+    const html=await lab.analysisHTML(key,members,{matchups,CH,TYPES,tn,tc,mini,esc,badge,abiName,AB_IMM});
+    if(tok!==rtok||ATAB!==key)return;
+    out.innerHTML=html;
+    if(focus)out.querySelector('button.on')?.focus({preventScroll:true});
+  }catch(e){
+    if(tok===rtok&&ATAB===key)out.innerHTML='<p role="status">No se pudo cargar el análisis. <button class="btn alt" onclick="setTab(\'res\')">Reintentar</button></p>';
+  }finally{if(tok===rtok&&ATAB===key)out.removeAttribute('aria-busy')}
+}
 const trainingStats=[['hp','PS'],['atk','Ataque'],['def','Defensa'],['spa','At. especial'],['spd','Def. especial'],['spe','Velocidad']];
 function trainingEditor(slot,index){
-  const strongest=[...(cache[slot.id]?.stats||[])].sort((a,b)=>b.base_stat-a.base_stat)[0]?.stat.name;
-  const role=({'attack':'Ataque físico','special-attack':'Ataque especial',speed:'Velocidad',hp:'Aguante',defense:'Defensa física','special-defense':'Defensa especial'})[strongest];
-  return `<details class="slot-training"><summary>Ajustes competitivos${role?' · '+role:''}</summary>
-    <form onsubmit="return saveTraining(this,${index})">
-      ${[['item','Objeto'],['ability','Habilidad'],['nature','Naturaleza']].map(([key,label])=>`<label>${label}<input name="${key}" maxlength="60" value="${esc(slot[key]||'')}"></label>`).join('')}
+  return `<details class="slot-training" ontoggle="if(this.open)trainingChoices(this,${index})"><summary>Ajustes competitivos</summary>
+    <form onsubmit="return saveTraining(this,${index})" oninput="trainingBudget(this)">
+      ${[['item','Objeto','items'],['ability','Habilidad','abilities-'+index],['nature','Naturaleza','natures']].map(([key,label,list])=>`<label>${label}<input name="${key}" list="team-${list}" placeholder="Nombre en Showdown" maxlength="60" value="${esc(slot[key]||'')}"></label>`).join('')}
+      <datalist id="team-abilities-${index}"></datalist>
+      <small class="team-suggestions">Cargando opciones de Showdown…</small>
       <table><thead><tr><th>Estadística</th><th>EV</th><th>IV</th></tr></thead><tbody>${trainingStats.map(([key,label])=>`<tr><th>${label}</th>${['evs','ivs'].map(k=>`<td><input aria-label="${label} ${k==='evs'?'EV':'IV'}" type="number" min="0" max="${k==='evs'?252:31}" name="${k}-${key}" value="${Number.isInteger(slot[k]?.[key])?slot[k][key]:(k==='evs'?0:31)}" required></td>`).join('')}</tr>`).join('')}</tbody></table>
+      <output></output>
       <button class="btn">Aplicar ajustes</button><p role="status"></p></form></details>`;
+}
+function trainingBudget(form){
+  const ev=trainingStats.reduce((n,[k])=>n+(form.elements['evs-'+k].valueAsNumber||0),0);
+  form.querySelector('output').value=ev+' / 510 EV'+(ev>510?' · Sobran '+(ev-510):' · Quedan '+(510-ev));
+  form.querySelector('[role=status]').textContent='';
+}
+async function trainingChoices(details,index){
+  const slot=TEAM.m[index],note=details.querySelector('.team-suggestions');
+  trainingBudget(details.querySelector('form'));
+  try{
+    const lab=await teamLab();
+    await lab.suggest(details,slot,trainingStats);
+    note.textContent='Las opciones son orientativas. Comprueba el formato en Showdown.';
+  }catch(e){note.textContent='Sin sugerencias. Puedes introducir los nombres de Showdown a mano.'}
 }
 function saveTraining(form,index){
   const data=new FormData(form),slot=TEAM.m[index];
@@ -3003,28 +3062,50 @@ function saveTraining(form,index){
   for(const key of ['item','ability','nature']){const value=data.get(key).trim();if(value)slot[key]=value;else delete slot[key]}
   slot.evs=evs;slot.ivs=values('ivs');renderTeam();focusTeamSlot(index);toast('Ajustes aplicados al borrador');return false;
 }
+function teamBars(d){
+  return STATK.map(([k,l,c])=>{const v=d.stats.find(x=>x.stat.name===k)?.base_stat;return Number.isFinite(v)?`<div class="sb"><span>${l}</span><div class="sbt"><i style="width:${Math.min(100,v/160*100)}%;background:${c}"></i></div><b>${v}</b></div>`:''}).join('');
+}
 function slotHTML(s,i){
-  if(!s)return `<div class="slot empty"><div class="plus">＋</div><div class="sno">Pokémon ${i+1}</div><input id="sp${i}" placeholder="Buscar Pokémon…" autocomplete="off"></div>`;
-  const p=all[s.id-1],ty=p.types,c1=tc(ty[0]||'normal'),c2=ty[1]?tc(ty[1]):tl(ty[0]||'normal'),d=cache[s.id];
-  const bars=d?STATK.map(([k,l,c])=>{const v=d.stats.find(x=>x.stat.name===k).base_stat;return `<div class="sb"><span>${l}</span><div class="sbt"><i style="width:${Math.min(100,v/160*100)}%;background:${c}"></i></div><b>${v}</b></div>`}).join(''):'<div class="none">Cargando estadísticas…</div>';
+  if(!s)return `<div class="slot empty"><div class="plus" aria-hidden="true">＋</div><label class="sno" for="sp${i}">Pokémon ${i+1}</label><input id="sp${i}" placeholder="Nombre, número o tipo" autocomplete="off"></div>`;
+  const p=all[s.id-1],d=teamData(s),ty=s.species?d?.types||[]:p.types,c1=tc(ty[0]||'normal'),c2=ty[1]?tc(ty[1]):tl(ty[0]||'normal');
+  const bars=d?teamBars(d):'<div class="none">Cargando estadísticas…</div>';
   const mv=s.mv.map((m,j)=>`<div class="mr" style="--t:${tc(m.t)}"><span class="mi" title="${CAT[m.c]||''}">${m.c==='physical'?'⚔️':m.c==='special'?'✨':'🌀'}</span><span class="mn">${esc(m.n)}</span>${badge(m.t)}<button onclick="rmMove(${i},${j})" aria-label="Quitar movimiento">×</button></div>`).join('');
   return `<div class="slot" style="--c1:${c1};--c2:${c2}"><span class="sn2">${i+1}</span><button class="rm" onclick="rmSlot(${i})" aria-label="Quitar Pokémon" title="Quitar">×</button>
-    <div class="top"><div class="pic"><img data-id="${s.id}" alt=""></div><div class="info"><div class="nm">${p.es}</div><div class="types" style="justify-content:flex-start">${ty.map(badge).join('')}</div><input id="sp${i}" class="chg" placeholder="Cambiar Pokémon…" autocomplete="off"></div></div>
+    <div class="top"><div class="pic"><img data-id="${s.id}" alt=""></div><div class="info"><div class="nm">${esc(s.species||p.es)}</div><div class="types" style="justify-content:flex-start">${ty.map(badge).join('')}</div><input id="sp${i}" class="chg" aria-label="Cambiar Pokémon ${i+1}" placeholder="Cambiar Pokémon…" autocomplete="off"></div></div>
     <div class="slot-order"><span class="slot-grip" title="Arrastrar para reordenar">⠿ Posición ${i+1} de 6</span>
       <button class="btn alt" aria-label="Mover a la posición anterior" onclick="shiftSlot(${i},${i-1})" ${i===0?'disabled':''}>←</button>
       <button class="btn alt" aria-label="Mover a la posición siguiente" onclick="shiftSlot(${i},${i+1})" ${i===5?'disabled':''}>→</button></div>
+    <div class="slot-calc"><button type="button" class="btn alt" onclick="teamToCalc(${i},'a')" aria-label="Usar puesto ${i+1} como atacante en la calculadora">Como atacante</button><button type="button" class="btn alt" onclick="teamToCalc(${i},'d')" aria-label="Usar puesto ${i+1} como defensor en la calculadora">Como defensor</button></div>
     <div class="sbars">${bars}</div>${trainingEditor(s,i)}
     <div class="mh2">Movimientos <b>${s.mv.length}/4</b></div>
     <div class="mlist">${mv}</div>
-    ${s.mv.length<4?`<input id="sm${i}" class="addm" placeholder="＋ Añadir movimiento (ataques y de estado)…" autocomplete="off">`:'<div class="full">Movimientos completos</div>'}</div>`;
+    ${s.mv.length<4?`<input id="sm${i}" class="addm" aria-label="Añadir movimiento al puesto ${i+1}" placeholder="Añadir movimiento" autocomplete="off">
+    <label class="team-learn" hidden><input type="checkbox" id="learn-${i}"> Solo los de la ficha (todas las versiones)</label>`:'<div class="full">Movimientos completos</div>'}</div>`;
+}
+function teamSearch(query){
+  if(!query&&FAV.size)return [...Array.from(FAV,id=>all[id-1]).filter(Boolean),...all.filter(p=>!FAV.has(p.id))].slice(0,60);
+  const number=query.match(/^#?0*(\d+)$/);
+  if(number)return all[+number[1]-1]?[all[+number[1]-1]]:[];
+  return rank(all,query,60);
+}
+function teamMoves(s,index,q){
+  const known=$('learn-'+index).checked?new Set(cache[s.id]?.moves.map(x=>x.move.name)):null;
+  const taken=new Set(s.mv.map(m=>m.slug));
+  return rank(MOVES.filter(m=>!taken.has(m.slug)&&(!known||known.has(m.slug))),q,60);
 }
 function paintSlots(){
   $('slots').innerHTML=TEAM.m.map(slotHTML).join('');
-  document.querySelectorAll('#slots .pic img').forEach(im=>animInto(im,+im.dataset.id,false,128));
+  document.querySelectorAll('#slots .pic img').forEach(im=>{
+    animInto(im,+im.dataset.id,false,106);
+    im.addEventListener('error',()=>{
+      if(im.complete&&!im.naturalWidth)im.replaceWith('#'+im.dataset.id.padStart(4,'0'));
+    });
+  });
   TEAM.m.forEach((s,i)=>{
-    attach($('sp'+i),q=>rank(all,q,60),monRow,m=>m.es,m=>{if(TEAM.m[i]?.id!==m.id)TEAM.m[i]={id:m.id,mv:[]};renderTeam()});
-    if(s&&$('sm'+i))attach($('sm'+i),q=>rank(MOVES,q,3000),mvRow,m=>m.n,async m=>{
-      if(!m.t){try{const r=await (await fetch(API+'move/'+m.slug)).json();m={...m,t:r.type.name,c:r.damage_class.name}}catch(e){return}}
+    attach($('sp'+i),teamSearch,m=>monRow({...m,es:esc(m.es)})+`<small>${FAV.has(m.id)?'★ ':''}${m.types.map(tn).join(' / ')}</small>`,m=>m.es,m=>{if(TEAM.m[i]?.id!==m.id)TEAM.m[i]={id:m.id,mv:[]};renderTeam()});
+    if(s&&$('sm'+i))attach($('sm'+i),q=>teamMoves(s,i,q),m=>mvRow({...m,n:esc(m.n)}),m=>m.n,async m=>{
+      if(!m.t){try{const r=await fetchDexJSON(API+'move/'+m.slug);m={...m,t:r.type.name,c:r.damage_class.name}}catch(e){if(TEAM.m.includes(s))toast('Movimiento no disponible. Vuelve a intentarlo.');return}}
+      if(!Object.hasOwn(TYPES,m.t)||!Object.hasOwn(CAT,m.c)){toast('Tipo o categoría no disponible.');return}
       if(!TEAM.m.includes(s)||s.mv.length>=4||s.mv.some(x=>x.slug===m.slug))return;
       s.mv.push({slug:m.slug,n:m.n,t:m.t,c:m.c});renderTeam();
     });
@@ -3034,86 +3115,105 @@ async function renderTeam(){
   const tok=++rtok;
   if(!all.length)return;
   $('t-name').value=TEAM.name;
-  const missing=TEAM.m.some(s=>s&&!cache[s.id]);
-  paintSlots();
+  const members=TEAM.m.filter(Boolean);
+  $('team-count').textContent=members.length+'/6';
+  $('team-arena').disabled=!members.length;
+  $('team-comp-status').textContent='';
   renderSaved();
-  if(!trainerCloud)try{localStorage.setItem(DK,JSON.stringify(TEAM))}catch(e){}
-  $('analysis').innerHTML=TEAM.m.some(Boolean)?'<div class="none">Calculando análisis…</div>':'';
-  try{await Promise.all(TEAM.m.filter(Boolean).map(s=>getMon(s.id)))}catch(e){}
-  if(tok!==rtok)return;
-  if(missing)paintSlots();
-  $('analysis').innerHTML=analysisHTML();
-}
-const cell=v=>v===0?'<td class="m0">0</td>':v>=4?'<td class="m4">4</td>':v>1?'<td class="m2">2</td>':v===.25?'<td class="mq">¼</td>':v<1?'<td class="mres">½</td>':'<td></td>';
-const thT=t=>`<th title="${tn(t)}"><span class="tb" style="--badge-color:${tc(t)}">${tn(t).slice(0,3)}</span></th>`;
-const meter=(l,v,t)=>`<div class="meter"><span>${l}</span><div class="mt"><i style="width:${v}%;background:${v>=70?'var(--ok)':v>=45?'var(--warn)':'var(--bad)'}"></i></div><b>${t||v+'%'}</b></div>`;
-function analysisHTML(){
-  const mem=TEAM.m.map(s=>s&&cache[s.id]?{s,p:all[s.id-1],d:cache[s.id]}:null).filter(Boolean);
-  if(!mem.length)return '<div class="panel hintp">Añade Pokémon a tu equipo para ver aquí el análisis de tipos, coberturas y estadísticas.</div>';
-  const TL=Object.keys(TYPES),names=a=>a.map(m=>m.p.es).join(', ');
-  mem.forEach(m=>{
-    m.st=Object.fromEntries(m.d.stats.map(x=>[x.stat.name,x.base_stat]));
-    m.mu=matchups(m.p.types);
-    const dm=m.s.mv.filter(x=>x.c!=='status').map(x=>x.t);
-    m.stab=!dm.length;m.off=[...new Set(dm.length?dm:m.p.types)];
-    const a=m.st.attack,e=m.st['special-attack'],atk=Math.max(a,e),bulk=m.st.hp+m.st.defense+m.st['special-defense'];
-    m.kind=a>=e*1.2?'Físico':e>=a*1.2?'Especial':'Mixto';
-    m.role=atk>=100&&m.st.speed>=100?'Atacante rápido':atk>=100?'Atacante potente':bulk>=300?'Tanque':m.st.speed>=95?'Veloz':'Equilibrado';
-    m.tot=Object.values(m.st).reduce((x,y)=>x+y,0);
-  });
-  const wk={},rs={},im={},best={};
-  TL.forEach(t=>{wk[t]=mem.filter(m=>m.mu[t]>1);rs[t]=mem.filter(m=>m.mu[t]<1);im[t]=mem.filter(m=>m.mu[t]===0)});
-  const offT=mem.flatMap(m=>m.off);
-  TL.forEach(d=>{best[d]=Math.max(...offT.map(a=>CH[a][d]!==undefined?CH[a][d]:1))});
-  const defS=Math.round(100*TL.filter(t=>rs[t].length>=wk[t].length).length/18),offS=Math.round(100*TL.filter(t=>best[t]>=2).length/18);
-  /* Consejos */
-  const tips=[],P=(c,t)=>tips.push(`<li class="${c}">${t}</li>`);
-  if(mem.length<6)P('info',`Te faltan <b>${6-mem.length}</b> Pokémon para completar el equipo.`);
-  TL.forEach(t=>{
-    if(wk[t].length>=3)P('bad',`<b>${wk[t].length} Pokémon débiles a ${tn(t)}</b> (${names(wk[t])}). Un solo atacante ${tn(t)} puede desmontar medio equipo.`);
-    else if(wk[t].length===2&&!rs[t].length)P('warn',`Dos débiles a ${tn(t)} y ninguno lo resiste: ${names(wk[t])}.`);
-  });
-  mem.forEach(m=>{const q=TL.filter(t=>m.mu[t]>=4);if(q.length)P('warn',`<b>${m.p.es}</b> es débil x4 a ${q.map(tn).join(', ')}.`)});
-  const nr=TL.filter(t=>!rs[t].length);if(nr.length)P(nr.length>5?'bad':'warn',`Ningún Pokémon resiste: <b>${nr.map(tn).join(', ')}</b>.`);
-  const unc=TL.filter(t=>best[t]<2);
-  if(unc.length)P(unc.length>5?'bad':'warn',`Sin cobertura súper eficaz contra: <b>${unc.map(tn).join(', ')}</b>.${mem.some(m=>m.stab)?' Añade movimientos a tus Pokémon para afinar esta cobertura.':''}`);
-  else P('ok','Tu equipo golpea súper eficaz a los 18 tipos.');
-  const imt=TL.filter(t=>im[t].length);if(imt.length)P('ok',`Inmunidades de tipo: ${imt.map(t=>`<b>${tn(t)}</b> (${names(im[t])})`).join(', ')}. Buenos para entrar gratis.`);
-  mem.forEach(m=>m.d.abilities.forEach(a=>{const t=AB_IMM[a.ability.name];if(t&&m.mu[t]!==0)P('ok',`<b>${m.p.es}</b> puede anular ${tn(t)} con ${abiName(a.ability.name)}${a.is_hidden?' (habilidad oculta)':''}.`)}));
-  const fast=mem.filter(m=>m.st.speed>=100);
-  if(mem.length>=4){
-    if(!fast.length)P('warn','Ningún Pokémon tiene Velocidad base 100 o más: dependerás de prioridad, Trick Room o control de velocidad.');
-    else P('ok',`${fast.length} Pokémon con Velocidad base ≥100 (${names(fast)}).`);
-    const ph=mem.filter(m=>m.kind==='Físico').length,sp=mem.filter(m=>m.kind==='Especial').length;
-    if(!ph||!sp)P('warn',`Equipo muy ${ph?'físico':'especial'}: un muro ${ph?'físico':'especial'} lo frenará con facilidad. Mezcla los dos tipos de atacantes.`);
-    if(!mem.some(m=>m.role==='Tanque'))P('info','No hay ningún tanque claro (PS+Def+Def.Esp ≥300): considera un pivote resistente.');
+  refreshBattleImports();
+  persistDraft();
+  $('analysis').removeAttribute('aria-busy');
+  teamPending=!$('v-team').classList.contains('on');
+  if(teamPending){
+    $('slots').replaceChildren();
+    $('analysis').replaceChildren();
+    return;
   }
-  const tc2={};mem.forEach(m=>m.p.types.forEach(t=>tc2[t]=(tc2[t]||0)+1));
-  Object.entries(tc2).filter(([,n])=>n>=3).forEach(([t,n])=>P('info',`${n} Pokémon comparten tipo ${tn(t)}: poca variedad.`));
-  /* Matriz defensiva */
-  const mx=`<div class="tw"><table class="mxt"><thead><tr><th></th>${TL.map(thT).join('')}</tr></thead><tbody>${mem.map(m=>`<tr><th class="rn"><img src="${mini(m.p.id)}" alt="">${m.p.es}</th>${TL.map(t=>cell(m.mu[t])).join('')}</tr>`).join('')}</tbody><tfoot>
-    <tr><th class="rn">Débiles</th>${TL.map(t=>`<td class="${wk[t].length>=3?'m4':wk[t].length?'m2':''}">${wk[t].length||''}</td>`).join('')}</tr>
-    <tr><th class="rn">Resisten</th>${TL.map(t=>`<td class="${rs[t].length?'mres':''}">${rs[t].length||''}</td>`).join('')}</tr></tfoot></table></div>
-    <div class="leg"><span class="m4">4</span> muy débil <span class="m2">2</span> débil <span class="mres">½</span> resiste <span class="mq">¼</span> resiste mucho <span class="m0">0</span> inmune</div>`;
-  /* Cobertura */
-  const cov=`<div class="cvg">${TL.map(t=>{const b=best[t];const c=b>=2?'ok':b===0?'no':b<1?'bad':'mid';return `<div class="cv ${c}">${badge(t)}<b>${b>=2?'x'+b:b===0?'x0':b<1?'x½':'x1'}</b></div>`}).join('')}</div>
-    <div class="offl">${mem.map(m=>`<div><span class="on2"><img src="${mini(m.p.id)}" alt="">${m.p.es}</span>${m.off.map(badge).join('')}<small>${m.stab?'STAB (sin movimientos)':'movimientos'}</small></div>`).join('')}</div>`;
-  /* Stats */
-  const K=[['hp','PS'],['attack','Atq'],['defense','Def'],['special-attack','AtE'],['special-defense','DeE'],['speed','Vel']];
-  const mxv=Object.fromEntries(K.map(([k])=>[k,Math.max(...mem.map(m=>m.st[k]))]));
-  const avg=k=>Math.round(mem.reduce((x,m)=>x+m.st[k],0)/mem.length);
-  const stt=`<div class="tw"><table class="stt"><thead><tr><th></th>${K.map(([,l])=>`<th>${l}</th>`).join('')}<th>Total</th><th>Vel. máx. nv50/100</th><th>Rol</th></tr></thead><tbody>${mem.map(m=>`<tr><th class="rn"><img src="${mini(m.p.id)}" alt="">${m.p.es}</th>${K.map(([k])=>`<td class="sv ${m.st[k]===mxv[k]?'top':''}" style="--w:${Math.min(100,m.st[k]/160*100)}%">${m.st[k]}</td>`).join('')}<td>${m.tot}</td><td>${m.st.speed+52} / ${2*m.st.speed+99}</td><td><span class="role">${m.role}</span> <small>${m.kind}</small></td></tr>`).join('')}</tbody><tfoot><tr><th class="rn">Media</th>${K.map(([k])=>`<td class="sv" style="--w:${Math.min(100,avg(k)/160*100)}%">${avg(k)}</td>`).join('')}<td>${Math.round(mem.reduce((x,m)=>x+m.tot,0)/mem.length)}</td><td></td><td></td></tr></tfoot></table></div>
-    <div class="ord"><b>Orden de velocidad:</b> ${[...mem].sort((a,b)=>b.st.speed-a.st.speed).map(m=>`${m.p.es} <em>${m.st.speed}</em>`).join(' › ')}</div>`;
-  const comp=Object.entries(tc2).sort((x,y)=>y[1]-x[1]).map(([t,n])=>`<span class="cp">${badge(t)}<b>×${n}</b></span>`).join('');
-  const body={
-    res:`<div class="meters">${meter('Defensa',defS)}${meter('Cobertura ofensiva',offS)}${meter('Equipo completo',Math.round(mem.length/6*100),mem.length+'/6')}</div>
-      <div class="pgrid"><div class="panel"><h3>💡 Consejos competitivos</h3><ul class="tips">${tips.join('')}</ul></div>
-      <div class="panel"><h3>🧬 Tipos del equipo</h3><div class="comp">${comp}</div><p class="hint">Número de Pokémon que tienen cada tipo.</p></div></div>`,
-    def:`<div class="panel"><h3>🛡️ Debilidades y resistencias</h3><p class="hint">Cada fila es un Pokémon y cada columna un tipo de ataque que recibe. Rojo = débil, verde = resiste, gris = inmune.</p>${mx}</div>`,
-    off:`<div class="panel"><h3>⚔️ Cobertura ofensiva</h3><p class="hint">Mejor multiplicador que consigue tu equipo contra cada tipo. Cuantos más movimientos añadas, más real es el resultado.</p>${cov}</div>`,
-    sta:`<div class="panel"><h3>📊 Estadísticas base</h3>${stt}</div>`
-  }[ATAB];
-  return `<div class="atabs">${TABS.map(([k,l])=>`<button class="${k===ATAB?'on':''}" onclick="setTab('${k}')">${l}</button>`).join('')}</div>${body}`;
+  paintSlots();
+  if(!members.length)return setTab('res',false);
+  $('analysis').innerHTML='<div class="none">Calculando análisis…</div>';
+  await Promise.allSettled(members.map(async s=>{
+    if(!s.species)return getMon(s.id);
+    if(!teamForms.has(s))teamForms.set(s,await (await teamLab()).formData(s));
+  }));
+  if(tok!==rtok)return;
+  TEAM.m.forEach((s,i)=>{
+    if(!s)return;
+    const data=teamData(s),slot=$('slots').children[i];
+    if(s.species&&data)slot.querySelector('.types').innerHTML=data.types.map(badge).join('');
+    slot.querySelector('.sbars').innerHTML=data?teamBars(data):'<button class="btn alt" onclick="renderTeam()">Reintentar estadísticas</button>';
+    if($('learn-'+i)&&data?.moves?.length&&!s.species)$('learn-'+i).parentElement.hidden=false;
+  });
+  await setTab(ATAB,false);
+}
+
+/* ---------- Bitácora Nuzlocke (persistencia local por navegador) ---------- */
+const NUZ_K='neggydex_nuzlocke_v1';
+const NUZ_STATUS={team:'En equipo',box:'En PC',dead:'Debilitado',missed:'Fallido'};
+let nuzState=(()=>{try{
+  const d=JSON.parse(localStorage.getItem(NUZ_K)||'null');
+  if(d&&typeof d==='object'&&Array.isArray(d.entries)){
+    return {game:typeof d.game==='string'?d.game.slice(0,40):'',cap:Number.isInteger(d.cap)&&d.cap>=1&&d.cap<=100?d.cap:'',
+      entries:d.entries.filter(e=>e&&typeof e.route==='string'&&Number.isInteger(e.id)&&e.id>=1&&e.id<=1025&&Object.hasOwn(NUZ_STATUS,e.status)).slice(0,120)};
+  }
+}catch{}return {game:'',cap:'',entries:[]};})();
+let nuzMounted=false,nuzPickedId=0;
+function nuzSave(){try{localStorage.setItem(NUZ_K,JSON.stringify(nuzState))}catch{}}
+function nuzRender(){
+  const counts={team:0,box:0,dead:0,missed:0};
+  nuzState.entries.forEach(e=>{counts[e.status]++});
+  const capNote=nuzState.cap?' · Límite Nv. '+nuzState.cap:'';
+  $('nuz-summary').textContent=nuzState.entries.length?`(${counts.team} equipo · ${counts.dead} bajas${capNote})`:'';
+  $('nuz-counts').textContent=nuzState.entries.length
+    ?`Rutas: ${nuzState.entries.length} · En equipo: ${counts.team} · En PC: ${counts.box} · Debilitados: ${counts.dead} · Fallidos: ${counts.missed}${capNote}`
+    :'Registra tu primer encuentro por ruta para llevar el control de la aventura.';
+  const list=$('nuz-list');
+  list.replaceChildren(...nuzState.entries.map((entry,index)=>{
+    const li=document.createElement('li');
+    const img=new Image(40,40);img.alt='';img.src=mini(entry.id);img.onerror=()=>img.hidden=true;
+    const info=document.createElement('div');
+    const title=document.createElement('strong');
+    const name=all[entry.id-1]?.es||('#'+entry.id);
+    title.textContent=(entry.nick?entry.nick+' ('+name+')':name);
+    const meta=document.createElement('small');
+    meta.textContent=entry.route;
+    info.append(title,meta);
+    const sel=document.createElement('select');
+    sel.setAttribute('aria-label','Estado de '+entry.route);
+    for(const [k,label] of Object.entries(NUZ_STATUS))sel.add(new Option(label,k,k===entry.status,k===entry.status));
+    sel.onchange=()=>{entry.status=sel.value;nuzSave();nuzRender()};
+    const rm=document.createElement('button');
+    rm.type='button';rm.className='btn alt nuz-rm';rm.textContent='×';rm.setAttribute('aria-label','Quitar encuentro de '+entry.route);
+    rm.onclick=()=>{nuzState.entries.splice(index,1);nuzSave();nuzRender()};
+    li.append(img,info,sel,rm);
+    return li;
+  }));
+}
+function nuzInit(){
+  if(nuzMounted){nuzRender();return}
+  nuzMounted=true;
+  $('nuz-game').value=nuzState.game;$('nuz-cap').value=nuzState.cap;
+  $('nuz-game').oninput=e=>{nuzState.game=e.target.value;nuzSave()};
+  $('nuz-cap').oninput=e=>{const v=e.target.valueAsNumber;nuzState.cap=Number.isInteger(v)&&v>=1&&v<=100?v:'';nuzSave();nuzRender()};
+  attach($('nuz-mon'),teamSearch,m=>monRow({...m,es:esc(m.es)}),m=>m.es,m=>{nuzPickedId=m.id;$('nuz-mon').value=m.es});
+  $('nuz-mon').addEventListener('input',()=>{nuzPickedId=0});
+  $('nuz-form').onsubmit=e=>{
+    e.preventDefault();
+    const route=$('nuz-route').value.trim(),q=norm($('nuz-mon').value.trim());
+    const found=nuzPickedId?all[nuzPickedId-1]:all.find(p=>p.id===Number(q.replace('#',''))||norm(p.es)===q||p.name===q)||rank(all,q,1)[0];
+    if(!route||!found){toast('Elige una ruta y un Pokémon válido.');return}
+    if(nuzState.entries.length>=120){toast('Se alcanzó el límite de 120 rutas.');return}
+    nuzState.entries.unshift({route,id:found.id,nick:$('nuz-nick').value.trim(),status:$('nuz-status').value});
+    nuzPickedId=0;$('nuz-route').value='';$('nuz-mon').value='';$('nuz-nick').value='';
+    nuzSave();nuzRender();
+  };
+  $('nuz-reset').onclick=()=>{
+    if(!nuzState.entries.length&&!nuzState.game&&!nuzState.cap)return;
+    if(!confirm('¿Reiniciar la bitácora Nuzlocke?'))return;
+    nuzState={game:'',cap:'',entries:[]};$('nuz-game').value='';$('nuz-cap').value='';
+    nuzSave();nuzRender();
+  };
+  nuzRender();
 }
 
 /* ==========================================================================
@@ -3170,6 +3270,7 @@ const BAI={
     const al=options??team.map((m,i)=>m.fainted||i===cur?-1:i).filter(i=>i>=0);
     if(!al.length)return -1;
     if(diff==='easy')return al[Math.floor(battleRandom()*al.length)];
+    if(!foe)return al.reduce((best,i)=>team[i].hp/team[i].maxHp>team[best].hp/team[best].maxHp?i:best);
     let bi=al[0],bs=-1e9;
     al.forEach(i=>{const m=team[i],mvBest=Math.max(0,...m.mv.filter(x=>x.c!=='status'&&x.pp>0).map(x=>BE.calc(m,foe,x,{rnd:92}).dmg))/Math.max(1,foe.hp);
       const sc=BAI.evaluatePokemon(m,foe)+mvBest;if(sc>bs){bs=sc;bi=i}});
@@ -3344,6 +3445,7 @@ const UI={
 
   open(){
     $('bt-prep').hidden=true;$('bt-game').hidden=false;$('bt-res').hidden=true;$('bt-log').replaceChildren();delete $('bt-log').dataset.turn;
+    $('bt-log-turn').options.length=1;
     const arena=$('ar');
     arena.querySelectorAll('.second-slot').forEach(el=>el.remove());
     arena.toggleAttribute('data-doubles',B.format==='doubles');
@@ -3357,6 +3459,7 @@ const UI={
       }
       for(const slot of BE.slots(side)){
         UI.wr(slot).style.opacity=0;UI.hudEl(slot).style.opacity=0;
+        UI.hudEl(slot).inert=true;
         UI.hudEl(slot).querySelector('.hud-side').textContent=side==='p'?'Tu equipo':'Rival';
       }
     }
@@ -3383,12 +3486,11 @@ const UI={
     h.querySelector('.pips').innerHTML=team.map(x=>`<i class="${x.fainted?'ko':x.hidden?'unknown':'ok'}" title="${esc(x.hidden?'Sin revelar':x.name+(x.fainted?' · Debilitado':''))}"></i>`).join('');
     }
     const stages=Object.entries(m.stg||{}).filter(([,n])=>n).map(([k,n])=>(STN[k]||STN[{accuracy:'acc',evasion:'eva'}[k]]||k)+' '+(n>0?'+':'')+n).join(' · ');
-    h.tabIndex=0;
+    h.tabIndex=0;h.inert=false;
     h.title=[m.name,...m.types.map(tn),m.status?STL[m.status]:'',stages,m.shownAbility,m.shownItem,...(m.revealedMoves??[])].filter(Boolean).join(' · ');
     h.setAttribute('aria-label',h.title);
     h.querySelector('.htp').insertAdjacentHTML('beforeend',stages?`<small class="battle-stages">${esc(stages)}</small>`:'');
     UI.paintHp(s,UI.shown[s]);
-    if(B.competitive)UI.inspect();
   },
   inspect(){
     const list=$('bt-inspect-list');list.replaceChildren();
@@ -3403,8 +3505,17 @@ const UI={
   },
   paintHp(s,v){
     const m=BE.act(s),h=UI.hudEl(s),pct=Math.max(0,v/m.maxHp*100),bar=h.querySelector('.hpb i');
-    bar.style.width=pct+'%';bar.className=pct>50?'':pct>20?'mid':'lo';
-    h.querySelector('.ht').textContent=teamOf(s)==='p'?`${Math.ceil(v)}/${m.maxHp} PS · ${Math.ceil(pct)}%`:`${Math.ceil(pct)}%`;
+    bar.style.transform='scaleX('+pct/100+')';bar.className=pct>50?'':pct>20?'mid':'lo';
+    const text=teamOf(s)==='p'?`${Math.ceil(v)}/${m.maxHp} PS · ${Math.ceil(pct)}%`:`${Math.ceil(pct)}%`;
+    h.querySelector('.ht').textContent=text;
+    if(v===m.hp){
+      h.setAttribute('aria-label',[h.querySelector('.hud-side').textContent,h.title,text].join(', '));
+      const meter=bar.parentElement;
+      meter.setAttribute('role','meter');
+      meter.setAttribute('aria-label','PS de '+m.name);
+      meter.setAttribute('aria-valuenow',Math.ceil(pct));
+      meter.setAttribute('aria-valuetext',text);
+    }
   },
   hpDelta(m,before){return Math.abs(Math.ceil(before/m.maxHp*100)-Math.ceil(m.hp/m.maxHp*100))+' % de sus PS'},
   hp(s){
@@ -3510,17 +3621,33 @@ const UI={
     if(i.eff>1){UI.pop(o,'¡Súper eficaz!','pop-good');UI.log('¡Es súper eficaz!','good')}
     else if(i.eff<1){UI.pop(o,'No muy eficaz…','pop-bad');UI.log('No es muy eficaz...','bad')}
     await sleep(170);await UI.hp(o);
-    const damage=teamOf(o)==='p'?i.dmg+' PS':UI.hpDelta(m,i.before);
+    const damage=teamOf(o)==='p'?(i.before-m.hp)+' PS':UI.hpDelta(m,i.before);
+    UI.pop(o,'−'+damage.replace(' de sus PS',''),'pop-bad',36);
     UI.log(`${BE.nm(m,o)} perdió ${damage}.`,'damage');
   },
   /* --- mensajes y registro --- */
-  log(t,c){const l=$('bt-log'),d=document.createElement('div');d.className='ln '+(c||'');d.textContent=t;l.appendChild(d);l.scrollTop=l.scrollHeight},
-  turnHeader(n){$('b-turn').textContent='Turno '+n;const l=$('bt-log');if(l.dataset.turn===String(n))return;l.dataset.turn=n;const d=document.createElement('div');d.className='lt';d.textContent='Turno '+n;l.appendChild(d);l.scrollTop=l.scrollHeight},
+  log(t,c){
+    const l=$('bt-log'),d=document.createElement('div');
+    const follow=!$('bt-log-turn').value&&l.scrollHeight-l.clientHeight-l.scrollTop<12;
+    d.className='ln '+(c||'');d.textContent=t;
+    d.dataset.turn=l.dataset.turn||'';
+    d.hidden=!!$('bt-log-turn').value&&d.dataset.turn!==$('bt-log-turn').value;
+    l.appendChild(d);
+    if(follow)l.scrollTop=l.scrollHeight;
+  },
+  turnHeader(n){
+    const title='Turno '+n,l=$('bt-log');
+    $('b-turn').textContent=title;
+    if(l.dataset.turn===String(n))return;
+    l.dataset.turn=n;
+    $('bt-log-turn').add(new Option(title,String(n)));
+    UI.log(title,'lt');
+  },
   async say(t,kind){UI.log(t,kind);$('bt-feed').textContent=t;await sleep(540)},
   field(field,relative=s=>s){
     const labels=Object.entries(field).map(([key,x])=>{
       const side=/^[pa]-/.test(key)?(relative(key[0])==='p'?'Tu lado: ':'Rival: '):'';
-      const duration=x.duration?Math.max(1,x.duration-x.elapsed)+' t':x.elapsed>0?x.elapsed+' t activo':'';
+      const duration=x.left?x.left+' t':x.duration?Math.max(1,x.duration-x.elapsed)+' t':x.elapsed>0?x.elapsed+' t activo':'';
       return side+x.label+(x.layers>1?' ×'+x.layers:'')+(duration?' · '+duration:'');
     });
     $('b-field').hidden=!labels.length;
@@ -3572,7 +3699,11 @@ const UI={
       }
     }
   },
-  lock(){$('bt-ctl').replaceChildren()},
+  lock(){
+    $('bt-ctl').replaceChildren();
+    $('ar').querySelectorAll('[data-choosing]').forEach(el=>delete el.dataset.choosing);
+    $('ar').querySelectorAll('.target-marker').forEach(el=>el.remove());
+  },
   /* --- menús: main / moves / switch --- */
   async choose(slots=BE.slots('p').filter(s=>BE.act(s)&&!BE.act(s).fainted),forced=false){
     const actions=[];
@@ -3581,7 +3712,7 @@ const UI={
       const mon=BE.act(slot);
       $('bt-feed').textContent=forced?'Elige un sustituto para '+mon.name+'.':'¿Qué hará '+mon.name+'?';
       const action=await new Promise(r=>{UI._res=r;UI.view(forced?'switch':'main',forced)});
-      if(action.t==='resign')return action;
+      if(action.t==='abort'||action.t==='resign')return action;
       if(action.t==='undo')return UI.choose(slots,forced);
       actions.push({...action,slot});
     }
@@ -3592,9 +3723,25 @@ const UI={
     const action={t:'move',i,mega:UI.megaSel};
     if(!targets.length){$('bt-feed').textContent='No hay un objetivo válido.';return}
     if(targets.length===1||BE.autoTarget(move)){UI.pick(action);return}
-    UI.targetAction=action;
+    UI.lock();
+    UI.wr(slot).dataset.choosing='active';
     $('bt-feed').textContent='Elige el objetivo de '+move.n+'.';
-    $('bt-ctl').innerHTML=`<div class="swg">${targets.map(s=>`<button class="sw" onclick="UI.pick({...UI.targetAction,target:'${s}'})">${esc(BE.act(s).name)} · ${teamOf(s)==='p'?'Aliado':'Rival'} · ${s.length===1?'1':'2'}</button>`).join('')}</div><button class="lnk" onclick="UI.view('moves')">← Volver</button>`;
+    $('bt-ctl').innerHTML='<div class="swg"></div><button class="lnk" onclick="UI.view(\'moves\')">← Volver</button>';
+    for(const [index,s] of targets.entries()){
+      const mon=BE.act(s),ally=teamOf(s)==='p';
+      const title=mon.name+' · '+(s===slot?'Tú':ally?'Aliado':'Rival')+' · '+(s[1]||1);
+      const button=document.createElement('button'),marker=document.createElement('button');
+      button.className='sw';button.dataset.ally=ally;
+      button.setAttribute('aria-keyshortcuts',String(index+1));
+      const info=[Math.ceil(mon.hp/mon.maxHp*100)+'% PS'];
+      if(move.c!=='status'&&!move.nt)info.push('Tipos ×'+String(typeEff(move.t,mon.types)).replace('.',','));
+      button.innerHTML=`<em class="kb">${index+1}</em><span><b>${esc(title)}</b><small class="target-info">${info.join(' · ')}</small></span>`;
+      marker.className='target-marker';marker.dataset.slot=s;marker.textContent='Elegir '+title;
+      UI.wr(s).dataset.choosing='target';
+      button.onclick=marker.onclick=()=>UI.pick({...action,target:s});
+      $('bt-ctl').firstElementChild.append(button);
+      $('ar').append(marker);
+    }
   },
   megaSel:false,
   async megaAnim(s,m){
@@ -3606,12 +3753,16 @@ const UI={
   pick(a){if(!UI._res)return;const r=UI._res;UI._res=null;UI.megaSel=false;UI.lock();r(a)},
   view(k,forced){
     const slot=UI.slot||'p',me=BE.act(slot),foe=BE.slots('a').map(BE.act).find(m=>m&&!m.fainted)||BE.act('a'),c=$('bt-ctl');
+    UI.lock();
+    UI.wr(slot).dataset.choosing='active';
     const undo=UI.choices?.length?`<button class="lnk" onclick="UI.pick({t:'undo'})">Rehacer selección</button>`:'';
     const available=BE.bench(slot).filter(i=>!UI.choices?.some(a=>a.t==='switch'&&a.i===i));
     const tabs=`<div class="menu"><button class="bm" onclick="UI.view('moves')" aria-pressed="${k!=='switch'}">Ataques <em class="kb">A</em></button><button class="bm" onclick="UI.view('switch')" aria-pressed="${k==='switch'}" ${available.length?'':'disabled'}>Cambiar <em class="kb">C</em></button></div>`;
     const resign=`<button class="lnk" onclick="if(confirm('¿Rendirte?'))UI.pick({t:'resign'})">🏳️ Rendirse</button>`;
     if(k==='main'||k==='moves'){
-      $('bt-feed').textContent='¿Qué hará '+me.name+'?';
+      const previous=UI.choices?.[0];
+      const selected=previous&&(previous.t==='switch'?'Cambio a '+B.p.team[previous.i].name:BE.moveOf(previous.slot,previous.i).n);
+      $('bt-feed').textContent=(previous?BE.act(previous.slot).name+' → '+selected+'. ':'')+'¿Qué hará '+me.name+'?';
       const usable=me.mv.some((_,i)=>BE.canChoose(slot,i));
       const cards=usable?me.mv.map((m,i)=>{
         const ef=m.c==='status'||B.format==='doubles'?null:typeEff(m.t,foe.types),chip=ef===null||ef===1?'':`<i class="ef ${ef>1?'good':ef===0?'no':'bad'}">×${ef===.5?'½':ef===.25?'¼':ef}</i>`;
@@ -3649,18 +3800,26 @@ const UI={
    ========================================================================== */
 const loadCompetitive=()=>import('./lan/competitive-ui.mjs?v=14');
 const BMODES=[
-  {id:'ai',icon:'🤖',name:'Combate contra IA',desc:'Lucha contra un entrenador controlado por la IA.'},
-  {id:'pvp',icon:'🌐',name:'PvP online',desc:'Desafía a otro jugador por LAN o por internet.'}
+  {id:'ai',icon:'M7 0h2v3h4v2h2v8h-2v2H3v-2H1V5h2V3h4zM3 5v8h10V5zM5 7h2v3H5zm4 0h2v3H9z',name:'Combate contra IA',desc:'Entrena a tu ritmo en individual o dobles.'},
+  {id:'pvp',icon:'M2 2h4v4H2zm8 0h4v4h-4zM0 8h7v4H5v3H2v-3H0zm9 0h7v4h-2v3h-3v-3H9z',name:'PvP online',desc:'Desafía a otro jugador por LAN o por internet.'}
 ];
 const BE=createBattleEngine(B,{});
 const BDIFF=[
-  {id:'easy',icon:'🟢',name:'Fácil',desc:'La IA toma decisiones sencillas y comete errores.'},
-  {id:'normal',icon:'🟡',name:'Normal',desc:'Elige movimientos eficaces y cambia de Pokémon cuando le conviene.'},
-  {id:'hard',icon:'🔴',name:'Difícil',desc:'Analiza tipos, daño, velocidad y PS para decidir cada turno.'}
+  {id:'easy',name:'Fácil',desc:'El rival a veces elige un movimiento al azar.'},
+  {id:'normal',name:'Normal',desc:'El rival busca ataques eficaces y cambia de Pokémon si le conviene.'},
+  {id:'hard',name:'Difícil',desc:'El rival sopesa el daño y prioriza sus mejores opciones.'}
 ];
 let battlePvp;
 const BT={mode:'ai',diff:'normal',team:Array(6).fill(null)},BK='neggydex_battle_v1';
-function loadBattleDraft(){try{const d=JSON.parse(localStorage.getItem(BK)||'null');if(d&&d.team&&d.team.length===6){BT.team=d.team;BT.diff=d.diff||'normal'}}catch(e){}}
+function loadBattleDraft(){
+  try{
+    const d=JSON.parse(localStorage.getItem(BK)||'null');
+    if(!d||!Array.isArray(d.team)||d.team.length!==6)return;
+    const validSlot=s=>s===null||(s&&Number.isInteger(s.id)&&s.id>=1&&s.id<=1025&&Array.isArray(s.mv)&&s.mv.length<=4&&
+      s.mv.every(m=>m&&typeof m.slug==='string'&&typeof m.n==='string'&&Object.hasOwn(TYPES,m.t)&&Object.hasOwn(CAT,m.c)));
+    if(d.team.every(validSlot)){BT.team=d.team;BT.diff=['easy','normal','hard'].includes(d.diff)?d.diff:'normal'}
+  }catch(e){}
+}
 function itemOptions(s){
   const cur=s.item||'',o=(k,n)=>`<option value="${k}" ${k===cur?'selected':''}>${n}</option>`;
   let h=o('','— Sin objeto —')+'<optgroup label="Competitivos">'+COMP.map(([k,n])=>o(k,n)).join('')+'</optgroup><optgroup label="Potenciadores de tipo">'+Object.keys(TYPE_ITEMS).map(t=>o('type:'+t,TYPE_ITEMS[t]+' ('+tn(t)+')')).join('')+'</optgroup>';
@@ -3669,23 +3828,24 @@ function itemOptions(s){
 }
 function itemDesc(s){
   const it=itemOf(s.item,s.id);if(!it)return 'Sin objeto equipado.';
-  if(it.kind==='stone')if(/eternamax/.test(it.form))return '🌌 Al activarlo en combate, Eternatus se vuelve Eternamax (PS 255, Def/DeE 250…), una vez por combate.';
-  return '💎 Permite megaevolucionar (una vez por combate): activa «Megaevolucionar» al elegir un ataque.';
+  if(it.kind==='stone')return /eternamax/.test(it.form)
+    ?'Activa Eternamax al elegir un ataque. Solo una vez por combate.'
+    :'Activa «Megaevolucionar» al elegir un ataque. Solo una vez por combate.';
   if(it.kind==='type')return '+20 % de daño en ataques de tipo '+tn(it.t)+'.';
   return COMPD[it.k]||'';
 }
 function btItem(i,v){if(BT.team[i]){BT.team[i].item=v||undefined;btRender()}}
 function btSlot(s,i){
-  if(!s)return `<div class="slot empty"><div class="plus">＋</div><div class="sno">Pokémon ${i+1}</div><input id="bp${i}" placeholder="Buscar Pokémon…" autocomplete="off"></div>`;
+  if(!s)return `<div class="slot empty"><label class="sno" for="bp${i}">Pokémon ${i+1}</label><input id="bp${i}" placeholder="Buscar Pokémon…" autocomplete="off"></div>`;
   const p=all[s.id-1],ty=p.types,c1=tc(ty[0]||'normal'),c2=ty[1]?tc(ty[1]):tl(ty[0]||'normal'),st=BD.statsOf(s.id);
   const stats=st?[['PS',st.hp],['Atq',st.atk],['Def',st.def],['AtE',st.spa],['DeE',st.spd],['Vel',st.spe]].map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join(''):'';
   const mv=s.mv.map((m,j)=>`<div class="mr" style="--t:${tc(m.t)}"><span class="mi">${EMO[m.t]||'⚪'}</span><span class="mn"><b>${esc(m.n)}</b><small>${CAT[m.c]||''} · ${tn(m.t)} · ${m.c==='status'?'Estado':'Pot. '+esc(m.p||'—')} · Prec. ${esc(m.a||'—')} · PP ${esc(m.pp??'—')}</small></span><button onclick="btRmMove(${i},${j})" aria-label="Quitar">×</button></div>`).join('');
   return `<div class="slot" style="--c1:${c1};--c2:${c2}"><span class="sn2">${i+1}</span><button class="rm" onclick="btRm(${i})" aria-label="Quitar Pokémon">×</button>
-    <div class="top"><div class="pic"><img data-id="${s.id}" alt=""></div><div class="info"><div class="nm">${p.es} <small class="lvb">Nv. ${BD.lv}</small></div><div class="types" style="justify-content:flex-start">${ty.map(badge).join('')}</div><input id="bp${i}" class="chg" placeholder="Cambiar Pokémon…" autocomplete="off"></div></div>
+    <div class="top"><div class="pic"><img data-id="${s.id}" alt=""></div><div class="info"><div class="nm">${esc(p.es)} <small class="lvb">Nv. ${BD.lv}</small></div><div class="types" style="justify-content:flex-start">${ty.map(badge).join('')}</div><input id="bp${i}" class="chg" aria-label="Cambiar Pokémon ${i+1}" placeholder="Cambiar Pokémon…" autocomplete="off"></div></div>
     <div class="bst">${stats}</div>
-    <div class="itrow"><span>🎒</span><select class="itsel" onchange="btItem(${i},this.value)">${itemOptions(s)}</select></div><div class="itd">${itemDesc(s)}</div>
+    <div class="itrow"><select class="itsel" aria-label="Objeto del puesto ${i+1}" onchange="btItem(${i},this.value)">${itemOptions(s)}</select></div><div class="itd">${esc(itemDesc(s))}</div>
     <div class="mh2">Movimientos <b>${s.mv.length}/4</b></div><div class="mlist">${mv}</div>
-    ${s.mv.length<4?`<input id="bm${i}" class="addm" placeholder="＋ Añadir movimiento…" autocomplete="off">`:'<div class="full">Movimientos completos</div>'}</div>`;
+    ${s.mv.length<4?`<input id="bm${i}" class="addm" aria-label="Añadir movimiento al puesto ${i+1}" placeholder="＋ Añadir movimiento…" autocomplete="off">`:'<div class="full">Movimientos completos</div>'}</div>`;
 }
 function btMode(mode){
   if(BT.mode===mode)return;
@@ -3696,17 +3856,24 @@ function btMode(mode){
   $('bt-mode-'+mode).focus();
 }
 function refreshBattleImports(){
+  document.dispatchEvent(new Event('calc-library'));
   $('bt-imp').innerHTML='<option value="">Importar de Equipos…</option>'+(TEAM.m.some(Boolean)?'<option value="cur">Equipo en edición</option>':'')+TEAMS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
 }
 function btRender(){
   if(!$('bt-slots'))return;
   const pvp=BT.mode==='pvp';
-  if(!$('bt-modes').children.length)$('bt-modes').innerHTML=BMODES.map(m=>`<button class="md" id="bt-mode-${m.id}" onclick="btMode('${m.id}')"><span class="mico" aria-hidden="true">${m.icon}</span><span><b>${m.name}</b><span class="hint">${m.desc}</span></span></button>`).join('');
+  if(!$('bt-modes').children.length)$('bt-modes').innerHTML=BMODES.map(m=>`<button class="md" id="bt-mode-${m.id}" onclick="btMode('${m.id}')"><span class="mico" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="${m.icon}"/></svg></span><span><b>${m.name}</b><span class="hint">${m.desc}</span></span></button>`).join('');
   for(const m of BMODES){const button=$('bt-mode-'+m.id),active=m.id===BT.mode;button.classList.toggle('on',active);button.setAttribute('aria-pressed',active)}
   $('bt-difficulty').hidden=pvp;
-  if(!pvp&&!$('bt-go').disabled)$('bt-go').textContent='⚔️ Comenzar combate';
+  if(!pvp&&!$('bt-go').disabled)$('bt-go').textContent='Comenzar combate';
   battlePvp?.sync();
-  $('bt-diffs').innerHTML=BDIFF.map(d=>`<button class="dc ${BT.diff===d.id?'on':''}" onclick="BT.diff='${d.id}';btRender()"><span>${d.icon}</span><b>${d.name}</b><small>${d.desc}</small></button>`).join('');
+  if(!$('bt-diffs').children.length)$('bt-diffs').innerHTML=BDIFF.map((d,i)=>`<button class="dc" id="bt-diff-${d.id}" onclick="BT.diff='${d.id}';btRender()"><span aria-hidden="true">${'<i></i>'.repeat(i+1)}</span><b>${d.name}</b></button>`).join('');
+  for(const d of BDIFF){
+    const button=$('bt-diff-'+d.id),active=BT.diff===d.id;
+    button.classList.toggle('on',active);
+    button.setAttribute('aria-pressed',active);
+    if(active)$('bt-diff-description').textContent=d.desc;
+  }
   $('bt-squad').innerHTML=BT.team.map((s,i)=>`<button class="btn alt" onclick="$('bp${i}').focus()" aria-label="Editar puesto ${i+1}: ${s?esc(all[s.id-1]?.es||'Pokémon'):'vacío'}">${i+1}${s?`<img alt="" src="${mini(s.id)}">`:''}</button>`).join('');
   $('bt-slots').innerHTML=BT.team.map(btSlot).join('');
   refreshBattleImports();
@@ -3763,10 +3930,10 @@ async function btStart(){
     $('arena-titles').replaceChildren();
     B.trainer=newTrainer();B.diff=BT.diff;B.p={team:pt,i:0,megaUsed:false};B.a={team:at,i:0,megaUsed:false};B.aiLastSwitch=-9;B.turn=0;B.over=null;B.busy=false;B.resigned=false;B.field={};B.format=format;B.competitive=false;
     if(format==='doubles'){B.p.j=1;B.a.j=1}
-    $('bt-modes').inert=false;go.disabled=false;go.textContent='⚔️ Comenzar combate';
+    $('bt-modes').inert=false;go.disabled=false;go.textContent='Comenzar combate';
     await btLoop();return;
   }catch(e){console.error(e);$('bt-err').textContent='No se pudo iniciar el combate (¿sin conexión con PokeAPI?).';btMenu()}
-  $('bt-modes').inert=false;go.disabled=false;go.textContent='⚔️ Comenzar combate';
+  $('bt-modes').inert=false;go.disabled=false;go.textContent='Comenzar combate';
 }
 function showBattleState(next,own='p'){
   const rival=own==='p'?'a':'p';
@@ -3778,7 +3945,11 @@ function paintBattleState(first=false){
   const entering=[];
   for(const s of ['p','a'].flatMap(BE.slots)){
     const mon=BE.act(s);
-    if(!mon)continue;
+    if(!mon){
+      UI.hudEl(s).inert=true;
+      UI.wr(s).style.opacity=UI.hudEl(s).style.opacity=0;
+      continue;
+    }
     if(first){
       UI.switchIn(s,mon);
       UI.hudEl(s).style.opacity=1;
@@ -3788,6 +3959,7 @@ function paintBattleState(first=false){
     UI.wr(s).style.opacity=mon.fainted?0:1;
   }
   $('ar').toggleAttribute('data-preview',B.competitive&&!B.turn);
+  if(B.competitive)UI.inspect();
   UI.field(B.field||{},s=>B.fieldOwn==='a'?BE.other(s):s);
   return Promise.all(entering);
 }
@@ -3805,6 +3977,7 @@ async function btLoop(){
     const playerSlots=engine.required('p'),aiSlots=engine.required('a'),forced=!!(playerSlots.length||aiSlots.length);
     if(!forced)UI.turnHeader(rules.turn+1);
     const pa=forced&&!playerSlots.length?{actions:[]}:await UI.choose(forced?playerSlots:undefined,forced);
+    if(pa.t==='abort')return;
     if(pa.t==='resign'){B.resigned=true;rules.over='a';break}
     UI.lock();
     events.length=0;
@@ -3895,9 +4068,9 @@ UI.intro=async function(tr){
   const m=BE.act('a'),c1=tc(m.types[0]||'normal'),c2=m.types[1]?tc(m.types[1]):tl(m.types[0]||'normal'),el=$('bt-intro');
   el.className='bintro';
   el.innerHTML=`<div class="vs" style="--c1:${c1};--c2:${c2}"><div class="vs-bg"></div>
-    <div class="vs-side vs-l"><div class="trainer-portrait">${tr.src?`<img class="tr" src="${tr.src}" alt="">`:'<div class="tr emo" aria-hidden="true">🧑</div>'}</div><div class="who"><small>${tr.cls}</small><b>${tr.name}</b></div></div>
+    <div class="vs-side vs-l"><div class="trainer-portrait">${tr.src?`<img class="tr" src="${tr.src}" alt="">`:'<div class="tr emo" aria-hidden="true">🧑</div>'}</div><div class="who"><small>${esc(tr.cls)}</small><b>${esc(tr.name)}</b></div></div>
     <div class="vs-mid">VS</div>
-    <div class="vs-side vs-r"><div class="pkw"><img class="pk" data-id="${m.id}" alt=""></div><div class="who"><small>Primer Pokémon</small><b>${m.name}</b><div class="types">${m.types.map(badge).join('')}</div></div><div class="balls">${B.a.team.map(()=>'<i></i>').join('')}</div></div>
+    <div class="vs-side vs-r"><div class="pkw"><img class="pk" data-id="${m.id}" alt=""></div><div class="who"><small>Primer Pokémon</small><b>${esc(m.name)}</b><div class="types">${m.types.map(badge).join('')}</div></div><div class="balls">${B.a.team.map(()=>'<i></i>').join('')}</div></div>
     <div class="quote">«${esc(tr.quote)}»</div><button class="skip" onclick="UI._skip&&UI._skip()">Saltar ▸</button></div>`;
   const own=$('lobby-avatar');if(!own.hidden){const avatar=own.cloneNode();avatar.removeAttribute('id');avatar.className='intro-own';el.querySelector('.vs-mid').append(avatar)}
   el.hidden=false;animInto(el.querySelector('.pk'),m.id,false,170);
@@ -3908,8 +4081,9 @@ UI.intro=async function(tr){
 addEventListener('keydown',e=>{
   if(!UI._res||!$('v-battle').classList.contains('on'))return;
   const k=String(e.key).toLowerCase(),q=n=>document.querySelectorAll('#bt-ctl '+n);
-  if(e.target.matches('input,select,textarea'))return;
-  if(k==='escape'){q('button.lnk').forEach(b=>{if(b.textContent==='← Volver')b.click()});return}
+  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented||e.target.matches('input,textarea,[contenteditable=true]')||!$('cmd').hidden||!$('setp').hidden)return;
+  if(e.target.matches('select'))return;
+  if(k==='escape'){[...q('button.lnk')].find(b=>b.textContent.startsWith('←'))?.click();return}
   if(k==='a'&&q('.menu').length){UI.view('moves');return}
   if(k==='c'){q('.menu .bm')[1]?.click();return}
   if(/^[1-6]$/.test(k)){const b=q('.mc,.sw')[+k-1];if(b&&!b.disabled)b.click()}
@@ -4094,7 +4268,7 @@ function wEnd(win){
   WG.over=true;if(win)$('wr'+(WG.row-1)).classList.add('win');wCur();wSug();
   const p=WG.secret,s=gSave('w',win,WG.row);
   gSay(win?`¡Increíble! Lo has adivinado en ${WG.row} intento${WG.row===1?'':'s'}.`:'Esta vez no ha podido ser… ¡pero ya sabes quién era!');
-  $('w-end').innerHTML=`<div class="endc"><div class="esp"><img data-id="${p.id}" alt=""></div><div><small>${win?'¡Victoria!':'Era…'}</small><h3>${p.es}</h3><div class="types" style="justify-content:flex-start">${p.types.map(badge).join('')}</div><p class="gst">Victorias ${s.won}/${s.played} · Racha ${s.streak} · Mejor ${s.best||'—'}</p><div class="row2"><button class="btn" onclick="wStart()">🎲 Otro Pokémon</button><button class="btn alt" onclick="openModal(${p.id})">Ver ficha</button><button class="btn alt" onclick="wShare()">📋 Compartir</button></div></div></div>`;
+  $('w-end').innerHTML=`<div class="endc"><div class="esp"><img data-id="${p.id}" alt=""></div><div><small>${win?'¡Victoria!':'Era…'}</small><h3>${esc(p.es)}</h3><div class="types" style="justify-content:flex-start">${p.types.map(badge).join('')}</div><p class="gst">Victorias ${s.won}/${s.played} · Racha ${s.streak} · Mejor ${s.best||'—'}</p><div class="row2"><button class="btn" onclick="wStart()">🎲 Otro Pokémon</button><button class="btn alt" onclick="openModal(${p.id})">Ver ficha</button><button class="btn alt" onclick="wShare()">📋 Compartir</button></div></div></div>`;
   animInto($('w-end').querySelector('img'),p.id,false,130);
   if(win)GM.confetti($('w-end').querySelector('.endc'));
 }
@@ -4168,7 +4342,7 @@ function gGive(){if(!GG.over&&GG.sec)gEnd(false)}
 function gEnd(win){
   GG.over=true;const p=all[GG.id-1],s=gSave('g',win,GG.list.length);
   gSay(win?`¡Lo has encontrado en ${GG.list.length} intento${GG.list.length===1?'':'s'}!`:'No pasa nada, ¡era un buen reto!');
-  $('g-end').innerHTML=`<div class="endc"><div class="esp"><img data-id="${p.id}" alt=""></div><div><small>${win?'¡Victoria!':'Era…'}</small><h3>${p.es}</h3><div class="types" style="justify-content:flex-start">${p.types.map(badge).join('')}</div><p class="gst">Victorias ${s.won}/${s.played} · Racha ${s.streak} · Mejor ${s.best||'—'}</p><div class="row2"><button class="btn" onclick="gStart()">🎲 Otro Pokémon</button><button class="btn alt" onclick="openModal(${p.id})">Ver ficha</button></div></div></div>`;
+  $('g-end').innerHTML=`<div class="endc"><div class="esp"><img data-id="${p.id}" alt=""></div><div><small>${win?'¡Victoria!':'Era…'}</small><h3>${esc(p.es)}</h3><div class="types" style="justify-content:flex-start">${p.types.map(badge).join('')}</div><p class="gst">Victorias ${s.won}/${s.played} · Racha ${s.streak} · Mejor ${s.best||'—'}</p><div class="row2"><button class="btn" onclick="gStart()">🎲 Otro Pokémon</button><button class="btn alt" onclick="openModal(${p.id})">Ver ficha</button></div></div></div>`;
   animInto($('g-end').querySelector('img'),p.id,false,130);
   if(win)GM.confetti($('g-end').querySelector('.endc'));
 }
@@ -4523,7 +4697,7 @@ function xEnd(win,tries){
   const p=XG.p,s=gSave(XG.mode,win,tries);
   gSay(win?`¡Increíble! Lo has resuelto en ${tries} intento${tries===1?'':'s'}.`:'No pasa nada, ¡era un buen reto!');
   if(XG.mode==='z'){const L=$('z-lbl');if(L)L.textContent='Vista completa';XG.lvl=5;XM.z.render()}
-  $('x-end').innerHTML=`<div class="endc"><div class="esp"><img data-id="${p.id}" alt=""></div><div><small>${win?'¡Victoria!':'Era…'}</small><h3>${p.es}</h3><div class="types" style="justify-content:flex-start">${p.types.map(badge).join('')}</div><p class="gst">Victorias ${s.won}/${s.played} · Racha ${s.streak} · Mejor ${s.best||'—'}</p><div class="row2"><button class="btn" onclick="xStart('${XG.mode}')">🎲 Otro Pokémon</button><button class="btn alt" onclick="openModal(${p.id})">Ver ficha</button></div></div></div>`;
+  $('x-end').innerHTML=`<div class="endc"><div class="esp"><img data-id="${p.id}" alt=""></div><div><small>${win?'¡Victoria!':'Era…'}</small><h3>${esc(p.es)}</h3><div class="types" style="justify-content:flex-start">${p.types.map(badge).join('')}</div><p class="gst">Victorias ${s.won}/${s.played} · Racha ${s.streak} · Mejor ${s.best||'—'}</p><div class="row2"><button class="btn" onclick="xStart('${XG.mode}')">🎲 Otro Pokémon</button><button class="btn alt" onclick="openModal(${p.id})">Ver ficha</button></div></div></div>`;
   animInto($('x-end').querySelector('img'),p.id,false,130);
   if(win)GM.confetti($('x-end').querySelector('.endc'));
 }
@@ -4708,6 +4882,16 @@ B.fast=PREF.battleSpeed?PREF.battleSpeed==='fast':!!PREF.fast;
 $('bt-history').addEventListener('toggle',()=>{
   if($('bt-history').open)$('bt-log').scrollTop=$('bt-log').scrollHeight;
 });
+$('bt-log-turn').onchange=()=>{
+  const turn=$('bt-log-turn').value,log=$('bt-log');
+  for(const entry of log.children)entry.hidden=!!turn&&entry.dataset.turn!==turn;
+  log.scrollTop=turn?0:log.scrollHeight;
+};
+$('bt-log-end').onclick=()=>{
+  $('bt-log-turn').value='';
+  $('bt-log-turn').onchange();
+  $('bt-log').focus({preventScroll:true});
+};
 const RECENT=(()=>{try{return JSON.parse(localStorage.getItem('neggydex_recent_v1')||'[]')}catch(e){return[]}})();
 function pushRecent(id){const i=RECENT.indexOf(id);if(i>=0)RECENT.splice(i,1);RECENT.unshift(id);RECENT.length=Math.min(RECENT.length,8);try{localStorage.setItem('neggydex_recent_v1',JSON.stringify(RECENT))}catch(e){}}
 function shareMon(id){
@@ -4729,15 +4913,7 @@ function sortList(){
 }
 {const ss=$('sortSel');if(ss){ss.value=PREF.sort||'id';ss.onchange=()=>{if(ss.value!=='stat'){PREF.sort=ss.value;savePrefs()}applyFilter()}}}
 function calcSwap(){
-  ++pickRevision.a;++pickRevision.d;
-  const A=S.a,D=S.d,sw=(x,y)=>{const t=$(x).value;$(x).value=$(y).value;$(y).value=t};
-  $('remaining-hp').value='';
-  sw('a-stat','d-stat');sw('a-name','d-name');sw('a-lv','d-lv');sw('a-ev','d-ev');
-  S.a=null;S.d=null;
-  const ph=(s,t)=>{$(s+'-pick').style.removeProperty('--campo');$(s+'-pick').innerHTML='<span class="ph">'+t+'</span>'};
-  if(D)pickMon('a',D.id);else ph('a','Aún no has elegido atacante');
-  if(A)pickMon('d',A.id);else ph('d','Aún no has elegido defensor');
-  calc();toast('Atacante y defensor intercambiados');
+  $('calc-swap').click();
 }
 function teamExport(){
   const t='# '+TEAM.name+'\n\n'+TEAM.m.filter(Boolean).map(s=>all[s.id-1].es+'\n'+s.mv.map(m=>'- '+m.n).join('\n')).join('\n\n');
@@ -4842,7 +5018,7 @@ function fSprite(img,f,shiny){
 })();
 init();
 </script>
-<script type="module" src="lan/client.js?v=21c"></script>
+<script type="module" src="lan/client.js?v=22"></script>
 <script type="module" id="trainer-client">
 const TRAINER_API='https://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net';
 

@@ -189,6 +189,8 @@ const BE={
     if(!targets.length){await UI.say('¡No hay objetivo!');return}
     let total=0;
     for(const o of targets)total+=await BE.applyMove(s,mv,o,targets.length);
+    // Los cambios del usuario se aplican una vez, después de resolver todos los objetivos.
+    if(total>0&&SELF_DROP.has(mv.slug)&&mv.st.length)await BE.stages(s,mv.st);
     if(total>0&&mv.drain>0){
       const hp=att.hp;
       att.hp=Math.min(att.maxHp,att.hp+Math.max(1,Math.floor(total*mv.drain/100)));
@@ -236,8 +238,7 @@ const BE={
       if(sash)await UI.say(`¡${BE.nm(def,o)} resistió con su Banda Focus!`);
     }
     if(n>1)await UI.say(`¡Golpeó ${hits} veces!`);
-    const self=SELF_DROP.has(mv.slug)||mv.tg==='user';
-    if(mv.st.length&&(self||s===o||def.hp>0&&rng()*100<(mv.sc||100)))await BE.stages(self?s:o,mv.st);
+    if(!SELF_DROP.has(mv.slug)&&mv.st.length&&(s===o||def.hp>0&&rng()*100<(mv.sc||100)))await BE.stages(o,mv.st);
     if(def.hp>0){
       if(AIL[mv.ail]&&mv.ailC>0&&rng()*100<mv.ailC)await BE.inflict(o,mv.slug==='poison-fang'?'tox':AIL[mv.ail],false);
       if(mv.flinch>0&&rng()*100<mv.flinch)def.flinch=true;

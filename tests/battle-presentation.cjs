@@ -31,6 +31,9 @@ test('Offline doubles play in order, lock input during effects and respect local
     await page.route('https://**/*',route=>{
       const url=new URL(route.request().url()),file=basename(url.pathname);
       const sprite=sprites&&join(sprites,(url.pathname.includes('-back/')?'back-':'')+file);
+      if(!capture&&!sprites&&url.pathname.includes('/sprites/')&&/\.(gif|png)$/.test(file)){
+        return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"/>'});
+      }
       return sprite&&existsSync(sprite)?route.fulfill({path:sprite}):route.abort();
     });
     await page.addInitScript(species=>{
@@ -84,6 +87,19 @@ test('Offline doubles play in order, lock input during effects and respect local
     await move('Lanzallamas').waitFor();
     assert.equal(await controls.locator('.mc').count(),4);
     assert.equal(await page.locator('#ar .bsp').count(),4);
+    if(!capture){
+      await page.locator('#ar .bsp img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+      for(const size of [1366,768,320,390]){
+        await page.setViewportSize({width:size,height:844});
+        const clear=await page.locator('#ar').evaluate(field=>{
+          const boxes=selector=>Array.from(field.querySelectorAll(selector),el=>el.getBoundingClientRect());
+          const hud=boxes('.hud'),sprites=boxes('.bsp img');
+          return sprites.every((s,i)=>s.width>0&&s.height>0&&[...hud,...sprites.slice(i+1)].every(r=>
+            s.bottom<=r.top||s.top>=r.bottom||s.left>=r.right||s.right<=r.left));
+        });
+        assert.ok(clear,'Los marcadores y los cuatro sprites deben quedar separados a '+size+' px');
+      }
+    }
     await save('acciones');
     await move('Lanzallamas').click();
     await controls.getByText('Venusaur · Rival · 2').waitFor();

@@ -1,11 +1,13 @@
 // Keep this version in sync with the entry URL in index.html.
-import {Session} from './session.mjs?v=21c';
-import {LanPeer} from './peer.mjs?v=21c';
-import {prepareTeam} from './teams.mjs?v=21c';
+import {Session} from './session.mjs?v=22';
+import {LanPeer} from './peer.mjs?v=22';
+import {prepareTeam} from './teams.mjs?v=22';
 
 const el=id=>document.getElementById('lan-'+id);
 const content=el('content');
 const go=$('bt-go');
+// El formulario de enlace debe preceder a los seis puestos en la navegación con Tab.
+$('bt-team').parentElement.before(el('panel'));
 const ONLINE_URL='wss://neggydex-server-cwb5gkawgpemeue7.spaincentral-01.azurewebsites.net/ws';
 const onlineEndpoint=()=>['localhost','127.0.0.1'].includes(location.hostname)
   ? (location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws' : ONLINE_URL;
@@ -47,6 +49,12 @@ function sync() {
   const pvp=BT.mode==='pvp';
   const me=state?.players.find(p=>p.id===state.id);
   const waiting=pending!==null;
+  const offline=state&&socket&&socket.readyState!==WebSocket.OPEN;
+  const link=$('bt-link');
+  link.textContent=!pvp?'Práctica':!socket?'LAN':offline?'Reconectando…':state?.disconnected?'Rival sin conexión':'Online';
+  link.classList.toggle('interrupted',!!(offline||state?.disconnected));
+  el('room').inert=!!offline;
+  el('compose').inert=!!offline;
   $('bt-team').inert=pvp && (waiting || !!me?.ready || rankedBusy || rankedWaiting);
   $('bt-format').disabled=pvp&&(waiting||!!me?.ready||!!rankedPrep);
   el('transport').disabled=!!rankedPrep;
@@ -55,11 +63,13 @@ function sync() {
   el('ranked-start').disabled=rankedBusy;
   go.hidden=pvp && (!!rankedPrep||!el('panel').hidden && (!state || !!state.match));
   if(pvp) {
-    go.disabled=waiting;
-    go.textContent=waiting?'Validando equipo…':me?.ready?'Editar equipo':me?'Marcar equipo como preparado':'⚔️ Crear o aceptar desafío';
+    go.disabled=waiting||!!offline;
+    go.textContent=waiting?'Validando equipo…':me?.ready?'Editar equipo':me?'Marcar equipo como preparado':'Crear o aceptar desafío';
   }
 }
 function reset(status='Sin conexión') {
+  // Algunos navegadores tardan en comunicar al rival el cierre del canal al salir de la página.
+  if(peer&&state)try{peer.send({type:'leave'})}catch{}
   peer?.close();clearTimeout(retry);sessionStorage.removeItem(resumeKey);UI.pick({t:'abort'});
   const connection=socket;
   if(connection?.readyState===WebSocket.OPEN&&state?.room)send({type:'exit'});
@@ -153,6 +163,7 @@ function createPeer() {
       if(role==='guest') current.send({type:'join',name});
     },
     message:msg=>{
+      if(msg?.type==='leave'&&state){lost('El rival se ha desconectado.');return}
       if(session) {command(guestId,msg);return}
       if(msg?.type==='error' && typeof msg.message==='string') {reject(msg.message);return}
       if(chatEvent(msg))return;
@@ -289,7 +300,10 @@ function render() {
   content.replaceChildren();
   add('h3','Lobby');
   const list=add('ul','');
-  for(const p of players) add('li',p.name+(p.id===host?' · Anfitrión':'')+(p.ready?' · Preparado':' · Eligiendo equipo'),list);
+  for(const p of players) {
+    const row=add('li',p.name+(p.id===host?' · Anfitrión':'')+(p.ready?' · Preparado':' · Eligiendo equipo'),list);
+    row.dataset.ready=p.ready;
+  }
   if(id===host) {
     const rival=players.find(p=>p.id!==id);
     button('Iniciar partida',()=>send({type:'start',rival:rival.id,format:$('bt-format').value}),!me.ready || !rival?.ready);
@@ -341,7 +355,7 @@ async function showMatch({id,players,match,disconnected,ranked,tournament}){
   const next=match.state,own=match.sides.p===id?'p':'a';
   const relative=s=>own==='p'?s:(s[0]==='p'?'a':'p')+s.slice(1);
   const first=shownMatch!==match.id, changed=shownRevision!==match.revision;
-  const valid=()=>state?.match?.id===match.id;
+  const valid=()=>state?.match?.id===match.id&&(!socket||socket.readyState===WebSocket.OPEN);
   if(!first && B.over) {
     if(!peer && (!socket || !state.canRematch)) $('bt-res').querySelector('[onclick="btAgain()"]')?.remove();
     return;
@@ -396,6 +410,7 @@ async function showMatch({id,players,match,disconnected,ranked,tournament}){
   } else if(!UI._res) {
     if(match.competitive){
       const {chooseCompetitive}=await loadCompetitive();
+      if(!valid()||state.match.revision!==match.revision||state.disconnected)return;
       void chooseCompetitive(match).then(({t,choice})=>{
         if(t==='abort'||state?.match?.id!==match.id||state.match.revision!==match.revision)return;
         chosenRevision=match.revision;
@@ -504,6 +519,9 @@ function showDirectory(msg) {
   if(rankedWaiting)rankedBusy=false;
   const waiting=!!msg.code || msg.queued || !!msg.outgoing || rankedWaiting;
   el('waiting').hidden=!waiting;
+  el('copy-room').hidden=!msg.code;
+  for(const id of ['casual','private','code'])el(id).disabled=waiting;
+  el('code-form').querySelector('button').disabled=waiting;
   // A trainer with a pending outgoing challenge can still answer an incoming one.
   el('search').hidden=!!rankedPrep || !!msg.code || msg.queued || rankedWaiting;
   el('wait-note').textContent=msg.ranked?'Buscando Ranked · ±'+msg.ranked.range+' ELO':msg.code?'Código de sala: '+msg.code:msg.queued?'Buscando partida…':
@@ -525,9 +543,15 @@ function showDirectory(msg) {
     button('Rechazar',()=>send({type:'reply',from:p.id,accept:false}),false,row);
   }
 }
+el('copy-room').onclick=async()=>{
+  const code=socialDirectory?.code;
+  if(!code)return;
+  try{await navigator.clipboard.writeText(code);toast('Código de sala copiado.')}
+  catch{toast('Selecciona el código para copiarlo manualmente.')}
+};
 function connectOnline(alias,token,deadline=Date.now()+25_000,tournament){
   const current=tournament?new WebSocket(onlineEndpoint(),[tournament.protocol,tournament.ticket]):new WebSocket(onlineEndpoint());
-  let ended=false;
+  let ended=false,restoring=!!token;
   socket=current;socialDirectory=null;notifySocial();
   current.onopen=async()=>{
     if(tournament){el('status').textContent='Esperando al rival del torneo…';return}
@@ -561,6 +585,11 @@ function connectOnline(alias,token,deadline=Date.now()+25_000,tournament){
         reject(msg.message);
       } else if(validState(msg,true)) {
         if(msg.resume)sessionStorage.setItem(resumeKey,msg.resume);
+        if(restoring){
+          // Solo la instantánea del servidor confirma una selección enviada justo antes del corte.
+          restoring=false;chosenRevision=null;pending=null;
+          if(msg.match&&shownMatch===msg.match.id)UI.log('Conexión recuperada.','field');
+        }
         if(tournament&&msg.match&&!msg.disconnected)tournament.reconnecting=false;
         state=msg;socialDirectory=null;
         if(curView==='social')view('battle');
@@ -591,16 +620,23 @@ function connectOnline(alias,token,deadline=Date.now()+25_000,tournament){
       return;
     }
     const saved=sessionStorage.getItem(resumeKey);
-    if(!saved||Date.now()>=deadline){
+    // El plazo de gracia empieza con cada corte, sin ampliarse entre intentos fallidos.
+    const until=restoring?deadline:Date.now()+25_000;
+    if(!saved||Date.now()>=until){
       onlineLeft('Se cerró la conexión. La sala puede haber caducado.',true);
       return;
     }
-    UI.pick({t:'abort'});UI.lock();
+    UI.pick({t:'abort'});UI.lock();sync();
     $('bt-feed').textContent='Reconectando…';el('status').textContent='Reconectando…';
-    retry=setTimeout(()=>connectOnline(alias,saved,token?deadline:Date.now()+25_000),700);
+    retry=setTimeout(()=>{
+      if(current!==socket)return;
+      if(Date.now()>=until){onlineLeft('No se pudo recuperar la conexión.',true);return}
+      connectOnline(alias,saved,until);
+    },700);
   };
 }
 el('online-open').onclick=()=>{
+  if(socket)return;
   const alias=el('name').value.trim(),token=sessionStorage.getItem(resumeKey);
   if(!alias&&!token){reject('Escribe un alias.');return}
   el('online-open').disabled=true;

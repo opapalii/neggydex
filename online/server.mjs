@@ -119,7 +119,12 @@ export function createOnlineServer({
       refreshContacts(sender,recipient)]);
     return verified.every(Boolean)&&online(sender)&&online(recipient)&&canInvite(sender.contact,recipient.contact);
   }
+  function pruneChallenges() {
+    const time=now();
+    for(const [id,i] of challenges) if(time>=i.expires) challenges.delete(id);
+  }
   function directory() {
+    pruneChallenges();
     const available=[...players.values()].filter(free);
     for(const p of players.values()) {
       if(!p.name || p.room) continue;
@@ -127,7 +132,7 @@ export function createOnlineServer({
         social:!!p.contact?.settings,
         ranked:p.rankedSearch?{ladder:p.rankedSearch.ladder,range:searchRange(now()-p.rankedSearch.at)}:null,
         outgoing:challenges.get(p.id)?.to.name||null,
-        invites:[...challenges.values()].filter(i=>i.to===p&&i.expires>now()).map(i=>i.friend?{id:i.from.id,name:i.from.contact.settings.alias,friend:true}:entry(i.from))});
+        invites:[...challenges.values()].filter(i=>i.to===p).map(i=>i.friend?{id:i.from.id,name:i.from.contact.settings.alias,friend:true}:entry(i.from))});
     }
   }
   function clearSearch(p) {
@@ -516,6 +521,7 @@ export function createOnlineServer({
         break;
       }
       case 'challenge': {
+        pruneChallenges();
         const rival=players.get(msg.to);
         check(free(p)&&rival!==p&&free(rival),'Ese jugador no está disponible.');
         await refreshContacts(p,rival);
@@ -526,6 +532,7 @@ export function createOnlineServer({
         break;
       }
       case 'friend-challenge': {
+        pruneChallenges();
         const rival=[...players.values()].find(q=>q!==p&&q.contact?.id===msg.to&&free(q));
         check(free(p)&&rival&&canInvite(p.contact,rival.contact),'Ese entrenador no está disponible.');
         check(!challenges.has(p.id),'Ya tienes un desafío pendiente.');
