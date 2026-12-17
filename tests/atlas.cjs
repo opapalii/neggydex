@@ -71,6 +71,11 @@ test('el visor sigue la selección, filtra defensas, reintenta estadísticas y s
   await page.locator('#mh-name').filter({hasText:/charizard/i}).waitFor();
   await page.keyboard.press('Escape');
   assert.ok(await search.evaluate(el=>document.activeElement===el));
+  const displayName='Charizard "X" & <Forma>';
+  await page.evaluate(name=>{all[5].es=name;openModal(6)},displayName);
+  assert.equal(await page.locator('#mh-name').textContent(),displayName);
+  assert.equal(await page.locator('#spr').getAttribute('alt'),displayName);
+  await page.keyboard.press('Escape');
   for (const width of [320,390,768,860,1101,1440]) {
     await page.setViewportSize({width,height:900});
     for (const open of [false,true]) {

@@ -2715,8 +2715,8 @@ async function openModal(id){
     <button class="shb" onclick="shareMon(${id})" aria-label="Copiar enlace" title="Copiar enlace">🔗</button>
     <button class="fvb ${FAV.has(id)?'on':''}" onclick="favToggle(${id},this)" aria-pressed="${FAV.has(id)}" aria-label="Favorito" title="Favorito">★</button>
     ${id>1?`<button class="mnav l" onclick="openModal(${id-1})" aria-label="Anterior">‹</button>`:''}${id<all.length?`<button class="mnav r" onclick="openModal(${id+1})" aria-label="Siguiente">›</button>`:''}
-    <div class="stage"><img id="spr" class="spr" alt="${p.es}"></div>
-    <div class="id">#${String(id).padStart(4,'0')}</div><h2 id="mh-name">${p.es}</h2>
+    <div class="stage"><img id="spr" class="spr" alt="${esc(p.es)}"></div>
+    <div class="id">#${String(id).padStart(4,'0')}</div><h2 id="mh-name">${esc(p.es)}</h2>
     <div class="types" id="mh-types" style="margin-top:8px">${tys.map(badge).join('')}</div>
     <div class="seg"><button class="on" data-s="0" onclick="setShiny(${id},0)">Normal</button><button data-s="1" onclick="setShiny(${id},1)">✨ Shiny</button></div>
     <div class="note" id="sprnote"></div><div class="fchips" id="fchips" hidden></div></div>
