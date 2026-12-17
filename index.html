@@ -1496,6 +1496,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 @media(prefers-reduced-motion:reduce){.btn:hover{transform:none}}
 </style>
 <link rel="stylesheet" href="assets/marea.css"><link rel="stylesheet" href="assets/trainer-league.css?v=20d"><link rel="stylesheet" href="assets/cobalt.css?v=20c"><link rel="stylesheet" href="assets/ranked.css"><link rel="stylesheet" href="assets/social.css?v=20">
+<link rel="stylesheet" href="assets/atlas.css">
 </head>
 <body>
 <div class="splash" id="splash"><div class="spball"></div><p>Cargando NeggyDex…</p></div>
@@ -1726,29 +1727,62 @@ input::placeholder{color:#a7b6ce;opacity:1}
   </div>
 </section>
 <section class="view on" id="v-dex">
-  <div class="marea-device"><div class="marea-cap"><i aria-hidden="true"></i><b aria-hidden="true">● ● ●</b><h1>Pokédex Marea</h1></div>
+  <div class="marea-device"><div class="marea-cap"><i aria-hidden="true"></i><b aria-hidden="true">● ● ●</b><h1>Pokédex Marea</h1>
+    <button id="atlas-fav" aria-pressed="false" aria-label="Solo favoritos"><span aria-hidden="true">★</span> <span>Favoritos</span> <strong>0</strong></button>
+  </div>
   <div class="marea-wings">
-  <div class="marea-index">  <div class="catalog-heading"><div><h2>Explora la Pokédex</h2><p>Encuentra a tu próximo compañero.</p></div><div class="catalog-count" id="count"></div></div>
+  <div class="marea-index">
+  <div class="catalog-heading"><h2>Índice nacional</h2><div class="catalog-count" role="status" id="count"></div></div>
   <div class="search" id="sb">
     <div class="sbox">
       <svg class="sicon" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
-      <input id="q" type="search" placeholder="Busca por nombre, número, tipo o generación" autocomplete="off" spellcheck="false" aria-label="Buscar Pokémon">
+      <input id="q" type="search" placeholder="Nombre, nº, tipo o región" autocomplete="off" spellcheck="false" aria-label="Buscar Pokémon">
       <button class="sclear" id="qclear" hidden aria-label="Borrar búsqueda">×</button><kbd title="Pulsa / para buscar">/</kbd>
     </div>
-    <details class="dex-filters"><summary>Filtros de región, tipo y favoritos</summary><div class="filter-row"><span>REGIÓN</span><div class="chips gens" id="gens"></div></div>
-    <div class="filter-row"><span>TIPO</span><div class="chips" id="chips"></div></div>
-    </details><div class="catalog-controls"><button id="clear-filters">Limpiar filtros</button><button id="compact" aria-pressed="false">Vista compacta</button><label class="sortl">Ordenar <select id="sortSel"><option value="id">Nº Pokédex</option><option value="az">Nombre A–Z</option><option value="za">Nombre Z–A</option><option value="fav">Favoritos primero</option><option value="type">Por tipo</option></select></label></div>
-  </div>
-  <div id="visor-indice" aria-label="Primeras fichas del índice"></div></div>
-  <div class="marea-monitor"><div class="daily" id="daily" role="button" tabindex="0" aria-label="Pokémon del día"></div><div class="hmsg" id="hero"></div></div>
-  </div></div>
-    <div class="trail-links" aria-label="Explorar NeggyDex">
-      <button type="button" onclick="view('team')"><b>Tu equipo</b><small>Reúne a tus compañeros</small><i aria-hidden="true">→</i></button>
-      <button type="button" onclick="view('battle')"><b>Combate</b><small>Pon a prueba tu estrategia</small><i aria-hidden="true">→</i></button>
-      <button type="button" onclick="view('games');if(!GM.mode)gHome()"><b>Juegos</b><small>Un alto en el camino</small><i aria-hidden="true">→</i></button>
+    <div class="atlas-tools">
+      <details class="dex-filters"><summary>Filtros <span id="filter-count"></span></summary>
+        <div class="filter-row"><span>Región</span><div class="chips gens" id="gens"></div></div>
+        <div class="filter-row"><span>Tipos (hasta dos)</span><div class="chips" id="chips"></div></div>
+        <div class="atlas-pair">
+          <label>Defensa por tipo<select id="dex-effect"><option value="resist">Resiste</option><option value="immune">Inmune a</option><option value="weak">Débil a</option><option value="double">Debilidad ×4 a</option></select></label>
+          <label>Tipo del ataque<select id="dex-attack"><option value="">Sin filtro</option></select></label>
+          <label>Estadística base<select id="dex-stat" disabled><option value="">Sin filtro</option></select></label>
+          <label>Mínimo<input type="number" id="dex-min" inputmode="numeric" min="0" max="255" value="0" disabled></label>
+        </div>
+        <p>Forma base de cada especie. Sin habilidades ni objetos.</p>
+        <button type="button" class="btn" id="apply-dex">Ver resultados</button>
+      </details>
+      <button id="clear-filters">Limpiar filtros</button>
     </div>
+    <div id="atlas-active"></div>
+  </div>
+  <div id="dex-pin" hidden><span></span><button type="button" class="btn alt" id="clear-pin">Quitar</button></div>
   <div id="dex-status" role="status" aria-live="polite"></div>
+  <div id="visor-indice" aria-label="Primeras fichas del índice"></div>
+  </div>
+  <div class="marea-monitor">
+    <div class="atlas-screen">
+      <button type="button" class="daily" id="daily" aria-live="polite" aria-atomic="true" disabled>Cargando índice…</button>
+      <div class="atlas-arrows">
+        <button id="atlas-prev" aria-label="Resultado anterior" disabled>‹</button>
+        <button id="atlas-next" aria-label="Resultado siguiente" disabled>›</button>
+      </div>
+    </div>
+    <div class="atlas-stats" id="atlas-stats" role="group" aria-label="Estadísticas base"></div>
+  </div>
+  </div></div>
+  <div class="catalog-controls">
+    <button id="dex-random" type="button" disabled><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4h3q2 0 4 4l3 5q2 3 4 3h3m-3-3 3 3-3 3M1 16h3q2 0 4-4l3-5q2-3 4-3h3m-3-3 3 3-3 3"/></svg>Al azar</button>
+    <button id="compact" aria-pressed="false">Vista compacta</button>
+    <label class="sortl">Ordenar <select id="sortSel"><option value="id">Nº Pokédex</option><option value="desc">Nº descendente</option><option value="dual">Dos tipos primero</option><option value="az">Nombre A–Z</option><option value="za">Nombre Z–A</option><option value="fav">Favoritos primero</option><option value="type">Por tipo</option><option value="stat" disabled>Mayor estadística elegida</option></select></label>
+  </div>
   <div class="grid" id="grid" aria-busy="true"></div>
+  <button type="button" id="more-dex" class="btn alt" hidden>Mostrar más especies</button>
+  <div class="trail-links" aria-label="Explorar NeggyDex">
+    <button type="button" onclick="view('team')"><b>Tu equipo</b><small>Reúne a tus compañeros</small></button>
+    <button type="button" onclick="view('battle')"><b>Combate</b><small>Pon a prueba tu estrategia</small></button>
+    <button type="button" onclick="view('games');if(!GM.mode)gHome()"><b>Juegos</b><small>Un alto en el camino</small></button>
+  </div>
   <section class="seo-about" aria-labelledby="seo-about-title">
     <h2 id="seo-about-title">Pokédex y herramientas Pokémon en un solo lugar</h2>
     <p>NeggyDex es una Pokédex online en español para explorar Pokémon y consultar información de cada especie. Busca por nombre o número, filtra por tipo o generación y revisa estadísticas, habilidades y otros datos de cada Pokémon.</p>
@@ -2007,13 +2041,19 @@ const ES={mon:{},abi:{},move:{}};
 let MOVES=[],MOVESD=[],MOVESB=[],gqlOk=false;
 const monName=(id,slug)=>ES.mon[id]||pretty(slug);
 const abiName=s=>ES.abi[s]||pretty(s);
+function validEsCache(c){
+  const text=(v,max=80)=>typeof v==='string'&&v.length>0&&v.length<=max&&!/[\x00-\x1f]/.test(v);
+  return c&&Number.isFinite(c.t)&&c.mon&&typeof c.mon==='object'&&c.abi&&typeof c.abi==='object'&&c.move&&typeof c.move==='object'&&
+    Object.values(c.mon).every(v=>text(v))&&Object.values(c.abi).every(v=>text(v))&&
+    Object.entries(c.move).every(([k,m])=>/^[a-z0-9-]{1,80}$/.test(k)&&m&&text(m.n,100)&&(!m.t||Object.hasOwn(TYPES,m.t))&&(!m.c||Object.hasOwn(CAT,m.c)));
+}
 async function loadNames(){
   const q=`{a:pokemon_v2_pokemonspeciesname(where:{language_id:{_eq:7}},limit:2000){name pokemon_species_id}
   b:pokemon_v2_abilityname(where:{language_id:{_eq:7}},limit:3000){name pokemon_v2_ability{name}}
   c:pokemon_v2_movename(where:{language_id:{_eq:7}},limit:4000){name pokemon_v2_move{name power accuracy pp priority pokemon_v2_type{name} pokemon_v2_movedamageclass{name}}}}`;
-  try{const c=JSON.parse(localStorage.getItem('neggydex_es_v1')||'null');if(c&&Date.now()-c.t<12096e5&&c.move&&Object.keys(c.move).length>100){ES.mon=c.mon;ES.abi=c.abi;ES.move=c.move;gqlOk=true;return}}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem('neggydex_es_v1')||'null');if(validEsCache(c)&&Date.now()-c.t<12096e5&&Object.keys(c.move).length>100){ES.mon=c.mon;ES.abi=c.abi;ES.move=c.move;gqlOk=true;return}}catch(e){}
   try{
-    const r=await fetch(GQL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q})});
+    const r=await fetch(GQL,{signal:AbortSignal.timeout(10000),method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q})});
     const d=(await r.json()).data;
     d.a.forEach(x=>ES.mon[x.pokemon_species_id]=x.name);
     d.b.forEach(x=>{if(x.pokemon_v2_ability)ES.abi[x.pokemon_v2_ability.name]=x.name});
@@ -2133,7 +2173,12 @@ function keepMainFocusVisible(target){
 document.querySelector('main').addEventListener('focusin',({target})=>keepMainFocusVisible(target));
 /* Clic en el logo: vuelve al menú principal (Pokédex) */
 function resetDexFilters(){
-  if(typeFilter||genF!==null||favOnly||$('q').value){favOnly=false;document.querySelectorAll('.fchip').forEach(c=>c.classList.remove('on'));$('q').value='';$('qclear').hidden=true;typeFilter=null;genF=null;document.querySelectorAll('.gchip').forEach(c=>c.classList.remove('on'));document.querySelectorAll('.chip').forEach(c=>{c.classList.remove('on');c.style.background=''});applyFilter()}
+  favOnly=false;typeFilters.clear();genF=null;
+  $('dex-attack').value='';$('dex-effect').value='resist';
+  $('dex-stat').value='';$('dex-min').value=0;
+  updateStatOrder();
+  $('q').value='';$('qclear').hidden=true;
+  applyFilter();
 }
 function goHome(){
   closeModal();
@@ -2142,9 +2187,6 @@ function goHome(){
 }
 $('logo').onclick=goHome;
 $('logo').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goHome()}});
-/* Saludo según la hora */
-(function(){const h=new Date().getHours(),g=h<6||h>=20?'Buenas noches':h<13?'Buenos días':'Buenas tardes';
-  $('hero').innerHTML='<p>'+g+', entrenador.</p><div class="hbtns"><button class="btn" onclick="document.getElementById(&quot;sb&quot;).scrollIntoView();document.getElementById(&quot;q&quot;).focus({preventScroll:true})">Explorar <span aria-hidden="true">→</span></button><button class="btn alt" onclick="randMon()">Pokémon al azar</button></div>'})();
 /* Luz que sigue al cursor */
 const glowMotion=matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)');
 document.addEventListener('pointermove',event=>{
@@ -2164,26 +2206,37 @@ addEventListener('scroll',()=>{
 },{passive:true});
 $('top').onclick=()=>scrollTo({top:0});
 
-/* ---------- Pokédex (la lista se pinta de golpe: no hay que pedir datos por cada Pokémon) ---------- */
-let all=[],list=[],typeFilter=null,genF=null;
+/* ---------- Pokédex ---------- */
+let all=[],list=[],genF=null;
+const typeFilters=new Set();
 const GENS=[['I','Kanto',1,151],['II','Johto',152,251],['III','Hoenn',252,386],['IV','Sinnoh',387,493],['V','Teselia',494,649],['VI','Kalos',650,721],['VII','Alola',722,809],['VIII','Galar',810,905],['IX','Paldea',906,1025]];
 const cache={};
-const monRequests=new Map();
+// Las fichas y los juegos comparten peticiones en curso. Los fallos admiten reintento.
+const monRequests=new Map(),speciesRequests=new Map();
+function dexRequest(requests,path){
+  if(!requests.has(path)){
+    const pending=fetchDexJSON(API+path).catch(error=>{requests.delete(path);throw error});
+    requests.set(path,pending);
+  }
+  return requests.get(path);
+}
+const getSpecies=id=>dexRequest(speciesRequests,'pokemon-species/'+id);
 function getMon(id){
   if(cache[id])return Promise.resolve(cache[id]);
-  if(!monRequests.has(id))monRequests.set(id,fetchDexJSON(API+'pokemon/'+id).then(m=>cache[id]=m).finally(()=>monRequests.delete(id)));
-  return monRequests.get(id);
+  return dexRequest(monRequests,'pokemon/'+id).then(m=>cache[id]=m);
 }
 const mon1=p=>p.types[0]||'normal';
 
 async function init(){
+  loadDexStats();
   Object.keys(TYPES).forEach(t=>{
+    $('dex-attack').add(new Option(tn(t),t));
     const c=document.createElement('button');c.className='chip';c.innerHTML=`<i class="dot" style="background:linear-gradient(135deg,${tl(t)},${td(t)})"></i>${tn(t)}`;
-    c.onclick=()=>toggleType(t,c);$('chips').appendChild(c);
+    c.dataset.type=t;c.onclick=()=>toggleType(t);$('chips').appendChild(c);
     $('mv-type').insertAdjacentHTML('beforeend',`<option value="${t}">${tn(t)}</option>`);
   });
   GENS.forEach((g,i)=>{const c=document.createElement('button');c.className='gchip';c.innerHTML='<b>'+g[0]+'</b>'+g[1];
-    c.onclick=()=>{genF=genF===i?null:i;document.querySelectorAll('.gchip').forEach((x,j)=>x.classList.toggle('on',j===genF));applyFilter()};$('gens').appendChild(c)});
+    c.onclick=()=>{genF=genF===i?null:i;applyFilter()};$('gens').appendChild(c)});
   {const fc=document.createElement('button');fc.className='fchip';fc.innerHTML='<b>★</b>Favoritos';fc.onclick=()=>{favOnly=!favOnly;fc.classList.toggle('on',favOnly);applyFilter()};$('gens').insertBefore(fc,$('gens').firstChild)}
   attach($('a-name'),q=>rank(all,q),m=>`<img src="${mini(m.id)}" alt="" loading="lazy"><span class="on">${m.es}</span><span class="oid">#${String(m.id).padStart(4,'0')}</span>`,m=>m.es,m=>{$('a-name').value=m.es;pickMon('a',m.id)});
   attach($('d-name'),q=>rank(all,q),m=>`<img src="${mini(m.id)}" alt="" loading="lazy"><span class="on">${m.es}</span><span class="oid">#${String(m.id).padStart(4,'0')}</span>`,m=>m.es,m=>{$('d-name').value=m.es;pickMon('d',m.id)});
@@ -2197,7 +2250,11 @@ async function fetchDexJSON(url){
   const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),10000);
   try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw new Error("HTTP "+response.status);return await response.json()}finally{clearTimeout(timer)}
 }
-function validBase(c){return c&&Array.isArray(c.n)&&c.n.length===1025&&c.n.every(n=>typeof n==="string"&&n.length)&&Array.isArray(c.ty)&&c.ty.length===1025&&c.ty.every(t=>Array.isArray(t)&&t.every(x=>typeof x==="string"))&&Number.isFinite(c.t)}
+function validBase(c){
+  return Number.isFinite(c?.t)&&Array.isArray(c.n)&&c.n.length===1025&&
+    c.n.every(n=>typeof n==='string'&&/^[a-z0-9-]{1,60}$/i.test(n))&&
+    Array.isArray(c.ty)&&c.ty.length===1025&&c.ty.every(t=>Array.isArray(t)&&t.length<=2&&t.every(x=>Object.hasOwn(TYPES,x)));
+}
 let dexLoading=false,dexInitialized=false;
 async function loadDex(){
   if(dexLoading)return;dexLoading=true;
@@ -2206,8 +2263,8 @@ async function loadDex(){
   let saved=null;try{const c=JSON.parse(localStorage.getItem("neggydex_base_v1")||"null");if(validBase(c))saved=c}catch(e){}
   let shown=false;
   const showBase=base=>{
-    all=base.n.map((name,i)=>({name,id:i+1,key:name.replace(/[^a-z0-9]/g,''),es:pretty(name),types:base.ty[i].slice(),k:name+'|'+(i+1)}));
-    applyFilter();dailyCard();
+    all=base.n.map((name,i)=>({name,id:i+1,key:name.replace(/[^a-z0-9]/g,''),es:pretty(name),types:base.ty[i].slice(),k:dexKey(i+1,name,base.ty[i])}));
+    applyFilter();
     if(!dexInitialized){dexInitialized=true;try{routeHash()}catch(e){}renderTeam();btRender();initNames()}
     else if(shown)initNames();
     shown=true;
@@ -2231,35 +2288,48 @@ async function loadDex(){
     status.textContent=stale?'No se pudieron actualizar los datos: mostrando datos guardados que pueden estar desactualizados.': '';
     if(stale)addDexRetry(status);
 
-  }catch(e){status.textContent='No se pudieron cargar los datos. Comprueba tu conexión y vuelve a intentarlo.';addDexRetry(status)}
+  }catch(e){status.textContent='No se pudieron cargar los datos. Comprueba tu conexión y vuelve a intentarlo.';addDexRetry(status);if(!all.length)$('daily').textContent='Índice no disponible'}
   finally{grid.setAttribute('aria-busy','false');dexLoading=false}
 }
 function addDexRetry(status){
   const button=document.createElement('button');button.className='btn alt';button.textContent='Reintentar';button.onclick=loadDex;status.append(' ',button);
 }
 /* Los nombres en español llegan después y se cambian sin volver a pintar las imágenes */
+let namesReady;
 async function initNames(){
-  await loadNames();let mv=null;if(!gqlOk)mv=await fetch(API+'move?limit=2000').then(r=>r.json()).catch(()=>null);
-  if(!gqlOk&&mv)mv.results.forEach(m=>{ES.move[m.name]={n:pretty(m.name),p:null,t:null,c:null}});
+  namesReady??=loadNames().then(()=>gqlOk?null:fetchDexJSON(API+'move?limit=2000').catch(()=>null));
+  const mv=await namesReady;
+  if(!gqlOk&&Array.isArray(mv?.results))mv.results.forEach(m=>{ES.move[m.name]={n:pretty(m.name),p:null,t:null,c:null}});
   MOVES=Object.entries(ES.move).map(([slug,o])=>({slug,...o,k:norm(o.n)+'|'+slug})).sort((a,b)=>a.n.localeCompare(b.n,'es'));
   MOVESD=MOVES.filter(m=>m.c!=='status');
   MOVESB=MOVES.filter(m=>!EXCL.has(m.slug)&&(m.c===null||(m.c!=='status'&&m.p>0)||STATUS_OK.has(m.slug)));
-  all.forEach(p=>{const gi=GENS.findIndex(g=>p.id>=g[2]&&p.id<=g[3]);p.es=monName(p.id,p.name);p.k=norm(p.es)+'|'+p.name+'|'+p.id+'|'+p.types.map(t=>norm(tn(t))).join(' ')+'|gen'+(gi+1)+'|'+norm(GENS[gi][1])});
-  document.querySelectorAll('.card').forEach(c=>{c.querySelector('h3').textContent=all[c.dataset.id-1].es});
+  all.forEach(p=>{p.es=monName(p.id,p.name);p.k=dexKey(p.id,p.name,p.types)});
+  document.querySelectorAll('#grid .card').forEach(c=>{c.querySelector('h3').textContent=all[c.dataset.id-1].es});
+  document.querySelectorAll('#visor-indice b').forEach((b,i)=>b.textContent=list[i].es);
   if($('q').value.trim()||(PREF.sort&&PREF.sort!=='id'))applyFilter();
-  renderTeam();btRender();dailyCard();
-  if(learnContext?.id===modalId&&$('learnset')?.open)renderLearnset(modalId);
+  renderTeam();btRender();renderSpotlight();
+  if(learnContext?.id===modalId&&learnContext.source===CF.form&&$('learnset')?.open)renderLearnset(modalId);
 }
-function toggleType(t,el){
-  const on=typeFilter!==t;
-  document.querySelectorAll('.chip').forEach(c=>{c.classList.remove('on');c.style.background=''});
-  typeFilter=on?t:null;
-  if(on){el.classList.add('on');el.style.background=`linear-gradient(135deg,${tc(t)},${td(t)})`}
+function toggleType(t){
+  if(typeFilters.has(t))typeFilters.delete(t);
+  else{
+    if(typeFilters.size===2)typeFilters.delete(typeFilters.values().next().value);
+    typeFilters.add(t);
+  }
   applyFilter();
 }
 /* Sprite de tarjeta: estilo Blanco/Negro (todos los Pokémon). Si una fuente falla se prueba la siguiente */
 function cardSrcs(p){return [SPR+'versions/generation-v/black-white/'+p.id+'.png',PS+'gen5/'+p.key+'.png',mini(p.id)]}
-function imgNext(img){const s=cardSrcs(all[img.dataset.id-1]),i=(+img.dataset.i||0)+1;if(i<s.length){img.dataset.i=i;img.src=s[i]}}
+function imgNext(img){
+  const s=cardSrcs(all[img.dataset.id-1]),i=(+img.dataset.i||0)+1;
+  if(i<s.length){img.dataset.i=i;img.src=s[i]}
+  else img.replaceWith(missingSprite());
+}
+function missingSprite(){
+  const icon=document.createElement('span');
+  icon.className='atlas-missing';icon.title='Imagen no disponible';icon.setAttribute('aria-hidden','true');
+  return icon;
+}
 /* Ampliación por múltiplos enteros (x2, x3...) para que los píxeles no se emborronen */
 function fit(img){
   const w=img.naturalWidth||1,h=img.naturalHeight||1,box=innerWidth<700?132:200,k=Math.min(4,box/Math.max(w,h));
@@ -2267,7 +2337,9 @@ function fit(img){
 }
 function cardHTML(p,i){
   const c1=tc(mon1(p)),c2=p.types[1]?tc(p.types[1]):tl(mon1(p));
-  return `<div class="card rv" tabindex="0" data-id="${p.id}" data-t="${mon1(p)}" data-t2="${p.types[1]||''}" style="--c:${c1};--c1:${c1};--c2:${c2};--g1:${c1}40;--g2:${c2}40;--d:${(i%5)*55}ms"><span class="num">#${String(p.id).padStart(4,'0')}</span><button class="fav ${FAV.has(p.id)?'on':''}" data-fav="${p.id}" aria-label="Favorito" aria-pressed="${FAV.has(p.id)}" title="Favorito">★</button><div class="art"><span class="type-motifs" aria-hidden="true"><i></i><i></i></span><img data-id="${p.id}" src="${cardSrcs(p)[0]}" alt="" loading="lazy" decoding="async" onload="fit(this)" onerror="imgNext(this)"></div><div class="card-info"><small>Nº ${String(p.id).padStart(4,'0')}</small><h3>${p.es}</h3><div class="types">${p.types.map(badge).join('')}</div><span class="card-more">Ver ficha <span aria-hidden="true">→</span></span></div></div>`;
+  const stat=$('dex-stat').value,attack=$('dex-attack').value;
+  const detail=[stat?dexStats[stat]+' '+baseValue(p,stat):'',attack?tn(attack)+' ×'+typeEff(attack,p.types).toLocaleString('es'):''].filter(Boolean).join(' / ');
+  return `<div class="card rv" tabindex="0" data-id="${p.id}" data-t="${mon1(p)}" data-t2="${p.types[1]||''}" style="--c:${c1};--c1:${c1};--c2:${c2};--g1:${c1}40;--g2:${c2}40;--d:${(i%5)*55}ms"><span class="num">#${String(p.id).padStart(4,'0')}</span><button class="fav ${FAV.has(p.id)?'on':''}" data-fav="${p.id}" aria-label="Favorito" aria-pressed="${FAV.has(p.id)}" title="Favorito">★</button><div class="art"><span class="type-motifs" aria-hidden="true"><i></i><i></i></span><img data-id="${p.id}" src="${cardSrcs(p)[0]}" alt="" loading="lazy" decoding="async" onload="fit(this)" onerror="imgNext(this)"></div><div class="card-info"><small>Nº ${String(p.id).padStart(4,'0')}</small><h3>${esc(p.es)}</h3><div class="types">${p.types.map(badge).join('')}</div><span class="card-more">${detail||'Ver ficha'}</span></div></div>`;
 }
 /* Aparición suave de las tarjetas al llegar a pantalla (escalonada por columna) */
 const io=new IntersectionObserver(es=>es.forEach(e=>{
@@ -2275,38 +2347,171 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{
   const c=e.target;io.unobserve(c);c.classList.add('in');
   setTimeout(()=>c.classList.remove('rv','in'),1000);
 }),{rootMargin:'0px 0px -6% 0px'});
+function dexKey(id,name,types){
+  const gi=GENS.findIndex(g=>id>=g[2]&&id<=g[3]);
+  return norm([monName(id,name),name,name.replaceAll('-',''),...types,...types.map(tn),'gen'+(gi+1),GENS[gi][1]].join('|'));
+}
+let rendered=0;
+function appendDexPage(){
+  const grid=$('grid'),more=$('more-dex');
+  const batch=list.slice(rendered,rendered+48);
+  if(!batch.length){more.hidden=true;return}
+  grid.insertAdjacentHTML('beforeend',batch.map(cardHTML).join(''));
+  for(let i=0;i<batch.length;i++)io.observe(grid.children[rendered+i]);
+  rendered+=batch.length;
+  more.hidden=rendered>=list.length;
+  more.textContent='Ver más ('+rendered+' de '+list.length+')';
+}
+const pages=new IntersectionObserver(entries=>{
+  if(entries.at(-1).isIntersecting&&!$('more-dex').hidden)appendDexPage();
+},{rootMargin:'500px 0px'});
+pages.observe($('more-dex'));
+$('more-dex').onclick=()=>{
+  const next=rendered;
+  appendDexPage();
+  $('grid').children[next]?.focus();
+};
 function applyFilter(){
-  const q=norm($('q').value.trim()).replace(/\bgen\s+(\d)/,'gen$1');
-  list=all.filter(p=>(!q||p.k.includes(q))&&(!typeFilter||p.types.includes(typeFilter))&&(genF===null||(p.id>=GENS[genF][2]&&p.id<=GENS[genF][3]))&&(!favOnly||FAV.has(p.id)));
+  clearTimeout(tm);tm=null;
+  if(!all.length)return;
+  const words=norm($('q').value.trim()).replace(/\bgen\s+(\d)/g,'gen$1').split(/\s+/).filter(Boolean);
+  const types=[...typeFilters];
+  const attack=$('dex-attack').value,effect=$('dex-effect').value;
+  const stat=$('dex-stat').value,min=statMinimum();
+  const defense=p=>{
+    if(!attack)return true;
+    const n=typeEff(attack,p.types);
+    return effect==='immune'?n===0:effect==='weak'?n>1:effect==='double'?n===4:n>0&&n<1;
+  };
+  const matches=(p,w)=>/^#?\d+$/.test(w)?p.id===Number(w.replace('#','')):p.k.includes(w);
+  list=all.filter(p=>words.every(w=>matches(p,w))&&types.every(t=>p.types.includes(t))&&
+    (genF===null||(p.id>=GENS[genF][2]&&p.id<=GENS[genF][3]))&&(!favOnly||FAV.has(p.id))&&
+    defense(p)&&(!stat||baseValue(p,stat)>=min));
+  const pressed=(c,on)=>{c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on))};
+  document.querySelectorAll('#chips .chip').forEach(c=>pressed(c,typeFilters.has(c.dataset.type)));
+  document.querySelectorAll('#gens .gchip').forEach((c,i)=>pressed(c,genF===i));
+  pressed($('gens').firstElementChild,favOnly);
+  updateDexFavorites();
+  const filters=[favOnly?'Favoritos':'',genF===null?'':GENS[genF][1],...types.map(tn),
+    attack?$('dex-effect').selectedOptions[0].text+' '+tn(attack):'',
+    stat?$('dex-stat').selectedOptions[0].text+' ≥ '+min:''].filter(Boolean);
+  $('filter-count').textContent=filters.length?'('+filters.length+')':'';
+  $('atlas-active').textContent=filters.join(' / ');
+  $('apply-dex').textContent='Ver resultados ('+list.length+')';
   sortList();
+  const dailyId=1+(Math.floor(Date.now()/864e5)*7919)%all.length;
+  spotlight=words.length||filters.length||$('sortSel').value!=='id'?0:dailyId-1;
+  renderSpotlight();
   $('visor-indice').replaceChildren(...list.slice(0,3).map(p=>{
     const button=document.createElement('button');
     button.type='button';
-    button.innerHTML='<img alt="" width="40" height="40" src="'+SPR+p.id+'.png"><small>#'+String(p.id).padStart(4,'0')+'</small><b>'+esc(p.es)+'</b><span aria-hidden="true">▸</span>';
+    button.innerHTML='<img alt="" width="48" height="48" src="'+mini(p.id)+'"><small>#'+String(p.id).padStart(4,'0')+'</small><b>'+esc(p.es)+'</b><span>'+(stat?baseValue(p,stat):p.types.map(badge).join(''))+'</span>';
+    const img=button.querySelector('img');
+    img.onerror=()=>img.replaceWith(missingSprite());
     button.onclick=()=>openModal(p.id);
     return button;
   }));
   $('count').textContent=list.length===all.length?`${all.length} Pokémon`:`${list.length} de ${all.length} Pokémon`;
-  $('grid').innerHTML=list.length?list.map(cardHTML).join(''):'<div class="empty">'+(favOnly&&!FAV.size?'Aún no tienes favoritos: pulsa la ★ de una tarjeta o de una ficha.':'Ningún Pokémon coincide con tu búsqueda.')+'</div>';
-  io.disconnect();document.querySelectorAll('.card.rv').forEach(c=>io.observe(c));
+  if(!list.length)$('visor-indice').textContent=favOnly&&!FAV.size?'Marca una estrella para guardar tu primer favorito.':'Sin coincidencias. Prueba a quitar un filtro.';
+  io.disconnect();rendered=0;
+  $('grid').innerHTML=list.length?'':'<div class="empty">'+(favOnly&&!FAV.size?'Aún no tienes favoritos: pulsa la ★ de una tarjeta o de una ficha.':'Ningún Pokémon coincide con tu búsqueda.')+'</div>';
+  appendDexPage();
 }
-let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(applyFilter,120)});
+let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(applyFilter,55)});
 const qi=$('q'),qc=$('qclear');
 qi.addEventListener('input',()=>{qc.hidden=!qi.value});
 qc.onclick=()=>{qi.value='';qc.hidden=true;applyFilter();qi.focus()};
-qi.addEventListener('keydown',e=>{if(e.key==='Escape'&&qi.value){qi.value='';qc.hidden=true;applyFilter()}});
+qi.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&qi.value){qi.value='';qc.hidden=true;applyFilter()}
+  if(e.key==='Enter'&&!e.isComposing){if(tm)applyFilter();if(list.length)openModal(list[0].id)}
+});
 addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&$('v-dex').classList.contains('on')){e.preventDefault();scrollTo({top:0,behavior:'smooth'});qi.focus({preventScroll:true})}});
 $('grid').addEventListener('click',e=>{const f=e.target.closest('.fav');if(f){e.stopPropagation();favToggle(+f.dataset.fav,f);return}const c=e.target.closest('.card');if(c)openModal(+c.dataset.id)});
 $('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('card')){e.preventDefault();openModal(+e.target.dataset.id)}});
 
-function dailyCard(){
-  const el=$('daily');if(!el||!all.length)return;
-  const id=1+(Math.floor(Date.now()/864e5)*7919)%all.length,p=all[id-1],c1=tc(mon1(p)),c2=p.types[1]?tc(p.types[1]):tl(mon1(p));
-  el.style.cssText='--c1:'+c1+';--c2:'+c2;
-  el.removeAttribute('aria-label');
-  el.innerHTML='<div class="dl">Pokémon del día</div><div class="dp"><img data-id="'+id+'" alt=""></div><div class="dn">'+p.es+'</div><div class="types">'+p.types.map(badge).join('')+'</div>';
-  el.onclick=()=>openModal(id);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openModal(id)}};animInto(el.querySelector('img'),id,false,112);
+let spotlight=0,baseStats;
+const dexStats=[...Object.values(STATS).map(([name])=>name),'Total'];
+const baseValue=(p,stat)=>baseStats[p.id-1][Number(stat)];
+const statMinimum=()=>Math.min(Number($('dex-min').max),Math.max(0,Math.floor($('dex-min').valueAsNumber||0)));
+function updateStatOrder(){
+  const stat=$('dex-stat').value,order=$('sortSel');
+  $('dex-min').disabled=!stat;
+  $('dex-min').max=stat==='6'?780:255;
+  $('dex-min').value=statMinimum();
+  const option=order.querySelector('[value=stat]');
+  option.disabled=!stat;
+  option.textContent=stat?dexStats[stat]+' ↓':'Mayor estadística elegida';
+  if(stat)order.value='stat';
+  else if(order.value==='stat')order.value=PREF.sort||'id';
 }
+async function loadDexStats(){
+  const panel=$('atlas-stats');
+  panel.textContent='Cargando estadísticas…';
+  try{
+    const rows=await fetchDexJSON('assets/dex-stats.json');
+    if(!Array.isArray(rows)||rows.length!==1025||!rows.every(r=>Array.isArray(r)&&r.length===6&&r.every(n=>Number.isInteger(n)&&n>0&&n<=255)))throw Error();
+    baseStats=rows.map(row=>[...row,row.reduce((a,b)=>a+b,0)]);
+    dexStats.forEach((name,i)=>$('dex-stat').add(new Option(name,i)));
+    $('dex-stat').disabled=false;
+    renderDexStats(list[spotlight]);
+  }catch{
+    const retry=document.createElement('button');
+    retry.textContent='Reintentar estadísticas';retry.onclick=loadDexStats;
+    panel.replaceChildren(retry);
+  }
+}
+function renderDexStats(p){
+  if(!baseStats)return;
+  const panel=$('atlas-stats');
+  panel.replaceChildren();
+  if(!p)return;
+  for(const [i,n] of baseStats[p.id-1].entries()){
+    const field=document.createElement('div');
+    field.title=dexStats[i]+' base';
+    field.innerHTML='<span>'+['PS','Atq','Def','At. E','Def. E','Vel','Total'][i]+'</span><strong>'+n+'</strong>';
+    field.style.setProperty('--value',n/(i===6?7.8:2.55)+'%');
+    panel.append(field);
+  }
+}
+function renderSpotlight(){
+  const el=$('daily'),p=list[spotlight];
+  $('atlas-prev').disabled=$('atlas-next').disabled=list.length<2;
+  $('dex-random').disabled=!p;
+  el.disabled=!p;
+  renderDexStats(p);
+  if(!p){el.textContent='Sin resultados';return}
+  const isDaily=p.id===1+(Math.floor(Date.now()/864e5)*7919)%all.length;
+  el.style.setProperty('--habitat','url("'+new URL('assets/marea/'+(isDaily?'costa':habitats[mon1(p)]||'costa')+'.webp',document.baseURI).href+'")');
+  el.innerHTML='<span class="dl">'+(isDaily?'Pokémon del día':(spotlight+1)+' de '+list.length)+'</span>'+
+    '<span class="dp"><img alt=""></span><span class="atlas-number">Nº '+String(p.id).padStart(4,'0')+' <span>Ver ficha</span></span>'+
+    '<span class="dn">'+esc(p.es)+'</span><span class="types">'+p.types.map(badge).join('')+'</span>';
+  const img=el.querySelector('img');
+  img.onerror=()=>img.replaceWith(missingSprite());
+  img.src=mini(p.id);
+  el.onclick=()=>openModal(p.id);
+}
+function updateDexFavorites(){
+  const button=$('atlas-fav');
+  button.querySelector('strong').textContent=FAV.size;
+  button.setAttribute('aria-pressed',String(favOnly));
+}
+function stepSpotlight(n){
+  if(!list.length)return;
+  spotlight=(spotlight+n+list.length)%list.length;
+  renderSpotlight();
+}
+$('atlas-prev').onclick=()=>stepSpotlight(-1);
+$('atlas-next').onclick=()=>stepSpotlight(1);
+$('atlas-fav').onclick=()=>{favOnly=!favOnly;applyFilter()};
+$('dex-effect').onchange=$('dex-attack').onchange=$('dex-min').oninput=applyFilter;
+$('dex-min').onchange=()=>{$('dex-min').value=statMinimum()};
+$('dex-stat').onchange=()=>{updateStatOrder();applyFilter()};
+$('apply-dex').onclick=()=>{
+  const details=document.querySelector('.dex-filters');
+  details.open=false;
+  details.querySelector('summary').focus();
+};
+$('dex-random').onclick=()=>{if(list.length)openModal(list[Math.floor(Math.random()*list.length)].id)};
 /* ---------- Debilidades e inmunidades ---------- */
 function matchups(types){
   const r={};
@@ -2323,8 +2528,36 @@ function weakHTML(types){
 }
 
 /* ---------- Modal (se abre al instante y los datos se rellenan al llegar) ---------- */
-let modalId=0;
-const infoHTML=m=>`<div class="facts"><div><b>${(m.height/10).toFixed(1).replace('.',',')} m</b>Altura</div><div><b>${(m.weight/10).toFixed(1).replace('.',',')} kg</b>Peso</div><div><b>${m.stats.reduce((x,y)=>x+y.base_stat,0)}</b>Total</div></div><h4>Habilidades</h4>${m.abilities.map(a=>`<span class="ab">${abiName(a.ability.name)}${a.is_hidden?' (oculta)':''}</span>`).join('')}`;
+let modalId=0,pinnedEntry=null;
+function currentEntry(){
+  const data=CF.form?FC[CF.form]:cache[modalId];
+  return {id:modalId,form:CF.form,name:$('mh-name').textContent,stats:data.stats,
+    types:CF.form?data.types.map(t=>t.type.name):all[modalId-1].types};
+}
+function updateCompare(){
+  const pin=$('dex-pin'),button=$('compare-entry');
+  pin.hidden=!pinnedEntry;
+  pin.querySelector('span').textContent=pinnedEntry?'Abre otra ficha para compararla con '+pinnedEntry.name:'';
+  if(!button)return;
+  $('comparison').replaceChildren();
+  const other=pinnedEntry&&(modalId!==pinnedEntry.id||CF.form!==pinnedEntry.form);
+  button.textContent=other?'Comparar con '+pinnedEntry.name:pinnedEntry?'Quitar de comparación':'Fijar para comparar';
+  button.onclick=async()=>{
+    if(!other){
+      pinnedEntry=pinnedEntry?null:currentEntry();updateCompare();
+      if(pinnedEntry){closeModal();view('dex');$('q').focus();$('q').select()}
+      return;
+    }
+    const box=$('comparison'),entry=currentEntry();
+    box.textContent='Preparando comparación…';
+    try{
+      const {compare}=await import('./assets/dex-compare.mjs');
+      if(box.isConnected&&pinnedEntry&&CF.form===entry.form)compare(box,pinnedEntry,entry,STATS,matchups,tn);
+    }catch{box.textContent='No se pudo comparar. Pulsa de nuevo para reintentar.'}
+  };
+}
+$('clear-pin').onclick=()=>{pinnedEntry=null;updateCompare();$('q').focus()};
+const infoHTML=m=>`<div class="facts"><div><b>${(m.height/10).toFixed(1).replace('.',',')} m</b>Altura</div><div><b>${(m.weight/10).toFixed(1).replace('.',',')} kg</b>Peso</div><div><b>${m.stats.reduce((x,y)=>x+y.base_stat,0)}</b>Total</div></div><h4>Habilidades</h4>${m.abilities.map(a=>`<span class="ab">${esc(abiName(a.ability.name))}${a.is_hidden?' (oculta)':''}</span>`).join('')}`;
 const statsHTML=m=>`${m.stats.map((s,i)=>{const[n,c]=STATS[s.stat.name];return `<div class="stat" style="--i:${i}"><span>${n}</span><b>${s.base_stat}</b><div class="track"><div class="fill" style="width:${Math.min(100,s.base_stat/180*100)}%;background:${c}"></div></div></div>`}).join('')}`;
 const detailTabs=['Información','Estadísticas','Evoluciones','Movimientos','Debilidades'];
 function selectDetail(index){
@@ -2345,6 +2578,7 @@ function detailKeys(event){
 }
 const bodyHTML=(m,tys)=>`<div role="tablist" id="detail-tabs" aria-label="Ficha" onkeydown="detailKeys(event)">${detailTabs.map((name,i)=>`<button role="tab" id="detail-tab-${i}" aria-controls="detail-${i}" data-index="${i}" tabindex="${i?-1:0}" aria-selected="${i===0}" onclick="selectDetail(${i})">${name}</button>`).join('')}</div>
   ${[infoHTML(m),'<div id="mstats">'+statsHTML(m)+'</div>','<div id="evo">Cargando evolución…</div>',`<p class="learn-source">Aprendizaje registrado por juego · Fuente: PokéAPI</p><details class="learnset" id="learnset" ontoggle="loadLearnset(${m.id})"><summary>Movimientos aprendidos</summary><div class="learnset-body" id="learnset-body"><div class="none">Abre esta sección para consultar los métodos y juegos disponibles.</div></div></details>`,'<div id="mweak">'+weakHTML(tys)+'</div>'].map((html,i)=>`<section class="field-detail" role="tabpanel" aria-labelledby="detail-tab-${i}" id="detail-${i}" ${i?'hidden':''}>${html}</section>`).join('')}
+    <button class="btn alt" type="button" id="compare-entry"></button><div id="comparison" role="status"></div>
     <div class="dex-actions"><button class="btn" onclick="addFromDex(${m.id})" ${TEAM.m.every(Boolean)?'disabled':''}>${TEAM.m.every(Boolean)?'Equipo completo (6/6)':'Añadir al equipo'}</button><button class="calcgo" onclick="closeModal();setSide('a',${m.id});view('calc')">Usar de atacante</button><button class="calcgo" style="background:var(--panel2)" onclick="closeModal();setSide('d',${m.id});view('calc')">Usar de defensor</button></div>`;
 const LEARN_METHODS={ 'level-up':'Nivel',machine:'MT',tutor:'Tutor',egg:'Crianza' };
 const VERSION_GROUP_LABELS={
@@ -2380,23 +2614,14 @@ function renderLearnset(id){
   const validGroups=allGroups.filter(g=>generation==='all'||String(g.generationId)===generation);
   const previousGame=body.querySelector('#learn-game')?.value||'all';
   const gameOptions='<option value="all">Todos los juegos</option>'+validGroups.map(g=>`<option value="${esc(g.name)}" ${g.name===previousGame?'selected':''}>${esc(g.label)}</option>`).join('');
-  const selectedGame=validGroups.some(g=>g.name===previousGame)?previousGame:'all';
   const methods=[['all','Todos'],...Object.entries(LEARN_METHODS)];
-  const entries=new Map();
-  ctx.records.filter(r=>(method==='all'||r.method===method)&&(generation==='all'||ctx.groupByName.get(r.group)?.generationId===+generation)&&(selectedGame==='all'||r.group===selectedGame)).forEach(r=>{
-    const key=r.slug+'|'+r.method,entry=entries.get(key)||{slug:r.slug,method:r.method,levels:new Set(),games:new Set()};
-    if(r.level)entry.levels.add(r.level);
-    entry.games.add(ctx.groupByName.get(r.group)?.label||r.group);
-    entries.set(key,entry);
-  });
-  const rows=[...entries.values()].sort((a,b)=>(ES.move[a.slug]?.n||pretty(a.slug)).localeCompare(ES.move[b.slug]?.n||pretty(b.slug),'es'));
   body.innerHTML=`<div class="learn-filters"><label>Generación<select id="learn-generation">${genOptions}</select></label><label>Juego<select id="learn-game">${gameOptions}</select></label></div>
     <div class="learn-methods" role="group" aria-label="Método de aprendizaje">${methods.map(([key,label])=>`<button type="button" class="learn-method ${method===key?'on':''}" data-method="${key}" aria-pressed="${method===key}">${label}</button>`).join('')}</div>
-    <ul class="learn-moves">${rows.map(r=>{const levels=[...r.levels].sort((a,b)=>a-b),games=[...r.games],gameText=games.length>2?`${games.slice(0,2).join(', ')} y ${games.length-2} más`:games.join(', ');return `<li><strong>${esc(ES.move[r.slug]?.n||pretty(r.slug))}</strong><span class="learn-kind">${LEARN_METHODS[r.method]}${r.method==='level-up'&&levels.length?' · Nv. '+levels.join(', '):''}</span><small>${esc(gameText)}</small></li>`}).join('')||'<li class="none">No hay movimientos oficiales con estos filtros.</li>'}</ul>
-    <small class="learn-count">${rows.length} movimiento${rows.length===1?'':'s'} · datos oficiales de PokéAPI</small>`;
+    <ul class="learn-moves"></ul><small class="learn-count" role="status"></small>`;
+  renderLearnRows(id);
   const genSelect=body.querySelector('#learn-generation'),gameSelect=body.querySelector('#learn-game');
-  genSelect.onchange=()=>renderLearnset(id);
-  gameSelect.onchange=()=>renderLearnset(id);
+  genSelect.onchange=()=>{renderLearnset(id);$('learn-generation').focus({preventScroll:true})};
+  gameSelect.onchange=()=>renderLearnRows(id);
   body.querySelectorAll('.learn-method').forEach(button=>button.onclick=()=>{
     body.querySelectorAll('.learn-method').forEach(item=>{const active=item===button;item.classList.toggle('on',active);item.setAttribute('aria-pressed',String(active))});
     renderLearnRows(id);
@@ -2418,10 +2643,11 @@ function renderLearnRows(id){
 async function loadLearnset(id){
   const section=$('learnset'),body=$('learnset-body');
   if(!section?.open||!body||modalId!==id)return;
-  if(learnContext?.id===id){renderLearnset(id);return}
+  const source=CF.form;
+  if(learnContext?.id===id&&learnContext.source===source){renderLearnset(id);return}
   body.innerHTML='<div class="none">Cargando movimientos y juegos oficiales…</div>';
   try{
-    const records=moveLearnRecords(await getMon(id));
+    const records=moveLearnRecords(source?FC[source]:await getMon(id));
     if(!records.length){body.innerHTML='<div class="none">PokéAPI no registra estos métodos de aprendizaje para este Pokémon.</div>';return}
     const distinct=[...new Map(records.map(r=>[r.url,{name:r.group,url:r.url}])).values()];
     const groups=(await Promise.all(distinct.map(async group=>{
@@ -2429,12 +2655,12 @@ async function loadLearnset(id){
       if(!GENS[generationId-1])return null;
       return{name:data.name,generationId,label:data.names?.find(n=>n.language?.name==='es')?.name||VERSION_GROUP_LABELS[data.name]||pretty(data.name)};
     }))).filter(Boolean);
-    if(modalId!==id||!section.open)return;
+    if(modalId!==id||!section.open||!section.isConnected||source!==CF.form)return;
     const groupByName=new Map(groups.map(g=>[g.name,g]));
-    learnContext={id,records:records.filter(r=>groupByName.has(r.group)),groups,groupByName};
+    learnContext={id,source,records:records.filter(r=>groupByName.has(r.group)),groups,groupByName};
     renderLearnset(id);
   }catch(error){
-    if(modalId===id&&section.open)body.innerHTML='<div class="none">No se pudieron cargar las generaciones y juegos oficiales.<br><button class="btn alt" onclick="loadLearnset('+id+')">Reintentar movimientos</button></div>';
+    if(modalId===id&&section.open&&source===CF.form)body.innerHTML='<div class="none">No se pudieron cargar las generaciones y juegos oficiales.<br><button class="btn alt" onclick="loadLearnset('+id+')">Reintentar movimientos</button></div>';
   }
 }
 /* Sprites animados pixel art estilo Blanco/Negro (Pokémon Showdown "gen5ani": 2D, sin modelos 3D).
@@ -2489,8 +2715,8 @@ async function openModal(id){
     <button class="shb" onclick="shareMon(${id})" aria-label="Copiar enlace" title="Copiar enlace">🔗</button>
     <button class="fvb ${FAV.has(id)?'on':''}" onclick="favToggle(${id},this)" aria-pressed="${FAV.has(id)}" aria-label="Favorito" title="Favorito">★</button>
     ${id>1?`<button class="mnav l" onclick="openModal(${id-1})" aria-label="Anterior">‹</button>`:''}${id<all.length?`<button class="mnav r" onclick="openModal(${id+1})" aria-label="Siguiente">›</button>`:''}
-    <div class="stage"><img id="spr" class="spr" alt="${p.es}"></div>
-    <div class="id">#${String(id).padStart(4,'0')}</div><h2 id="mh-name">${p.es}</h2>
+    <div class="stage"><img id="spr" class="spr" alt="${esc(p.es)}"></div>
+    <div class="id">#${String(id).padStart(4,'0')}</div><h2 id="mh-name">${esc(p.es)}</h2>
     <div class="types" id="mh-types" style="margin-top:8px">${tys.map(badge).join('')}</div>
     <div class="seg"><button class="on" data-s="0" onclick="setShiny(${id},0)">Normal</button><button data-s="1" onclick="setShiny(${id},1)">✨ Shiny</button></div>
     <div class="note" id="sprnote"></div><div class="fchips" id="fchips" hidden></div></div>
@@ -2498,7 +2724,10 @@ async function openModal(id){
   clearTimeout(closeTm);$('ov').classList.remove('closing');$('md').scrollTop=0;$('ov').style.display='flex';document.body.style.overflow='hidden';
   document.querySelectorAll('main,#hd').forEach(el=>el.inert=true);
   $('md').querySelector('.x').focus({preventScroll:true});showSprite(id,false);
-  try{const m=await getMon(id);if(modalId===id){$('mbody').innerHTML=bodyHTML(m,tys);trackProgress('dex:'+id)}}
+  try{const m=await getMon(id);if(modalId===id){
+    $('mbody').innerHTML=bodyHTML(m,tys);updateCompare();trackProgress('dex:'+id);
+    getSpecies(id).then(sp=>{if(modalId===id)setForms(id,sp)}).catch(()=>{});
+  }}
   catch(e){if(modalId===id)$('mbody').innerHTML='<div class="none">No se pudieron cargar los datos. Comprueba tu conexión.<br><button class="btn alt" onclick="openModal('+id+')">Reintentar ficha</button></div>'}
 }
 let closeTm,modalTrigger;
@@ -2661,10 +2890,12 @@ function evoHTML(root,cur){
 async function loadEvo(id){
   const box=$('evo');if(!box)return;
   try{
-    const sp=await (await fetch(API+'pokemon-species/'+id)).json();if(modalId!==id)return;setForms(id,sp);
-    const u=sp.evolution_chain.url,ch=chainCache[u]||(chainCache[u]=await (await fetch(u)).json());
-    if(modalId===id&&$('evo'))$('evo').innerHTML=evoHTML(ch.chain,id);
-  }catch(e){if(modalId===id&&$('evo'))$('evo').innerHTML='<div class="none">No se pudo cargar la evolución. <button class="btn alt" onclick="loadEvo('+id+')">Reintentar evolución</button></div>'}
+    const sp=await getSpecies(id);if(box!==$('evo')||modalId!==id)return;setForms(id,sp);
+    const u=sp.evolution_chain.url;
+    if(!/^https:\/\/pokeapi\.co\/api\/v2\/evolution-chain\/\d+\/?$/.test(u))throw Error('Cadena de evolución no válida');
+    const ch=chainCache[u]||(chainCache[u]=await fetchDexJSON(u));
+    if(modalId===id&&box===$('evo'))box.innerHTML=evoHTML(ch.chain,id);
+  }catch(e){if(modalId===id&&box===$('evo'))box.innerHTML='<div class="none">No se pudo cargar la evolución. <button class="btn alt" onclick="loadEvo('+id+')">Reintentar evolución</button></div>'}
 }
 
 /* ---------- Constructor de equipos ---------- */
@@ -3876,7 +4107,7 @@ function wShare(){
 const GG={id:0,sec:null,list:[],info:{},over:false,busy:false,hints:0};
 async function gInfo(id){
   if(GG.info[id])return GG.info[id];
-  const [d,sp]=await Promise.all([getMon(id),fetch(API+'pokemon-species/'+id).then(r=>r.json())]);
+  const [d,sp]=await Promise.all([getMon(id),getSpecies(id)]);
   const st=Object.fromEntries(d.stats.map(x=>[x.stat.name,x.base_stat]));
   return GG.info[id]={id,types:all[id-1].types,gen:GENS.findIndex(g=>id>=g[2]&&id<=g[3]),starter:STARTERS.has(id),legend:!!(sp.is_legendary||sp.is_mythical),color:sp.color?sp.color.name:'?',evo:!!sp.evolves_from_species,h:d.height/10,w:d.weight/10,bst:Object.values(st).reduce((a,b)=>a+b,0),best:Object.entries(st).sort((a,b)=>b[1]-a[1])[0][0]};
 }
@@ -4040,7 +4271,14 @@ function sceneURL(p){const habitat=habitats[p.types[0]];if(habitat)return 'asset
    ========================================================================== */
 const PREF_K='neggydex_prefs_v1',FAV_K='neggydex_fav_v1';
 const PREF=(()=>{try{return JSON.parse(localStorage.getItem(PREF_K)||'{}')}catch(e){return{}}})();
-let FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem(FAV_K)||'[]')}catch(e){return[]}})());
+function readFavorites(){
+  try{
+    const ids=JSON.parse(localStorage.getItem(FAV_K));
+    if(Array.isArray(ids))return new Set(ids.filter(id=>Number.isInteger(id)&&id>=1&&id<=1025));
+  }catch{}
+  return new Set();
+}
+let FAV=readFavorites();
 let favOnly=false;
 const vendorLoads=new Map();
 function loadVendor(file){
@@ -4127,8 +4365,16 @@ function favToggle(id,btn){
   document.querySelectorAll('.fav[data-fav="'+id+'"]').forEach(b=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
   if(btn){btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on))}
   toast(on?'⭐ Añadido a favoritos':'Quitado de favoritos');
-  if(favOnly&&curView==='dex')applyFilter();
+  updateDexFavorites();
+  if(favOnly||$('sortSel').value==='fav')applyFilter();
 }
+addEventListener('storage',event=>{
+  if(event.key!==FAV_K||trainerCloud)return;
+  FAV=readFavorites();
+  applyFilter();
+  const button=$('md').querySelector('.fvb');
+  if(button){button.classList.toggle('on',FAV.has(modalId));button.setAttribute('aria-pressed',String(FAV.has(modalId)))}
+});
 function randMon(){if(!all.length){toast('Espera a que se cargue la Pokédex.');return}openModal(1+Math.floor(Math.random()*all.length))}
 function hideSplash(){const s=$('splash');if(s){s.classList.add('off');setTimeout(()=>s.remove(),700)}}
 setTimeout(hideSplash,9000);
@@ -4142,6 +4388,7 @@ function routeHash(){
 }
 /* Flechas ← → para pasar de un Pokémon al siguiente en la ficha */
 addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.target.closest?.('input,select,textarea,[role=tablist]'))return;
   const o=$('ov');if(!o||o.style.display!=='flex'||o.classList.contains('closing')||modalId<1)return;
   if(e.key==='ArrowRight'&&modalId<all.length)openModal(modalId+1);
   else if(e.key==='ArrowLeft'&&modalId>1)openModal(modalId-1);
@@ -4181,7 +4428,7 @@ const genOf=p=>{const i=GENS.findIndex(g=>p.id>=g[2]&&p.id<=g[3]);return 'Gen '+
 const XM={
   e:{max:5,intro:'Te leeré lo que dice la Pokédex, pero sin decir su nombre. Cada fallo me deja contarte algo más.',
     async prep(p){
-      const sp=await (await fetch(API+'pokemon-species/'+p.id)).json();
+      const sp=await getSpecies(p.id);
       const pick=l=>sp.flavor_text_entries.filter(e=>e.language.name===l).map(e=>e.flavor_text.replace(/[\n\f\r]+/g,' ').replace(/\s+/g,' ').trim());
       let t=[...new Set(pick('es'))];if(t.length<2)t=[...new Set([...t,...pick('en')])];
       const names=[p.es,p.name.replace(/-/g,' '),p.name],cens=s=>names.reduce((a,n)=>a.replace(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),'█████'),s);
@@ -4469,12 +4716,18 @@ function shareMon(id){
 }
 function sortList(){
   const so=($('sortSel')||{}).value||'id';
-  if(so==='az')list.sort((a,b)=>a.es.localeCompare(b.es,'es'));
+  if(so==='desc')list.reverse();
+  else if(so==='dual')list.sort((a,b)=>b.types.length-a.types.length||a.id-b.id);
+  else if(so==='stat'&&$('dex-stat').value){
+    const stat=$('dex-stat').value;
+    list.sort((a,b)=>baseValue(b,stat)-baseValue(a,stat)||a.id-b.id);
+  }
+  else if(so==='az')list.sort((a,b)=>a.es.localeCompare(b.es,'es'));
   else if(so==='za')list.sort((a,b)=>b.es.localeCompare(a.es,'es'));
   else if(so==='fav')list.sort((a,b)=>(FAV.has(b.id)-FAV.has(a.id))||a.id-b.id);
   else if(so==='type')list.sort((a,b)=>(a.types[0]||'').localeCompare(b.types[0]||'')||a.id-b.id);
 }
-{const ss=$('sortSel');if(ss){ss.value=PREF.sort||'id';ss.onchange=()=>{PREF.sort=ss.value;savePrefs();applyFilter()}}}
+{const ss=$('sortSel');if(ss){ss.value=PREF.sort||'id';ss.onchange=()=>{if(ss.value!=='stat'){PREF.sort=ss.value;savePrefs()}applyFilter()}}}
 function calcSwap(){
   ++pickRevision.a;++pickRevision.d;
   const A=S.a,D=S.d,sw=(x,y)=>{const t=$(x).value;$(x).value=$(y).value;$(y).value=t};
@@ -4530,28 +4783,32 @@ function renderChips(id){
   $('fchips').innerHTML='<button class="'+(CF.form?'':'on')+'" onclick="fSelect(\'\',this)">'+(FD[id]||'Base')+'</button>'+v.map(n=>'<button class="'+(CF.form===n?'on':'')+'" onclick="fSelect(\''+n+'\',this)">'+ic(n)+sufLabel(sufOf(n,id))+'</button>').join('');
   $('fchips').hidden=false;
 }
-/* Todas las formas que lista PokeAPI (menos las cosméticas) + sondeo de las Mega que falten (Mega, X, Y y Z) */
+/* Solo formas registradas en las variedades de esta especie. */
 function setForms(id,sp){
   const bad=/-(cap|starter|totem|cosplay|rock-star|belle|pop-star|phd|libre|busted|disguised|totem-alola|totem-disguised)$/;
   const vs=sp.varieties||[],def=(vs.find(x=>x.is_default)||{pokemon:{name:''}}).pokemon.name,base=all[id-1].name;
   FD[id]=def&&def!==base?sufLabel(sufOf(def,id)):'';
-  const v=vs.filter(x=>!x.is_default).map(x=>x.pokemon.name).filter(n=>!bad.test(n));
+  const v=vs.filter(x=>!x.is_default).map(x=>x.pokemon.name).filter(n=>/^[a-z0-9-]{1,80}$/.test(n)&&!bad.test(n));
   FM[id]=v;renderChips(id);
-  if(!MEGA_IDS.has(id))return;
-  const have=new Set(v);
-  Promise.all(['-mega','-mega-x','-mega-y','-mega-z'].map(x=>base+x).filter(n=>!have.has(n)).map(n=>FC[n]?Promise.resolve(n):fetch(API+'pokemon/'+n).then(r=>r.ok?r.json():null).then(j=>{if(j){FC[n]=j;return n}return null}).catch(()=>null)))
-    .then(r=>{const add=r.filter(Boolean);if(add.length){FM[id]=[...v,...add];renderChips(id)}});
+
 }
 function applyForm(m,tys,label,fid){
-  $('mh-name').textContent=label;$('mh-types').innerHTML=tys.map(badge).join('');
+  if($('learnset')?.open)loadLearnset(modalId);
+  $('mh-name').textContent=label;updateCompare();$('mh-types').innerHTML=tys.map(badge).join('');
   $('detail-0').innerHTML=infoHTML(m);$('mstats').innerHTML=statsHTML(m);$('mweak').innerHTML=weakHTML(tys);
   const head=document.querySelector('.mh');head.dataset.t=tys[0]||'normal';head.dataset.t2=tys[1]||'';const sc=sceneURL({id:fid||modalId,types:tys});head.style.setProperty('--scene',sc?"url('"+sc+"')":'none');
 }
 async function fSelect(n,btn){
-  const id=modalId;document.querySelectorAll('#fchips button').forEach(b=>b.classList.toggle('on',b===btn));CF.form=n;
-  if(!n){const m=cache[id]||await getMon(id),p=all[id-1];applyForm(m,p.types,p.es,0);showSprite(id,!!CF.shiny);return}
+  const id=modalId;if(n&&!FM[id]?.includes(n))return;document.querySelectorAll('#fchips button').forEach(b=>b.classList.toggle('on',b===btn));CF.form=n;
+  if(!n){const m=cache[id]||await getMon(id),p=all[id-1];if(modalId!==id||CF.form)return;applyForm(m,p.types,p.es,0);showSprite(id,!!CF.shiny);return}
   let f=FC[n];
-  if(!f){try{f=FC[n]=await (await fetch(API+'pokemon/'+n)).json()}catch(e){toast('No se pudo cargar esa forma');return}}
+  if(!f){
+    try{f=FC[n]=await dexRequest(monRequests,'pokemon/'+n)}
+    catch{
+      if(modalId===id&&CF.form===n){CF.form='';renderChips(id);await fSelect('',$('fchips').firstElementChild);toast('No se pudo cargar esa forma. Se muestra la base.')}
+      return;
+    }
+  }
   if(modalId!==id||CF.form!==n)return;
   applyForm(f,f.types.map(t=>t.type.name),fLabel(n,id),f.id);fSprite($('spr'),f,!!CF.shiny);
 }
