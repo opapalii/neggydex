@@ -1963,6 +1963,7 @@ input::placeholder{color:#a7b6ce;opacity:1}
 <section class="view" id="v-games">
   <div class="thead"><div><h2>Salón recreativo</h2></div></div>
   <div id="gm-home"></div>
+  <link rel="stylesheet" href="assets/relevo.css">
   <div id="gm-area" hidden></div>
   <div class="bres" id="gm-dlg" hidden onclick="if(event.target===this)this.hidden=true"></div>
 </section>
@@ -3757,17 +3758,55 @@ function arcadePick(pool,mode){
   recentArcade.set(mode,[...recent.slice(-7),p.id]);return p;
 }
 function gHome(){
+  GM.stopRelay?.();
+  GM.stopRelay=null;
   if(GM.mode==='c')XG.audio?.pause();
   GM.epoch++;GM.mode=null;$('gm-area').hidden=true;$('gm-home').hidden=false;
   const S=gStats(),pn=all.filter(gInPool).length;
   const st=id=>{const t=S[id]||{};return id==='s'?`Mejor racha ${t.best||0} · Partidas ${t.played||0}`:`Victorias ${t.won||0}/${t.played||0} · Racha ${t.streak||0} · Mejor racha ${t.bs||t.streak||0} · ${t.points||0} puntos`};
   $('gm-home').innerHTML=`<div class="gpool"><label><input type="checkbox" onchange="GM.expert=this.checked" ${GM.expert?'checked':''}> Modo experto</label><span>Generaciones · ${pn} Pokémon</span><button class="gpc ${GM.gens.size?'':'on'}" aria-pressed="${!GM.gens.size}" data-generation="-1" onclick="gTog(-1)"><b>★</b>Todas</button>${GENS.map((g,i)=>`<button class="gpc ${GM.gens.has(i)?'on':''}" aria-pressed="${GM.gens.has(i)}" data-generation="${i}" onclick="gTog(${i})"><b>${g[0]}</b>${g[1]}</button>`).join('')}</div>
-    <div class="memory-feature">
-      <div><h3>Memoria Pokémon</h3><p>Da la vuelta a las cartas y encuentra todas las parejas.</p>
-        <button class="btn" id="memory-play" onclick="gOpen('memory')">Jugar a Memoria</button></div>
-      <div class="memory-art" aria-hidden="true"><span>?</span><span><img src="${mini(25)}" alt="" width="96" height="96"></span></div>
-    </div>
+    <section class="relay-cover" aria-labelledby="relay-title">
+      <div>
+        <h3 id="relay-title">Relevo</h3>
+        <p>Seis preguntas. Tres disciplinas. ¿Cuántas encadenas?</p>
+        <button id="relay-daily" onclick="openRelay('daily')">Reto diario</button>
+        <small>Índice nacional · sin reloj</small>
+      </div>
+      <div class="memory-feature">
+        <div><h4>Memoria Pokémon</h4><p>Encuentra todas las parejas.</p>
+          <button id="memory-play" onclick="gOpen('memory')">Jugar a Memoria</button></div>
+        <div class="memory-art" aria-hidden="true"><span>?</span><span><img src="${mini(25)}" alt="" width="96" height="96" onerror="this.parentNode.textContent='★'"></span></div>
+      </div>
+      <div class="relay-modes">
+        <h4>Entrenamiento</h4>
+        <button onclick="openRelay('stats')">Adivina por estadísticas</button>
+        <button onclick="openRelay('ability')">Habilidades</button>
+        <button onclick="openRelay('evo')">Evoluciones</button>
+        <small>El modo experto añade un límite de 15 s por pregunta.</small>
+      </div>
+    </section>
     <div class="gcards">${GCARDS.map(c=>`<button class="gcard ${c[1]}" onclick="gOpen('${c[0]}')"><div class="gprev" aria-hidden="true"><div class="arcade-screen">${c[5]()}</div></div><div class="gtl"><h3>${c[2]}</h3><em class="gtag t${c[3]}">${c[3]}</em></div><p>${c[4]}</p><div class="gst">${st(c[0])}</div></button>`).join('')}</div>`;
+}
+async function openRelay(mode){
+  const epoch=++GM.epoch,area=$('gm-area');
+  GM.mode='relay';
+  $('gm-home').hidden=true;
+  area.hidden=false;
+  area.innerHTML='<div class="gbar"><button class="btn alt" onclick="gHome()">← Juegos</button><p role="status">Preparando el reto…</p></div>';
+  window.scrollTo(0,0);
+  const active=()=>GM.mode==='relay'&&GM.epoch===epoch;
+  try{
+    const {startRelay}=await import('./assets/relevo.mjs');
+    if(!active())return;
+    GM.stopRelay=startRelay(area,{mode,expert:GM.expert,inPool:gInPool,
+      ability:slug=>ES.abi[slug],name:id=>ES.mon[id],exit:()=>{gHome();$('relay-daily').focus()}});
+  }catch{
+    if(!active())return;
+    area.querySelector('p').textContent='No se pudieron cargar los datos del reto.';
+    const retry=document.createElement('button');
+    retry.className='btn';retry.textContent='Reintentar';retry.onclick=()=>openRelay(mode);
+    area.querySelector('.gbar').append(retry);
+  }
 }
 function gStatsOpen(m){
   m=m||GM.mode||'w';
