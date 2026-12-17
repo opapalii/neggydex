@@ -182,11 +182,12 @@ export function createTrainerApi({
       if(tournaments&&(path===TOURNAMENTS_PATH||path.startsWith(TOURNAMENTS_PATH+'/'))){
         const match=TOURNAMENT_PATH.exec(path);
         const list=path===TOURNAMENTS_PATH;
+        const history=path===TOURNAMENTS_PATH+'/history';
         const join=path===TOURNAMENTS_PATH+'/join';
         const action=match?.[2];
         const sheets=action?.startsWith('sheets/');
         const write=req.method==='POST';
-        if(!(write&&(list||join||action&&!sheets)||req.method==='GET'&&(list||match&&(!action||sheets)))) {
+        if(!(write&&(list||join||action&&!sheets)||req.method==='GET'&&(list||history||match&&(!action||sheets)))) {
           return json(res,404,{error:'Ruta no encontrada.'});
         }
         if(rateLimited(req,write?'tournament-write':'tournament-read',write?80:150,60000)||
@@ -195,6 +196,10 @@ export function createTrainerApi({
         if(join&&rateLimited(null,'tournament-code:'+userId,8))throw new TrainerError(429,'Demasiados intentos de código.');
         if(!write){
           if(list)return json(res,200,await tournaments.list());
+          if(history){
+            if(rateLimited(null,'tournament-history:'+userId,8,60000))throw new TrainerError(429,'Espera para volver a consultar el historial.');
+            return json(res,200,await tournaments.history(userId));
+          }
           return json(res,200,sheets?await tournaments.sheets(userId,match[1],action.slice(7)):
             await tournaments.detail(userId,match[1]));
         }
